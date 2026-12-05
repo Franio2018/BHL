@@ -17,6 +17,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 🤖 Zasady pracy, git (lekkie PR-y) i środowisko demo dla ludzi i agentów: [CLAUDE.md](CLAUDE.md)
 📝 Notatka: jakość danych od ludzi i jak to rozwiązują wdrożone systemy (Waze, CoT/ATAK, CAP, USGS, kod NATO): [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md)
 📄 Treść zadania i kryteria oceny (BHL 2026, Software): [docs/Zadanie-SW.pdf](docs/Zadanie-SW.pdf)
+🎯 Pigułka projektu dla mentora (historia jednego zgłoszenia): [docs/PIGULKA_MENTOR.md](docs/PIGULKA_MENTOR.md)
 
 ---
 

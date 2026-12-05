@@ -309,6 +309,17 @@ Zadanie (czwarte wyzwanie) mówi o czasie przetrwania „odciętego od świata o
 - **Propozycja:** przyjąć pkt 1 i 2, pkt 3 odłożyć do P1.
 - **Kto:** Os. 3 (dane startowe) + cały zespół (prezentacja), Os. 1 (pkt 3) · **Decyzja:** ______
 
+#### B24. Pytania do osoby od modelu danych
+Zebrane przy przeglądzie spójności dokumentów (PR #6). Oba wymagają zmiany albo doprecyzowania [MODEL_DANYCH.md](MODEL_DANYCH.md), więc rozstrzyga osoba od modelu danych.
+1. **US-20: droga danych i źródło pozycji.** US-20 chce pokazać „źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem) oraz źródło danych: WebSocket albo QR przez kuriera”. Węzeł zapisuje lokalnie `receivedAt` i `via` (MODEL_DANYCH.md, pkt 5), ale `Incident` i `SosState` w migawce ich nie mają, a `Pos` nie ma źródła pozycji. Ta sama uwaga jest w HISTORIE_RANNY.md („Wnioski do planu”, pkt 1).
+   - **Opcja a:** dodać `via` i `receivedAt` do `Incident` i `SosState`; źródło pozycji zostaje w MVP (razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX`, C8).
+   - **Opcja b:** bez zmian w modelu; US-20 pokazuje tylko wiek pozycji i promień, a drogę danych przenosimy do rezerwy MVP.
+2. **Zgłoszenie ze starą pozycją w danych startowych.** C8 ✅ i T-03: w danych startowych jest jedno zgłoszenie `HAZARD` ze starą pozycją, żeby na mapie sztabu było widać okrąg niepewności. MODEL_DANYCH.md, pkt 5: `seed.json` to „lista punktów i ekip”, podpisywana przy budowaniu ze **stałym `ts`**. Do ustalenia:
+   - czy `seed.json` zawiera też to zgłoszenie (i stałe pozycje telefonów A, B i C z T-03) i czy jego autorem jest klucz „seed”,
+   - jak uzyskać „fix sprzed 14 min” w chwili demo: przy stałym `fixTs` promień `acc + (teraz − fixTs) × 1,4 m/s` rośnie z prawdziwym czasem, więc kilka godzin po zbudowaniu PWA okrąg miałby dziesiątki kilometrów.
+- **Powiązane:** HISTORIE_RANNY.md, sekcja 4, „Luki w drodze powrotnej” (pola `mine` i `receipts`) też czekają na tę osobę.
+- **Kto:** Os. 1 (model danych) · **Decyzja:** ______
+
 ### Decyzje świadomie odłożone
 Nie blokują DEMO, ale jury może o nie zapytać:
 - **Każdy może zmienić zapasy dowolnego punktu.** Podpis gwarantuje tylko, że nikt nie podmienił treści, a nie że autor miał prawo jej zmienić. Uprawnienia ról (UC-03, UC-55) są w P1. Na pytanie jury odpowiadamy: „tokeny ról w kolejnej wersji”.

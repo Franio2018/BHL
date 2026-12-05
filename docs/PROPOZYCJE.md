@@ -2,7 +2,7 @@
 
 > Uzupełnienie [USE_CASES.md](USE_CASES.md). Cztery punkty: dwa dotyczą UI (jak pokazać jury nasze wyróżniki i jak zbudować przyciski), dwa dotyczą architektury (CRDT bez Automerge i ryzyko z HTTPS na telefonach).
 >
-> **Stan decyzji** (szczegóły w [DECYZJE.md](DECYZJE.md)): pkt 1: próg ✅ B1, reszta otwarta (B7, B11); pkt 2: ✅ B2 (2 dotknięcia) i ✅ B6 (jeden przycisk „Są ranni” zamiast pytań), kategorie otwarte (B3), rozmiary otwarte (B9); pkt 3: przyjęty jako A1, sync i magazyn zmienione przez ✅ B22; pkt 4: A5 (C2 odrzucone) i ✅ B13 (hotspot z telefonu, nie z laptopa), opcja 4 poprawiona według ✅ C3. Poniżej tekst propozycji z 13:00.
+> **Stan decyzji** (szczegóły w [DECYZJE.md](DECYZJE.md)): pkt 1: próg ✅ B1, reszta otwarta (B7, B11); pkt 2: ✅ B2 (2 dotknięcia) i ✅ B6 (jeden przycisk „Są ranni” zamiast pytań), kategorie ✅ B3 (6 kafelków z „Wypadkiem” i „Wyciekiem gazu”), rozmiary otwarte (B9); pkt 3: przyjęty jako A1, sync i magazyn zmienione przez ✅ B22; pkt 4: A5 (C2 odrzucone) i ✅ B13 (hotspot z telefonu, nie z laptopa), opcja 4 poprawiona według ✅ C3. Poniżej tekst propozycji z 13:00.
 
 ---
 
