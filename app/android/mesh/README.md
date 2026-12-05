@@ -15,6 +15,9 @@ Testy czytają wspólne wektory z `testvectors/` (te same co Vitest w `core/`, W
 | `Codec.kt`, `Events.kt` | Wire, `id` = SHA-256(body), `decodeWire`, `createEvent`, kody typów | `core/src/codec.ts`, `events.ts` | W-30.3, W-K4 |
 | `Crypto.kt` | Ed25519 (BouncyCastle), SHA-256 | `core/src/crypto.ts` | W-02.2 |
 | `Verify.kt` | rozmiar ≤ 1024 B, wersja, podpis, `ts` ≤ now + 5 min; powody odrzucenia o tych samych nazwach | `core/src/verify.ts` | W-30.2 |
+| `Prioritize.kt` | kolejność wysyłki: klasy 0–4, w klasie `ts`, potem `id` | `core/src/prioritize.ts` | W-21.1 |
+| `Ingest.kt` | jedna ścieżka przyjmowania: nagrobek → duplikat → podpis → zaufanie **przed** limitami → limity autora (60/h, 5 SOS/h) → zapis; `NODE_ACK` od zaufanego czyści torbę | `core/src/ingest.ts` | W-55.3, W-29.1, W-30.2, W-30.4 |
+| `MemoryBag.kt` | wzorcowa torba w pamięci (`IngestStore`): limity 500 zdarzeń / 1 MB, TTL, nagrobki 48 h, `forNode` | `core/src/memory-bag.ts` | W-20.2, W-17.4 |
 | `Identity.kt` | klucz telefonu: tworzony raz, prywatny zaszyfrowany AES-GCM (`AesGcmKeyWrapper`) | `app/src/mesh/identity.ts` (DEMO) | W-02.2 |
 
 ## Zasady
