@@ -30,7 +30,7 @@ Pierwszeństwo przy sprzeczności: MODEL_DANYCH.md → PROTOKOL_MESH.md → DECY
 - **`core/` nie importuje niczego z przeglądarki, Node ani Capacitora.** Działa w `app/`, `dashboard/`, `server/` i testach.
 - **`@noble/ed25519` 3.x:** `ed.hashes.sha512 = sha512` (import z `@noble/hashes/sha2.js`); `ed.etc.sha512Sync` to API v2.
 - **Nowa funkcja formatu = nowy wektor testowy** w `testvectors/`, sprawdzany w TS i w Kotlinie.
-- **Zdarzenia dla LoRa i SMS** (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`, `ASSIGN`) mają `Wire` ≤ 220 B. Nie dokładaj do nich pól bez sprawdzenia testu rozmiaru.
+- **Zdarzenia dla LoRa i SMS** (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`, `ASSIGN`, `NODE_ACK` z ≤ 8 id) mają `Wire` ≤ 220 B. Typ zdarzenia to liczba (`"t": 2`), nie nazwa. Nie dokładaj do nich pól bez sprawdzenia testu rozmiaru.
 - **Offline-first:** każda funkcja telefonu działa w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi. Zapis do torby przed pokazaniem sukcesu.
 - **Kody po angielsku, etykiety po polsku** (w danych `flood`, w interfejsie „Zalanie”).
 - **Interfejs:** ciemne tło, wysoki kontrast, elementy dotykowe ≥ 48 px, tekst ≥ 16 px, bez zbędnych animacji.

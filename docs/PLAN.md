@@ -21,18 +21,18 @@
 | Wtyczka `Mesh` z pkt 6 | **Cienka wtyczka `Nearby`** (~200 linii Kotlina): `start()`, `stop()`, `send(endpointId, bytes)`, zdarzenia `found`, `connected`, `disconnected`, `bytes`. Auto-akceptacja połączeń. Logika sesji (`hello`/`have`/`want`/`events`) w TS. | Kotlin tylko przenosi bajty, więc da się go napisać z AI i przetestować w godzinę |
 | Usługa w tle, praca przy zgaszonym ekranie, tryby pracy | **Aplikacja na ekranie**, ekran nie gaśnie (`keepAwake`), jeden tryb: stale ogłaszaj i szukaj | w demo telefony i tak leżą ekranem do góry i są pokazywane przez scrcpy |
 | mDNS + `NodeLink` w Kotlinie | `fetch('http://<IP>:5080/api/sync')` z TS, **adres węzła na sztywno** w ustawieniach | `NsdManager` i mDNS na Windowsie z Dockerem i ZeroTierem to ryzyko bez wartości na scenie |
-| `NODE_ACK` wraca przez mesh, nagrobki 48 h, podpisana migawka przez mesh | Węzeł odpowiada **tylko telefonowi, który do niego dotarł** (ack + migawka). Powrót potwierdzenia przez mesh to rezerwa (krok 4 demo). | jeden protokół mniej do debugowania w nocy |
+| `NODE_ACK` wraca przez mesh, nagrobki 48 h, podpisana migawka przez mesh | Węzeł odpowiada **tylko telefonowi, który do niego dotarł** (ack + migawka). Powrót potwierdzenia i przydziału przez mesh to rezerwa (krok 5 demo). | jeden protokół mniej do debugowania w nocy |
 | Latarnia BLE, LoRa, SMS, symulator | **Slajd** | brak sprzętu (LoRa), brak pewności co do obsługi Coded PHY i skanu w tle, SMS gryzie się z narracją „bez sieci” |
 
 Bez zmian względem pełnego planu: format zdarzenia z [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1 („podpisujemy bajty”), typy zdarzeń z etapów 1–3, logika stanu z [LOGIKA.md](LOGIKA.md), węzeł Node 24 z `node:sqlite`, dashboard.
 
 ### 0.3 Zakres i kolejność
-1. **Os. 1:** `core/` (codec, crypto, events, `prioritize`), węzeł `POST /api/sync` + SQLite + WebSocket dla dashboardu, dane startowe.
+1. **Os. 1:** `core/` (codec, crypto, events, `prioritize`), węzeł `POST /api/sync` (z polem `out` dla `ASSIGN`) + SQLite + WebSocket dla dashboardu, dane startowe (z ekipami `TEAM`).
 2. **Os. 2:** szkielet Capacitor, wtyczka `Nearby`, sesja plotki w TS (N-07 bez Kotlina), torba w Dexie.
-3. **Os. 3:** ekrany SOS i Zgłaszam (N-04, N-05), dashboard (N-17), deduplikacja i wiarygodność (N-15), punkty i prognoza (N-16), jeśli starczy czasu.
-4. **Rezerwa po 04:00:** `NODE_ACK` przez mesh (N-10), migawka przez mesh (N-14), licznik przeskoków na ekranie.
+3. **Os. 3:** ekrany SOS i Zgłaszam (N-04, N-05), dashboard (N-17) z przyciskiem „Wyślij pomoc” i ekran „Ekipa w drodze” (N-23), deduplikacja i wiarygodność (N-15), punkty i prognoza (N-16), jeśli starczy czasu.
+4. **Rezerwa po 04:00:** `NODE_ACK` i `ASSIGN` przez mesh (N-10), migawka przez mesh (N-14), licznik przeskoków na ekranie.
 
-**Demo:** kroki 0–3 i 5 ze [SCENARIUSZE.md](SCENARIUSZE.md), pkt 3. Krok 4 tylko z rezerwy. Wideo zapasowe nagrywamy zaraz po pierwszym udanym przejściu A → B → węzeł.
+**Demo:** kroki 0–4 ze [SCENARIUSZE.md](SCENARIUSZE.md), pkt 3 (2 Androidy). Krok 5 tylko z rezerwy. Wideo zapasowe nagrywamy zaraz po pierwszym udanym przejściu A → B → węzeł → „Ekipa w drodze”.
 
 ### 0.4 Ryzyka wersji minimalnej
 | Ryzyko | Co robimy |
@@ -45,16 +45,18 @@ Bez zmian względem pełnego planu: format zdarzenia z [MODEL_DANYCH.md](MODEL_D
 | Jury pyta: „obcy czytają pozycję z mojego SOS?” | odpowiedź z O-3 na slajdzie: w kolejnej wersji dokładna pozycja szyfrowana kluczem sztabu (X25519) |
 
 ### 0.5 Plan awaryjny: 1 Android + 2 iPhone'y
-Jeśli do ~21:00 nie ma drugiego Androida albo spike S-1 nie przejdzie, **budujemy według planu wersji 1 z tagu `v1-pwa` (PWA + Wi-Fi węzła)**, bo PWA działa także na iPhone'ach. Wtedy mamy 3 telefony na scenie zamiast jednego. Odpowiedź na zarzut mentora („każdy musiałby skanować QR”) dajemy bez radia:
+Jeśli do ~21:00 nie ma drugiego Androida albo spike S-1 nie przejdzie, **budujemy dalej ten sam kod 2.0, tylko bez radia**: `core/` (format, podpisy, plotka, logika stanu), węzeł, dashboard i ten sam React. Nie wracamy do wersji 1 (tag `v1-pwa` zawiera same dokumenty, a jej kontrakt, kanoniczny JSON i mkcert, zastąpiły decyzje P6 i DECYZJE.md pkt 2). Dzięki temu pierwsze godziny pracy są wspólne dla planu A i B, a decyzję podejmujemy bez straty kodu.
 
 | Element | Co robimy |
 |---|---|
-| **Telefony** | S24 i oba iPhone'y uruchamiają tę samą PWA. iPhone: zainstalować profil z `rootCA.pem` (mkcert), potem Ustawienia → Ogólne → To urządzenie → Ustawienia zaufania certyfikatów → włączyć pełne zaufanie. Sprawdzić `https://` i `wss://` w Safari i po dodaniu do ekranu początkowego. |
-| **Ograniczenia iOS** | Brak `BarcodeDetector` (QR tylko przez `jsQR`) i Battery API (pole `battery` pomijamy). Uwaga na B-1 z audytu wykonalności (`docs/WYKONALNOSC.md` w tagu `v1-pwa`): jeśli S24 jest hotspotem, nie wchodzi w tryb samolotowy, więc rolę „telefonu bez sieci” grają iPhone'y. |
-| **Wymiana bez klikania** | Protokół plotki z [PROTOKOL_MESH.md](PROTOKOL_MESH.md), pkt 3–4 (`hello` / `have` / `want` / `events`) piszemy w `core/` **niezależnie od transportu**. Na scenie transportem jest Wi-Fi węzła: zgłoszenie z jednego telefonu samo pojawia się na pozostałych, bez żadnego kliknięcia. |
-| **Symulator na dashboardzie** (N-12 przeniesione z rezerwy do zakresu) | 30 wirtualnych telefonów chodzi po mapie dzielnicy i wymienia zdarzenia **tym samym kodem z `core/`**. Widać falę rozchodzenia się zgłoszenia i SOS docierający do schronu. To wizualna odpowiedź na zarzut mentora. |
-| **QR** | Zostaje jako kanał awaryjny, nie jako główna historia na scenie. |
-| **Na slajdzie** | „W wersji natywnej na Androida transportem jest Bluetooth i Wi-Fi Direct (Nearby Connections). Protokół i format zdarzeń są już gotowe, zmienia się tylko warstwa przesyłania.” Plus latarnia, LoRa i SMS z [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md) jako plany rozwoju. |
+| **S24** | Aplikacja natywna jak w planie A (Capacitor), tylko bez partnera do Nearby: zgłasza i synchronizuje się z węzłem przez `fetch`. |
+| **iPhone'y i Chrome** | Węzeł serwuje ten sam build Reacta jako zwykłą stronę `http://<IP>:5080/`. Strona rozmawia z węzłem przez `fetch` (`/api/sync`) i WebSocket. Format zdarzeń i podpisy te same co na Androidzie (`core/`). |
+| **Uczciwie o iPhone'ach** | Bez HTTPS (bez mkcert) Safari nie daje service workera ani instalacji PWA, więc na iPhone'ach **nie ma trybu offline**: strona działa tylko w Wi-Fi węzła. Mówimy to wprost: iPhone to w demo „telefon przy schronie”, a pracę bez sieci pokazuje symulator. Brak też Battery API (pole `battery` pomijamy). |
+| **Wymiana bez klikania** | Na scenie transportem jest Wi-Fi węzła: zgłoszenie z jednego telefonu samo pojawia się na pozostałych przez WebSocket, a „Wyślij pomoc” daje „Ekipa w drodze” na telefonie zgłaszającego. |
+| **Symulator na dashboardzie** (N-12 przeniesione z rezerwy do zakresu) | 30 wirtualnych telefonów chodzi po mapie dzielnicy i wymienia zdarzenia sesją plotki **tym samym kodem z `core/`**. Widać falę rozchodzenia się zgłoszenia i SOS docierający do schronu. To wizualna odpowiedź na zarzut mentora („każdy musiałby skanować QR”). |
+| **Na slajdzie** | „W wersji natywnej na Androida transportem jest Bluetooth i Wi-Fi Direct (Nearby Connections). Protokół i format zdarzeń są już gotowe i przetestowane w symulatorze, zmienia się tylko warstwa przesyłania.” Plus latarnia, LoRa i SMS z [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md) jako plany rozwoju. |
+
+Uwaga z SPRZET_I_SRODOWISKO.md: jeśli S24 jest hotspotem, nie wchodzi w tryb samolotowy.
 
 ## Definicja „gotowe” (każda historyjka)
 1. Działa na **prawdziwych telefonach** w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi (nie tylko w emulatorze).
@@ -86,7 +88,7 @@ Krótkie, wyrzucalne próby na prawdziwym sprzęcie. Wynik każdego wpisujemy do
 | **E0. Przygotowanie** | sprzęt (pkt 1 w SPRZET_I_SRODOWISKO.md), spike'i S-1, S-4, S-5, szkielet repo | dwa telefony wymieniają bajty; JS ↔ Kotlin; wspólne `id` |
 | **E1. Fundament** | format zdarzeń, tożsamość, torba, UI SOS i Zgłaszam, węzeł z `/api/sync` | zgłoszenie z telefonu ląduje w SQLite węzła |
 | **E2. Mesh w pokoju** | plotka przez Nearby, tryby pracy, potwierdzenia | **scenariusz pokoju działa na 4+ telefonach** (T-ROOM) |
-| **E3. Sztab i reakcja** | migawka, dashboard, deduplikacja, wiarygodność, punkty i prognoza, operator, **„Wyślij pomoc” → „Ekipa w drodze”** (`ASSIGN`) | pełny scenariusz demo kroki 0–6, czyli od zgłoszenia do reakcji |
+| **E3. Sztab i reakcja** | migawka, dashboard, deduplikacja, wiarygodność, punkty i prognoza, operator, **„Wyślij pomoc” → „Ekipa w drodze”** (`ASSIGN`) | pełny scenariusz demo kroki 0–5, czyli od zgłoszenia do reakcji |
 | **E4. Daleki zasięg** | SMS i bramka SMS; LoRa (jeśli są moduły) | SOS dociera do sztabu bez meshu i bez Wi-Fi |
 | **E5. Latarnia** | ogłoszenia BLE z SOS, odbiór w tle, `PROXIMITY_FIX` | „przechodzień” zabiera SOS z zablokowanym ekranem |
 | **E6. Rozszerzenia** | `CONFIRM`/`DENY`, widok ekipy i `TASK_STATUS`, `NODE_CERT`, węzeł ↔ węzeł, `HEARTBEAT`, kafelki mapy, szyfrowanie (O-3) | ekipa zmienia status zadania na swoim telefonie |
@@ -234,7 +236,7 @@ type MeshStatus = {
 
 | Ryzyko | Skutek | Co robimy |
 |---|---|---|
-| Za mało telefonów z Androidem | nie da się pokazać ani przetestować meshu | zebrać telefony w E0; bez 4 sztuk nie zaczynamy E2 |
+| Za mało telefonów z Androidem | nie da się pokazać ani przetestować meshu | zebrać telefony w E0; minimum 2 Androidy do demo (SCENARIUSZE.md, pkt 3), 4+ tylko do T-CHAIN i T-ROOM; z 1 Androidem plan awaryjny z pkt 0.5 |
 | Samsung / Android usypia usługę w tle | telefon w kieszeni przestaje przekazywać | foreground service, wyjątek z optymalizacji, „nigdy nieusypiane”; test przy zgaszonym ekranie w definicji „gotowe” |
 | Nearby wolno łączy się w tłumie | rozchodzenie > 60 s | dobór trybów (S-2, symulator), krótkie sesje, skrót torby |
 | Telefony bez Coded PHY / ogłoszeń rozszerzonych | latarnia ma krótki zasięg albo nie działa | zapas 31 B + Nearby; na slajdzie uczciwie |

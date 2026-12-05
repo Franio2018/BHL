@@ -21,6 +21,12 @@
 | P13 | Latarnia | Ogłoszenia BLE rozszerzone z SOS (Coded PHY, jeśli jest), odbiór w tle przez skan z `PendingIntent`; zapas 31 B + Nearby. | P |
 | P14 | Logika stanu | Bez zmian względem starych decyzji (A9–A11, B1, B14, B15, C9 z rekomendacjami), zebrane w [LOGIKA.md](LOGIKA.md). Liczba przeskoków nie podnosi wiarygodności. | P |
 | P15 | Reakcja w zakresie hackathonu | `ASSIGN` przeniesione z E6 do E3: „Wyślij pomoc” na dashboardzie, węzeł podpisuje przydział, który wraca siecią telefonów (i kanałem LoRa/SMS) jako „Ekipa w drodze” u zgłaszającego. `ASSIGN` tylko od zaufanych węzłów. Powód: kryterium „Praktyczne zastosowanie” wymaga przejścia od zgłoszenia do reakcji. Widok ekipy i `TASK_STATUS` zostają w E6. | ✅ 5.12.2026 |
+| P16 | Potwierdzenia bez pętli (K-1, K-2) | Zdarzenia zaufanych węzłów nie są „niepotwierdzone”, telefon nie wysyła ich do węzła, węzeł ich nie potwierdza i dla potwierdzonego `id` zwraca istniejący `NODE_ACK`. W `Ingest` zaufanie sprawdzamy przed limitami autora; zaufane węzły nie mają limitów. | P (zmienia kontrakt danych) |
+| P17 | Promień do łączenia (K-3) | Deduplikacja liczy promień na chwilę zgłoszenia (`ts − fixTs`); promień od „teraz” tylko na mapie. | P |
+| P18 | Rozmiar na LoRa (K-4) | Typ zdarzenia jako liczba 1–23 (1 B) zamiast nazwy; klucze CBOR w kolejności RFC 8949 pkt 4.2.1; `NODE_ACK` przez LoRa ≤ 8 id. Wszystkie typy LoRa/SMS mieszczą się w 220 B. | P (zmienia kontrakt danych) |
+| P19 | Kto zamyka (K-5) | `CLOSE` liczy się tylko od autora `ref` albo zaufanego węzła (przycisk „Zamknij” na dashboardzie); `ASSIGN` tylko od zaufanego węzła. | P |
+| P20 | Plan awaryjny (K-6) | Ten sam kod 2.0 bez radia: węzeł serwuje React po HTTP dla iPhone'ów, symulator plotki z `core/`. Bez powrotu do wersji 1. | P |
+| P21 | Demo na 2 Androidy (K-7) | Scenariusz A → B → węzeł → „Ekipa w drodze”; łańcuch 4 telefonów tylko jako wariant rozszerzony. | P |
 
 ## 2. Co zastąpiliśmy z wersji 1
 
@@ -46,7 +52,7 @@ Bez zmian (przechodzą do nowego modelu): A1, A2 (z nowym sposobem liczenia), A6
 
 | # | Pytanie | Propozycja | Decyzja |
 |---|---|---|---|
-| O-1 | Ile mamy telefonów z Androidem i Usługami Google Play? | zebrać do tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; bez 4 nie zaczynamy E2 | |
+| O-1 | Ile mamy telefonów z Androidem i Usługami Google Play? | zebrać do tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; **minimum 2** do demo i E2 (SCENARIUSZE.md, pkt 3), 4+ tylko do T-CHAIN i T-ROOM; z 1 Androidem plan awaryjny (PLAN.md, pkt 0.5) | |
 | O-2 | Kupujemy moduły LoRa? Ile i jakie? | 2× Heltec V3 (bramka + poszkodowany), opcjonalnie T-Beam z GPS | |
 | O-3 | **Prywatność SOS:** każdy przekaźnik może odczytać pozycję poszkodowanego. | v1: jawnie (sąsiad może pomóc szybciej niż sztab). E6: dokładna pozycja szyfrowana kluczem publicznym sztabu (X25519), w jawnej części tylko przybliżenie ~1 km i „ktoś w pobliżu potrzebuje pomocy”. | |
 | O-4 | Czy telefon mieszkańca pokazuje cudze SOS z pobliża? | tak, bez autora i z kierunkiem/odległością, z powiadomieniem „W pobliżu ktoś wzywa pomocy” | |
@@ -54,5 +60,5 @@ Bez zmian (przechodzą do nowego modelu): A1, A2 (z nowym sposobem liczenia), A6
 | O-6 | Numer bramki SMS w publicznym repo | numer z karty SIM kupionej na demo, nie prywatny | |
 | O-7 | Węzeł w internecie (VPS) na demo? | nie; na slajd. Na demo tylko węzeł lokalny | |
 | O-8 | Nazwa pakietu Androida | `pl.jjboss.iskra` | |
-| O-9 | Czy zostawiamy wersję webową dla iPhone'ów (PWA podłączona tylko do węzła)? | nie na start; E6 jako „strona w schronie” bez meshu | |
+| O-9 | Czy zostawiamy wersję webową dla iPhone'ów (PWA podłączona tylko do węzła)? | nie na start; E6 jako „strona w schronie” bez meshu. Wyjątek: plan awaryjny (PLAN.md, pkt 0.5), gdzie węzeł serwuje ten sam build Reacta po HTTP, bez trybu offline | |
 | O-10 | Przejście na wersję 2.0 | wersja 1 w tagu `v1-pwa`, dokumenty 2.0 w `docs/`, zasady w głównym `CLAUDE.md` | ✅ 5.12.2026 |

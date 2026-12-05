@@ -24,7 +24,7 @@ Dla zwykłych zgłoszeń (`HAZARD` bez rannych) używamy tylko meshu, węzła i 
 **Skąd telefon zna węzeł:**
 1. **Internet:** adres węzła w internecie zapisany w konfiguracji aplikacji (np. `https://iskra.<domena>`). Próba, gdy Android zgłasza sieć z internetem.
 2. **Sieć lokalna:** mDNS, usługa `_iskra._tcp` (Android `NsdManager`, węzeł ogłasza się przez `bonjour-service`). Próba po każdym połączeniu z Wi-Fi.
-3. **Zapas:** adres z kodu QR na plakacie w schronie (np. `http://10.0.0.2:5443`), zapisany w ustawieniach.
+3. **Zapas:** adres z kodu QR na plakacie w schronie (np. `http://10.0.0.2:5080`), zapisany w ustawieniach.
 
 **Protokół** (CBOR przez HTTP, w sieci lokalnej bez TLS, w internecie przez HTTPS):
 ```
@@ -33,7 +33,8 @@ POST /api/sync
   odpowiedź: { acks: [raw NODE_ACK…], reject: [[id8, powód]…], snap?: raw, out: [raw…] }
 ```
 - `out`: zdarzenia, które **węzeł** chce rozesłać do sieci telefonów. Na start tylko `ASSIGN` z ostatnich 24 h (kilkanaście–kilkadziesiąt zdarzeń). Telefon przyjmuje je przez `Ingest` i niesie dalej, więc „Ekipa w drodze” dociera do poszkodowanego tą samą drogą co potwierdzenie.
-- Telefon wysyła wszystko, co ma do rozsyłania (własne i cudze). Węzeł przyjmuje, weryfikuje, zapisuje, odpowiada potwierdzeniami i migawką nowszą niż ta, którą telefon zna.
+- Telefon wysyła wszystko, co ma do rozsyłania (własne i cudze), **poza zdarzeniami zaufanych węzłów** (`NODE_ACK`, `ASSIGN`): te węzeł już ma. Węzeł przyjmuje, weryfikuje, zapisuje, odpowiada potwierdzeniami i migawką nowszą niż ta, którą telefon zna.
+- Węzeł nie potwierdza zdarzeń zaufanych węzłów. Dla zdarzenia, które już potwierdził, zwraca **ten sam** `NODE_ACK` (tabela `acks: id8 → id NODE_ACK`), a nie nowy, więc potwierdzenia się nie mnożą (MODEL_DANYCH.md, pkt 4).
 - Telefon przyjmuje `NODE_ACK` przez `Ingest`, więc torba czyści się tak samo, jak przy potwierdzeniu z meshu.
 - Częstotliwość: od razu po pojawieniu się sieci; w sieci lokalnej węzła co **10 s** (żeby `ASSIGN` szybko trafiał do meshu); przez internet co 30 s, gdy torba ma niepotwierdzone zdarzenia, i co 5 min dla świeżej migawki i nowych `ASSIGN`.
 - Ruch HTTP w sieci lokalnej wymaga `network_security_config` z `cleartextTrafficPermitted` dla sieci prywatnych. Internet tylko przez HTTPS.
@@ -81,7 +82,7 @@ Obie strony muszą obsługiwać Coded PHY, żeby zyskać zasięg. Samochód prze
 | Moduły | zob. [SPRZET_I_SRODOWISKO.md](SPRZET_I_SRODOWISKO.md), pkt 2 |
 
 ### Co wysyłamy
-- Tylko klasa 0–1: `SOS`, `SURVEY.injured`, medyczne `HAZARD`, `NODE_ACK` (≤ 10 id), `ASSIGN`. Każde jako **jeden pakiet** z surowym `Wire` (≤ 220 B, pilnuje test jednostkowy).
+- Tylko klasa 0–1: `SOS`, `SURVEY.injured`, medyczne `HAZARD`, `NODE_ACK` (≤ 8 id), `ASSIGN`. Każde jako **jeden pakiet** z surowym `Wire` (≤ 220 B, pilnuje test jednostkowy).
 - Port aplikacji Meshtastic: `PRIVATE_APP` (256).
 - Kanał: osobny kanał „ISKRA” z kluczem wpisanym w aplikację i w bramkę węzła. 🔎 Sprawdzić (S-7), czy obce moduły Meshtastic przekazują pakiety z naszego kanału dalej; jeśli tak, istniejąca społeczność Meshtastic w Polsce staje się naszym przekaźnikiem.
 - Limit: najwyżej 1 pakiet na 30 s z jednego telefonu; SOS powtarzane co 5 min do potwierdzenia.

@@ -145,4 +145,4 @@
 
 ## Zakres na demo 6.12
 
-Przy zamrożeniu kodu o 09:00 na scenie realnie pokazujemy sekcje 1, 2 i 5 oraz podstawę sekcji 6 z „Wyślij pomoc” (scenariusz „pokój pełen ludzi” z potwierdzeniem i reakcją sztabu, [SCENARIUSZE.md](SCENARIUSZE.md), kroki 0–6). Przejście „od zgłoszenia do reakcji” jest wymagane przez kryterium „Praktyczne zastosowanie”, więc „Wyślij pomoc” → „Ekipa w drodze” nie podlega cięciu. Daleki zasięg (sekcja 3) i rozszerzenia (sekcja 9) trafiają na slajdy, chyba że zostanie czas.
+Przy zamrożeniu kodu o 09:00 na scenie realnie pokazujemy sekcje 1, 2 i 5 oraz podstawę sekcji 6 z „Wyślij pomoc” (scenariusz „pokój pełen ludzi” z potwierdzeniem i reakcją sztabu, [SCENARIUSZE.md](SCENARIUSZE.md), kroki 0–4 na 2 Androidach, krok 5 z rezerwy). Przejście „od zgłoszenia do reakcji” jest wymagane przez kryterium „Praktyczne zastosowanie”, więc „Wyślij pomoc” → „Ekipa w drodze” nie podlega cięciu. Daleki zasięg (sekcja 3) i rozszerzenia (sekcja 9) trafiają na slajdy, chyba że zostanie czas.
