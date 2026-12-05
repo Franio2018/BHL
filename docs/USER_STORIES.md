@@ -16,10 +16,11 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 ### T-01 · Wspólny model zdarzeń i magazyn lokalny
 `Os. 1` · `2h` · wszystkie UC
-- [ ] Typ `Event {id, type, author, ts, data, sig}`. `id` = hash treści, więc to samo zdarzenie ma zawsze ten sam `id`.
-- [ ] Treść do podpisu i hasha to `{type, author, ts, data}` zserializowane jako **JSON z posortowanymi kluczami**. `id` = SHA-256 tej treści (`@noble/hashes`), `sig` = podpis Ed25519 tej samej treści. CBOR tylko w paczce QR (US-09).
+- [ ] Typ `Event {id, v, type, author, ts, data, sig}` według [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1. `id` = hash treści, więc to samo zdarzenie ma zawsze ten sam `id`.
+- [ ] Treść do hasha to `{v, type, author, ts, data}` zserializowane jako **JSON z posortowanymi kluczami**, w podpisanej treści tylko liczby całkowite (pozycja w mikrostopniach). `id` = SHA-256 tej treści (`@noble/hashes`) jako hex, `sig` = podpis Ed25519 nad 32 surowymi bajtami tego hasha. CBOR tylko w paczce QR (US-09).
+- [ ] Import odrzuca zdarzenia z nieznanym `v`, z `ts` ponad 5 min w przyszłości i z `data` powyżej ~1 KB (MODEL_DANYCH.md, pkt 1).
 - [ ] Typy zdarzeń:
-  - **DEMO:** `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `LOCATION_UPDATE`, `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `STOCK_DELTA {pointId, resource, delta}` (także liczba osób jako `resource: people`), `POINT_STATUS`.
+  - **DEMO:** `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `LOCATION_UPDATE`, `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `STOCK_DELTA {ref, resource, delta}` (`ref` = ID punktu, czyli `id` zdarzenia `POINT`) (także liczba osób jako `resource: people`), `POINT_STATUS`.
   - **MVP:** `CONFIRM` i `DENY` (UC-07), `SURVEY` (ankieta SOS, UC-49), `CLOSE` („jestem bezpieczny”, UC-10), `TEAM` (ekipa z danych startowych), `ASSIGN` (UC-38), `TASK_STATUS` (przyjęte / w drodze / zamknięte, UC-44, UC-45, UC-15).
   - Poziom baterii (UC-50) to pole w `data` zdarzeń `SOS` i `HAZARD`, a nie osobny typ.
 - [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia), `verifyEvent(e)` i `addEvents(list)`. `addEvents` pomija duplikaty i zdarzenia ze złym podpisem, a zwraca liczbę dodanych i odrzuconych.
@@ -178,7 +179,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 `Os. 1` · `1,5h`
 
 **Jako** operator punktu **chcę**, żeby zmiany zapasów wprowadzone offline przez dwie osoby zsumowały się po synchronizacji, **aby** żadna zmiana nie zginęła.
-- [ ] Zmiana zapasu to zdarzenie `STOCK_DELTA {pointId, resource, delta}`, a stan to stan początkowy plus suma zmian.
+- [ ] Zmiana zapasu to zdarzenie `STOCK_DELTA {ref, resource, delta}` (`ref` = ID punktu), a stan to stan początkowy plus suma zmian.
 - [ ] Scenariusz: woda 100 l, telefon A offline −10 l, telefon B offline −5 l. Po synchronizacji w dowolnej kolejności oba urządzenia i dashboard pokazują 85 l.
 - [ ] Ponowna synchronizacja tych samych zdarzeń nie zmienia wyniku.
 

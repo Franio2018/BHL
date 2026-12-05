@@ -22,11 +22,13 @@ type Event = {
   author: string;  // klucz publiczny Ed25519 urządzenia, hex (64 znaki)
   ts: number;      // ms od epoki, zegar urządzenia (B10)
   data: object;    // pola zależne od typu, zob. punkt 3
-  sig: string;     // podpis Ed25519 nad bajtami id, hex (128 znaków)
+  sig: string;     // podpis Ed25519 nad 32 surowymi bajtami SHA-256 (nie nad tekstem hex), hex (128 znaków)
 };
 ```
 
-**Kanoniczny JSON:** klucze posortowane alfabetycznie na każdym poziomie, bez spacji, bez pól `undefined`. Ta sama funkcja liczy `id` przy tworzeniu zdarzenia, przy imporcie z WebSocketu i przy odbiorze z QR.
+**Kanoniczny JSON:** klucze posortowane alfabetycznie na każdym poziomie, bez spacji, bez pól `undefined`, kodowanie UTF-8. **W podpisanej treści są tylko liczby całkowite** (pozycja w mikrostopniach, zob. punkt 2), bo ułamki mogą się inaczej zapisać po przejściu przez CBOR, a wtedy zmienia się `id` i podpis przestaje pasować. Ta sama funkcja liczy `id` przy tworzeniu zdarzenia, przy imporcie z WebSocketu i przy odbiorze z QR.
+
+**Podpis:** `sig = ed25519.sign(sha256(kanonicznyJSON))`, czyli podpisujemy 32 bajty hasha. `id` to te same 32 bajty zapisane jako hex.
 
 **Weryfikacja przy każdym imporcie** (UC-30, B22), na węźle i na telefonie odbierającym QR. Zdarzenie jest odrzucane i logowane, jeśli:
 1. `v` jest nieznana,
@@ -41,9 +43,9 @@ type Event = {
 
 ```ts
 type Pos = {
-  lat: number;    // zaokrąglone do 6 miejsc po przecinku (~10 cm)
-  lon: number;
-  acc: number;    // dokładność GPS w metrach
+  lat: number;    // mikrostopnie, liczba całkowita: Math.round(lat * 1e6), np. 52219812 (~10 cm)
+  lon: number;    // mikrostopnie, liczba całkowita
+  acc: number;    // dokładność GPS w metrach, zaokrąglona w górę do liczby całkowitej
   fixTs: number;  // kiedy złapano fix (ms), a nie kiedy wysłano zdarzenie
 };
 
@@ -52,6 +54,8 @@ type PointKind      = 'water' | 'power' | 'shelter' | 'pharmacy';
 type Resource       = 'water' | 'food' | 'fuel' | 'meds' | 'people';
 type PointStatus    = 'open' | 'full' | 'closed';
 ```
+
+**Pozycja w liczbach całkowitych.** Na stopnie zamieniamy dopiero przy wyświetlaniu (`lat / 1e6`), w jednej funkcji w `core/`. Liczby całkowite zapisują się tak samo w JSON i CBOR, więc `id` się nie zmienia (punkt 1), a przy okazji są krótsze.
 
 **Promień niepewności nie jest zapisywany.** Liczymy go przy wyświetlaniu: `r = acc + (teraz − fixTs) / 1000 × 1,4 m/s` (A6). Dzięki temu SOS, który godzinę czekał u kuriera, pokazuje się na mapie sztabu jako duży okrąg, a nie jako fałszywie dokładna pinezka.
 
@@ -74,7 +78,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
 |---|---|---|
 | `POINT` | `{ name, kind, pos, capacity, generator, stock: {water, food, fuel, meds}, people }` | dane startowe (klucz „seed”) |
 | `SOS` | `{ pos?, noLocation?, battery? }` | mieszkaniec, przycisk 🆘 |
-| `HAZARD` | `{ category, pos, battery? }` | mieszkaniec, kafelek w „Zgłaszam” |
+| `HAZARD` | `{ category, pos?, noLocation?, battery? }` | mieszkaniec, kafelek w „Zgłaszam”. Bez `pos` zgłoszenie ma „miejsce nieznane” i nie jest łączone z innymi (C9). |
 | `SURVEY` | `{ ref, injured? }` | mieszkaniec, przycisk „Są ranni” (B6) |
 | `LOCATION_UPDATE` | `{ ref, pos }` | telefon, gdy złapie lepszy fix po SOS lub zgłoszeniu |
 | `STOCK_DELTA` | `{ ref, resource, delta }` | operator punktu; `ref` = ID punktu |
@@ -92,6 +96,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
 | `TEAM` | `{ name }` | dane startowe |
 | `ASSIGN` | `{ ref, team }` | `team` = `id` zdarzenia `TEAM` |
 | `TASK_STATUS` | `{ ref, status }` | `accepted` / `en_route` / `done` |
+| `HEARTBEAT` | `{ ref, pos?, battery?, awake? }` | R-09: co ~10 min w trybie czekania po SOS. `ref` = SOS, `awake` = odpowiedź na „Czy jesteś przytomny?” (brak pola = brak odpowiedzi). W skrzynce zostaje tylko najnowszy od danego autora. |
 
 `battery` to procent 0–100 albo brak pola, gdy Battery API jest niedostępne (UC-50).
 
@@ -103,7 +108,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
   "v": 1, "id": "9f2c…e1", "type": "POINT", "author": "seed…", "ts": 1765000000000,
   "data": {
     "name": "Schron SP 12", "kind": "shelter",
-    "pos": { "lat": 52.219812, "lon": 20.982311, "acc": 5, "fixTs": 1765000000000 },
+    "pos": { "lat": 52219812, "lon": 20982311, "acc": 5, "fixTs": 1765000000000 },
     "capacity": 120, "generator": true,
     "stock": { "water": 400, "food": 150, "fuel": 60, "meds": 30 },
     "people": 48
@@ -116,7 +121,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
 ```json
 { "v": 1, "id": "b71a…", "type": "HAZARD", "author": "4e1d…", "ts": 1765003600000,
   "data": { "category": "flood", "battery": 63,
-            "pos": { "lat": 52.221004, "lon": 20.985120, "acc": 12, "fixTs": 1765003595000 } },
+            "pos": { "lat": 52221004, "lon": 20985120, "acc": 12, "fixTs": 1765003595000 } },
   "sig": "…" }
 
 { "v": 1, "id": "c03f…", "type": "SURVEY", "author": "4e1d…", "ts": 1765003602000,
@@ -127,7 +132,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
 ```json
 { "v": 1, "id": "e5d2…", "type": "SOS", "author": "77ab…", "ts": 1765004440000,
   "data": { "battery": 8,
-            "pos": { "lat": 52.218500, "lon": 20.990010, "acc": 20, "fixTs": 1765003600000 } },
+            "pos": { "lat": 52218500, "lon": 20990010, "acc": 20, "fixTs": 1765003600000 } },
   "sig": "…" }
 ```
 
@@ -211,7 +216,7 @@ type SosState = { id: string; pos?: Pos; battery?: number; injured?: boolean; ts
 ```
 
 - **Dwa widoki** (B22, UC-52 w wersji minimalnej): mieszkaniec dostaje `resident` bez listy SOS i bez kluczy autorów; sztab i ekipy dostają `staff`. Węzeł wybiera widok według roli z `hello`.
-- **Pierwsza migawka jest dołączona do aplikacji.** Przy budowaniu PWA liczymy migawkę z `seed.json` i zapisujemy ją jako plik w cache. Bez tego telefon, który nigdy nie połączył się z węzłem, miałby pustą mapę zasobów.
+- **Pierwsza migawka jest dołączona do aplikacji.** Przy budowaniu PWA liczymy migawkę z `seed-events.json` (zob. „Dane startowe”) i zapisujemy ją jako plik w cache. Bez tego telefon, który nigdy nie połączył się z węzłem, miałby pustą mapę zasobów.
 
 ### Węzeł (laptop): SQLite przez `node:sqlite` (B12)
 
@@ -233,7 +238,8 @@ CREATE INDEX events_ref ON events(ref);
 Widok w tej samej PWA. Pokazuje migawkę `staff` od węzła i dostaje zmiany na żywo. Swoje akcje (np. przydział ekipy) wysyła do węzła jako zdarzenia. Nie zapisuje niczego w IndexedDB, żeby nie powstała druga kopia danych obok bazy węzła.
 
 ### Dane startowe: `seed.json`
-- Lista punktów i ekip **bez podpisów**. Węzeł przy pierwszym starcie zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, więc przechodzą tę samą ścieżkę co reszta (T-03). Z tych samych zdarzeń powstaje pierwsza migawka dołączona do aplikacji.
+- Lista punktów i ekip **bez podpisów**. Skrypt `npm run seed` **przy budowaniu** zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, ze **stałym `ts`** zapisanym w `seed.json`, i zapisuje gotowy plik `seed-events.json`. Węzeł importuje ten plik przy starcie (duplikaty są pomijane), a build PWA liczy z niego pierwszą migawkę. Zdarzenia przechodzą tę samą ścieżkę importu co reszta (T-03).
+- **Dlaczego nie podpisywać przy starcie węzła:** `ts` byłby czasem startu, więc `id` punktów w migawce dołączonej do aplikacji różniłyby się od `id` w bazie węzła. ID punktu to `id` zdarzenia `POINT`, więc `STOCK_DELTA` wysłany z telefonu przed pierwszym sync wskazywałby punkt, którego węzeł nie zna, a po restarcie węzła z pustą bazą każdy schron istniałby podwójnie. Podpis Ed25519 jest deterministyczny, więc z tych samych danych i stałego `ts` wszędzie powstaje identyczne zdarzenie.
 - Klucz prywatny „seed” leży w repo. Na demo to w porządku. W prawdziwym wdrożeniu dane punktów podpisuje klucz sztabu (UC-55).
 
 ## 6. Stan liczony z dziennika (`core/`)
@@ -244,7 +250,7 @@ Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. **Wę
 |---|---|---|
 | `points(events)` | `PointState[]`: dane z `POINT` + zapasy (stan początkowy + Σ `delta`) + status (LWW po `(ts, author)`) + `updatedAt` | węzeł |
 | `forecast(point, norms)` | godziny na każdy zasób, minimum z nazwą zasobu, kolor (< 12 h czerwony, < 24 h żółty) | węzeł, telefon operatora (natychmiastowy podgląd po `STOCK_DELTA`) |
-| `incidents(events)` | `Incident[]`: zgłoszenia `HAZARD` połączone według A10, najlepsza znana pozycja, wynik i etykieta wiarygodności (B1), czy są ranni | węzeł; telefon dla własnych zgłoszeń (C5) |
+| `incidents(events)` | `Incident[]`: zgłoszenia `HAZARD` przetwarzane w kolejności `(ts, id)`, żeby wynik nie zależał od kolejności napływu (C6), i połączone według A10, najlepsza znana pozycja, wynik i etykieta wiarygodności (B1), czy są ranni | węzeł; telefon dla własnych zgłoszeń (C5) |
 | `sosList(events)` | `SosState[]`: SOS (nigdy nie łączone, B14) + najnowsza pozycja + `SURVEY` | węzeł (widok `staff`) |
 | `merge(snapshot, outbox)` | migawka z naniesionymi zdarzeniami ze skrzynki: własne zgłoszenia na mapie, zmiany zapasów operatora, „to zgłoszenie już istnieje” | telefon |
 | `snapshot(events, view)` | `Snapshot` dla danego widoku | węzeł, build PWA (pierwsza migawka) |
@@ -266,7 +272,7 @@ węzeł → wszyscy:  { t: 'snapshot', snapshot }              // na żywo po ka
 - Sync uruchamia się co 10 s i po zdarzeniu `online` (A7), a także od razu po dodaniu zdarzenia do skrzynki (po 5 s na „Cofnij”).
 - To mniej kodu niż wymiana list `id` w obie strony: nie ma `have`/`need` ani flagi `atNode`.
 
-**Paczka QR** (A8, B16): CBOR z **zawartością skrzynki** nadawcy, bez pola `id`, bo odbiorca przelicza je z treści (C6, ~18% mniej klatek). Maksymalnie ~8 KB w kolejności z `prioritize`. Potem deflate i podział na klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`. Odbiorca weryfikuje każde zdarzenie (punkt 1) i dopisuje je do **swojej** skrzynki z `via: 'qr'`, czyli od tej chwili niesie je dalej. Nadawca niczego nie usuwa, bo nie wie, czy zdarzenia dotrą do węzła. Usunie je dopiero po własnym `ack`.
+**Paczka QR** (A8, B16): CBOR z **zawartością skrzynki** nadawcy, bez pola `id`, bo odbiorca przelicza je z treści (C6, ~18% mniej klatek). `author` (32 B) i `sig` (64 B) idą w CBOR jako **surowe bajty**, a nie tekst hex, co oszczędza ~96 B na zdarzeniu (~40%); odbiorca zamienia je z powrotem na hex przed przeliczeniem `id` i weryfikacją. Maksymalnie ~8 KB w kolejności z `prioritize`. Potem deflate i podział na klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`. Odbiorca weryfikuje każde zdarzenie (punkt 1) i dopisuje je do **swojej** skrzynki z `via: 'qr'`, czyli od tej chwili niesie je dalej. Nadawca niczego nie usuwa, bo nie wie, czy zdarzenia dotrą do węzła. Usunie je dopiero po własnym `ack`.
 
 ## 8. Świadome uproszczenia (na pytania jury)
 - **Zegar urządzenia zamiast zegara logicznego.** Rozjechany zegar może zaburzyć „ostatni zapis wygrywa” i okno deduplikacji. Na demo zegary są zsynchronizowane, a zegar Lamporta jest w planach rozwoju (B10).

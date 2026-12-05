@@ -81,6 +81,7 @@ US-02 usuwała zdarzenie z bazy, ale węzeł rozsyła zdarzenia w < 2 s (US-08),
 #### B5. Format zdarzenia, podpis i lista typów *(Q3, Q4)*
 Zdarzenia płyną przez WebSocket (JSON) i przez QR (CBOR). Podpis musi dać się sprawdzić po każdej konwersji, a trzy osoby piszą do tych samych typów.
 - **Kto:** Os. 1 · **Decyzja:** ✅ podpis i `id` liczone z `{type, author, ts, data}` jako **JSON z posortowanymi kluczami**; `id` = SHA-256; CBOR tylko w paczce QR. Wpisane do T-01 razem z listą typów:
+- **Uzupełnienie (doprecyzowane w [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1–2):** treść do hasha to `{v, type, author, ts, data}`, z polem `v` (wersja formatu, B22); `sig` to podpis Ed25519 nad 32 surowymi bajtami SHA-256, a nie nad JSON-em ani tekstem hex; w podpisanej treści są tylko liczby całkowite (pozycja w mikrostopniach), żeby `id` nie zmieniało się po przejściu przez CBOR. Import odrzuca nieznane `v`, `ts` > 5 min w przyszłości i `data` > ~1 KB. Uzupełnienie nie zmienia zasady z decyzji, tylko ją doprecyzowuje.
 
 | Poziom | Typy zdarzeń |
 |---|---|
