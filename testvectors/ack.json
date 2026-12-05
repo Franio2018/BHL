@@ -1,0 +1,265 @@
+{
+  "description": "Potwierdzenia (MODEL_DANYCH.md, pkt 4). `phone`: torba startowa (self = residentA) + kolejne zdarzenia przez Ingest → wyniki i torba po przyjęciu. `node`: kroki /api/sync na węźle z kluczem `node` (sprawdza server/test).",
+  "trustedNodes": [
+    "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
+  ],
+  "self": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+  "now": 1765004440000,
+  "bagStart": [
+    {
+      "wire": "825877a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806863617465676f7279686163636964656e746174036176016274731b0000019af274eb205840d5d4cf53085ddbf58a085b682161406798647be12ffcfdf4aa88e96391faf8eabafe258b3c3202fcd772830e3129c6b6b2b10b2fcf620cd416a8d0a8cc0af507",
+      "via": "self",
+      "hops": 0,
+      "now": 1765004439000
+    },
+    {
+      "wire": "82586fa561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806762617474657279181e6174026176016274731b0000019af275123058404b0b502fb70d5bb1e0ce6943bea5c43f104f7b3e78855e3980ae789d046f64e8ee5ac0762a69bcf0b2995ebf6050c713e2859db30043954f6db9e29d80ea8a03",
+      "via": "mesh",
+      "hops": 1,
+      "now": 1765004439000
+    },
+    {
+      "wire": "825872a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806863617465676f7279636761736174036176016274731b0000019af275394058407bd30b45712ba693248c4c96f8c316b1a9ac52125e276e20f25e83d28e1ce1e92d84c43e0d1c2e2f45b1d5123668902d2a8ae5f143eb02be0b55d11fb9996a05",
+      "via": "mesh",
+      "hops": 2,
+      "now": 1765004439000
+    }
+  ],
+  "phone": [
+    {
+      "name": "NODE_ACK od zaufanego węzła: cudze → nagrobek, własne → dostarczone",
+      "steps": [
+        {
+          "wire": "825851a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a1636964738248f2c916611b26b37748a6a9b502b16b367b6174076176016274731b0000019af27671c05840f0ad59a7b7140ac643d99028b042798e328ef509ee7ac776ff53cbfd4646f16099af0eee90027addca34323afb7beca66bc5badd8d92fa7607982c2eb48f6306",
+          "via": "node",
+          "hops": 0
+        }
+      ],
+      "expect": {
+        "results": [
+          "accepted"
+        ],
+        "bag": [
+          {
+            "id": "a7e7dac088f4fd6e0084f40ff8b5c8ff08212c954e1fbfe58b2269381b9a26bf",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+            "own": true,
+            "delivered": true
+          }
+        ],
+        "tombstones": [
+          "a6a9b502b16b367b"
+        ]
+      }
+    },
+    {
+      "name": "NODE_ACK od niezaufanego klucza: odrzucony, torba bez zmian",
+      "steps": [
+        {
+          "wire": "825851a561615820d759793bbc13a2819a827c76adb6fba8a49aee007f49f2d0992d99b825ad2c486164a1636964738248f2c916611b26b37748a6a9b502b16b367b6174076176016274731b0000019af27671c05840c1d86980bde0eae69682824bcbc09c4fcde3a443f1519f92c299562b233eef9837ad3aacb5e1f0c8ec610eb76e51d563c61fcf578ae9956e263b772a4e79dc0c",
+          "via": "mesh",
+          "hops": 1
+        }
+      ],
+      "expect": {
+        "results": [
+          "rejected:untrusted_node"
+        ],
+        "bag": [
+          {
+            "id": "a6a9b502b16b367be7806fb0285979f86c701cb3f49b075142db2ce5def65f4d",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+            "own": true,
+            "delivered": false
+          }
+        ],
+        "tombstones": []
+      }
+    },
+    {
+      "name": "po NODE_ACK to samo SOS od sąsiada: nagrobek, nie wraca do torby",
+      "steps": [
+        {
+          "wire": "825851a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a1636964738248f2c916611b26b37748a6a9b502b16b367b6174076176016274731b0000019af27671c05840f0ad59a7b7140ac643d99028b042798e328ef509ee7ac776ff53cbfd4646f16099af0eee90027addca34323afb7beca66bc5badd8d92fa7607982c2eb48f6306",
+          "via": "node",
+          "hops": 0
+        },
+        {
+          "wire": "82586fa561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806762617474657279181e6174026176016274731b0000019af275123058404b0b502fb70d5bb1e0ce6943bea5c43f104f7b3e78855e3980ae789d046f64e8ee5ac0762a69bcf0b2995ebf6050c713e2859db30043954f6db9e29d80ea8a03",
+          "via": "mesh",
+          "hops": 3
+        }
+      ],
+      "expect": {
+        "results": [
+          "accepted",
+          "tombstone"
+        ],
+        "bag": [
+          {
+            "id": "a7e7dac088f4fd6e0084f40ff8b5c8ff08212c954e1fbfe58b2269381b9a26bf",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+            "own": true,
+            "delivered": true
+          }
+        ],
+        "tombstones": [
+          "a6a9b502b16b367b"
+        ]
+      }
+    },
+    {
+      "name": "ASSIGN od zaufanego węzła przyjęty",
+      "steps": [
+        {
+          "wire": "82587da56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a3637265665820f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a64616c736f8148a6a9b502b16b367b647465616d48090909090909090961740b6176016274731b0000019af27671c05840726fdd54c95b41bcec9daee4dd680cd9a86bef85cfd36825c5b63059119637be6bccd400586ac2d098ffa0ae91a3aedc05381f7d67c956240d5309b78a534a0c",
+          "via": "mesh",
+          "hops": 1
+        }
+      ],
+      "expect": {
+        "results": [
+          "accepted"
+        ],
+        "bag": [
+          {
+            "id": "1e911a5af4fba669ca4db677d19f7b7bb9c2d526a3a05865ff3c0cc61fb6ffba",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "a6a9b502b16b367be7806fb0285979f86c701cb3f49b075142db2ce5def65f4d",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+            "own": true,
+            "delivered": false
+          }
+        ],
+        "tombstones": []
+      }
+    },
+    {
+      "name": "ASSIGN od niezaufanego klucza odrzucony",
+      "steps": [
+        {
+          "wire": "82586ea561615820d759793bbc13a2819a827c76adb6fba8a49aee007f49f2d0992d99b825ad2c486164a2637265665820f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a647465616d48090909090909090961740b6176016274731b0000019af27671c05840d1e0cfb4741c9080eafd9ffb72c5122a047a4800f3693c702ff18afad1e0c75894b05f34514cb12ea204949c4086abae0a6e84ee7e4259a2fb307074bcd33c0c",
+          "via": "mesh",
+          "hops": 1
+        }
+      ],
+      "expect": {
+        "results": [
+          "rejected:untrusted_node"
+        ],
+        "bag": [
+          {
+            "id": "a6a9b502b16b367be7806fb0285979f86c701cb3f49b075142db2ce5def65f4d",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725",
+            "own": false,
+            "delivered": false
+          },
+          {
+            "id": "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+            "own": true,
+            "delivered": false
+          }
+        ],
+        "tombstones": []
+      }
+    }
+  ],
+  "node": {
+    "description": "Kroki POST /api/sync (events = Wire hex). expect.newAcks = ile nowych NODE_ACK powstało; expect.ackFor = krótkie id, które mają być potwierdzone w odpowiedzi; expect.sameAckAsStep = odpowiedź zawiera ten sam raw NODE_ACK co krok N.",
+    "events": {
+      "sos": "82586fa561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806762617474657279181e6174026176016274731b0000019af275123058404b0b502fb70d5bb1e0ce6943bea5c43f104f7b3e78855e3980ae789d046f64e8ee5ac0762a69bcf0b2995ebf6050c713e2859db30043954f6db9e29d80ea8a03",
+      "hazard": "825872a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806863617465676f7279636761736174036176016274731b0000019af275394058407bd30b45712ba693248c4c96f8c316b1a9ac52125e276e20f25e83d28e1ce1e92d84c43e0d1c2e2f45b1d5123668902d2a8ae5f143eb02be0b55d11fb9996a05"
+    },
+    "steps": [
+      {
+        "send": [
+          "sos"
+        ],
+        "expect": {
+          "newAcks": 1,
+          "ackFor": [
+            "a6a9b502b16b367b"
+          ]
+        }
+      },
+      {
+        "send": [
+          "sos"
+        ],
+        "expect": {
+          "newAcks": 0,
+          "ackFor": [
+            "a6a9b502b16b367b"
+          ],
+          "sameAckAsStep": 0
+        }
+      },
+      {
+        "send": [
+          "ack:0"
+        ],
+        "expect": {
+          "newAcks": 0,
+          "ackFor": []
+        }
+      },
+      {
+        "send": [
+          "sos",
+          "hazard"
+        ],
+        "expect": {
+          "newAcks": 1,
+          "ackFor": [
+            "a6a9b502b16b367b",
+            "bfbd04b3ec59ac8b"
+          ],
+          "sameAckAsStep": 0
+        }
+      }
+    ]
+  }
+}

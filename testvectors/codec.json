@@ -1,0 +1,508 @@
+{
+  "description": "Treść → body (CBOR, RFC 8949 4.2.1) → id = SHA-256(body) → sig = Ed25519(id) → Wire = [body, sig]. bstr w `data` zapisane jako {\"$bytes\": hex}. `lora: true` = Wire musi mieć ≤ 220 B. Klucze: keys.json.",
+  "cases": [
+    {
+      "name": "SOS demo (pozycja sprzed 14 min, bateria 8%)",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "SOS",
+      "t": 2,
+      "ts": 1765004440000,
+      "data": {
+        "pos": {
+          "lat": 52218500,
+          "lon": 20990010,
+          "acc": 20,
+          "fixTs": 1765003600000
+        },
+        "battery": 8
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806762617474657279086174026176016274731b0000019af27671c0",
+      "id": "caf309ae210366e2e64286de538f2e8f9e23c2e8e44e6f97d29f734835f724b1",
+      "id8": "caf309ae210366e2",
+      "sig": "215c7b477bb976da13251f184cacc5d2656f57262a90049ab86a36bd2be278f06061d89119d5f36767a12c62f743942265d31a81526e19b203cd97bdb6e14204",
+      "wire": "82586ea561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a263706f73a46361636314636c61741a031cca84636c6f6e1a0140483a6566697854731b0000019af269a0806762617474657279086174026176016274731b0000019af27671c05840215c7b477bb976da13251f184cacc5d2656f57262a90049ab86a36bd2be278f06061d89119d5f36767a12c62f743942265d31a81526e19b203cd97bdb6e14204",
+      "wireLen": 179
+    },
+    {
+      "name": "SOS najgorszy przypadek",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "SOS",
+      "t": 2,
+      "ts": 9007199254740991,
+      "data": {
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100,
+        "ch": "beacon"
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a362636866626561636f6e63706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646174026176016274731b001fffffffffffff",
+      "id": "a48f2e972c9429d4d03bfe9958741db8c16805b62eb237ec5f1cd999a1d9d754",
+      "id8": "a48f2e972c9429d4",
+      "sig": "028b44b97c6fc1e912ab3558af696e1fb7ea55f72c32261bc1fcf4d926a7eb55935ebc95179749e62385b5ce79ed945b8bb5a432c62110d54dad3e3cbcbd3a04",
+      "wire": "82587ba561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a362636866626561636f6e63706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646174026176016274731b001fffffffffffff5840028b44b97c6fc1e912ab3558af696e1fb7ea55f72c32261bc1fcf4d926a7eb55935ebc95179749e62385b5ce79ed945b8bb5a432c62110d54dad3e3cbcbd3a04",
+      "wireLen": 192,
+      "lora": true
+    },
+    {
+      "name": "SOS bez lokalizacji",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "SOS",
+      "t": 2,
+      "ts": 1765004440000,
+      "data": {
+        "noLocation": true,
+        "battery": 54,
+        "ch": "mesh"
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a3626368646d657368676261747465727918366a6e6f4c6f636174696f6ef56174026176016274731b0000019af27671c0",
+      "id": "0487ae2b089e09c58bf29af289bdfb06165902cb6292f44dfffcae60d98eb1cb",
+      "id8": "0487ae2b089e09c5",
+      "sig": "7eab7d856055351b03e7d670477aff632fd9289155babe84a85680f2edc1de67688f6771cfd1fc74f898caebf19e4da4059ea12d47e23272a1418f1ed97c1e00",
+      "wire": "825858a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a3626368646d657368676261747465727918366a6e6f4c6f636174696f6ef56174026176016274731b0000019af27671c058407eab7d856055351b03e7d670477aff632fd9289155babe84a85680f2edc1de67688f6771cfd1fc74f898caebf19e4da4059ea12d47e23272a1418f1ed97c1e00",
+      "wireLen": 157,
+      "lora": true
+    },
+    {
+      "name": "HAZARD fire najgorszy przypadek",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "HAZARD",
+      "t": 3,
+      "ts": 9007199254740991,
+      "data": {
+        "category": "fire",
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727964666972656174036176016274731b001fffffffffffff",
+      "id": "0ebd79f6bdf2eaaf9c14c85b49e09e427e740342dff5bea9c9c31bab09743cfe",
+      "id8": "0ebd79f6bdf2eaaf",
+      "sig": "43f87b5b447a030ce86fb28a0e08180941186245efd9d55974b06cdcef704d6dcc422a74e8c36d604d05b4194acf99fb666bc8af39881813db7cb04448a2810d",
+      "wire": "82587fa561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727964666972656174036176016274731b001fffffffffffff584043f87b5b447a030ce86fb28a0e08180941186245efd9d55974b06cdcef704d6dcc422a74e8c36d604d05b4194acf99fb666bc8af39881813db7cb04448a2810d",
+      "wireLen": 196,
+      "lora": true
+    },
+    {
+      "name": "HAZARD flood najgorszy przypadek",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "HAZARD",
+      "t": 3,
+      "ts": 9007199254740991,
+      "data": {
+        "category": "flood",
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727965666c6f6f646174036176016274731b001fffffffffffff",
+      "id": "0802937f72f9ac1d1546d034c92191505bdcebf2afde0d795cd39ebf1a4d164e",
+      "id8": "0802937f72f9ac1d",
+      "sig": "e1a29dbf10775a040a2c9fb8186e07313fe35a5ed44dd7aed5d13c010d4dcec595ff83ccd64146f2ce3ae8b7f607c2c7a0611980d1794e9a839b778a170d9b09",
+      "wire": "825880a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727965666c6f6f646174036176016274731b001fffffffffffff5840e1a29dbf10775a040a2c9fb8186e07313fe35a5ed44dd7aed5d13c010d4dcec595ff83ccd64146f2ce3ae8b7f607c2c7a0611980d1794e9a839b778a170d9b09",
+      "wireLen": 197,
+      "lora": true
+    },
+    {
+      "name": "HAZARD collapse najgorszy przypadek",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "HAZARD",
+      "t": 3,
+      "ts": 9007199254740991,
+      "data": {
+        "category": "collapse",
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727968636f6c6c617073656174036176016274731b001fffffffffffff",
+      "id": "e0a412abd308c5c2ddd6f73db73440cf12b611ea155b94491e9d5aa000ac65ec",
+      "id8": "e0a412abd308c5c2",
+      "sig": "1220fc8cb4b9ed6af207ebd27b106ea73af85c94b471810f1943f06908a77d2b44c8afebc2dcb83b15b60a57afa0543f92cc4db0c68267a62ce0bc27728dbe03",
+      "wire": "825883a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727968636f6c6c617073656174036176016274731b001fffffffffffff58401220fc8cb4b9ed6af207ebd27b106ea73af85c94b471810f1943f06908a77d2b44c8afebc2dcb83b15b60a57afa0543f92cc4db0c68267a62ce0bc27728dbe03",
+      "wireLen": 200,
+      "lora": true
+    },
+    {
+      "name": "HAZARD gas najgorszy przypadek",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "HAZARD",
+      "t": 3,
+      "ts": 9007199254740991,
+      "data": {
+        "category": "gas",
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f7279636761736174036176016274731b001fffffffffffff",
+      "id": "e07bef18e90a4371b8076fca2b4284e8163ea0b8910ca77d041ee8a62f5fa35e",
+      "id8": "e07bef18e90a4371",
+      "sig": "b2011b256f7e5844f403a26a0aa3f25dcf325b9b9be285670384ad484fd28305493a3919873dbb501f9d9d3b6030de2b43d2941b6596bc7b2f4194dc2713ee0c",
+      "wire": "82587ea561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f7279636761736174036176016274731b001fffffffffffff5840b2011b256f7e5844f403a26a0aa3f25dcf325b9b9be285670384ad484fd28305493a3919873dbb501f9d9d3b6030de2b43d2941b6596bc7b2f4194dc2713ee0c",
+      "wireLen": 195,
+      "lora": true
+    },
+    {
+      "name": "HAZARD roadblock najgorszy przypadek",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "HAZARD",
+      "t": 3,
+      "ts": 9007199254740991,
+      "data": {
+        "category": "roadblock",
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727969726f6164626c6f636b6174036176016274731b001fffffffffffff",
+      "id": "e57c6b9f5765efdcb0aec2d5ebf27facb707d557706d71bfa1be6486a90d2415",
+      "id8": "e57c6b9f5765efdc",
+      "sig": "c3b39f71a66c24e759ea153aeca2d5f7d433bf7acbf3c88416a80a289b77b159e260f6dbd3451fecb00a9aa5a731b15e2193fdf603786f63525feb689c073e02",
+      "wire": "825884a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f727969726f6164626c6f636b6174036176016274731b001fffffffffffff5840c3b39f71a66c24e759ea153aeca2d5f7d433bf7acbf3c88416a80a289b77b159e260f6dbd3451fecb00a9aa5a731b15e2193fdf603786f63525feb689c073e02",
+      "wireLen": 201,
+      "lora": true
+    },
+    {
+      "name": "HAZARD accident najgorszy przypadek",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "HAZARD",
+      "t": 3,
+      "ts": 9007199254740991,
+      "data": {
+        "category": "accident",
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        },
+        "battery": 100
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f7279686163636964656e746174036176016274731b001fffffffffffff",
+      "id": "6e14c53b475b44824127f0b3261b45d2d2401ae1468238aae90ca88a638264d5",
+      "id8": "6e14c53b475b4482",
+      "sig": "7a4b77d2e14b7800eb04d0d3cd5386fff27cdfa9ccb0b78e9593e7a5053795baa98bb399857c686b983fac59d69d2056d8aebe710e78bd553bf169510e09f502",
+      "wire": "825883a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a363706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff676261747465727918646863617465676f7279686163636964656e746174036176016274731b001fffffffffffff58407a4b77d2e14b7800eb04d0d3cd5386fff27cdfa9ccb0b78e9593e7a5053795baa98bb399857c686b983fac59d69d2056d8aebe710e78bd553bf169510e09f502",
+      "wireLen": 200,
+      "lora": true
+    },
+    {
+      "name": "SURVEY najgorszy przypadek",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "SURVEY",
+      "t": 4,
+      "ts": 9007199254740991,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        },
+        "injured": true,
+        "people": 10000,
+        "what": "worse"
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a4637265665820abababababababababababababababababababababababababababababababab647768617465776f7273656670656f706c6519271067696e6a75726564f56174046176016274731b001fffffffffffff",
+      "id": "a4987141ce29f84beb08e95a55c6391be320387c884e4e0f9817eabe7c963935",
+      "id8": "a4987141ce29f84b",
+      "sig": "5100cab8e24a6f4bb5da60a9223a56f0e82008057336c559020ebbeaad0e4ec8add75f5503f5a8a430b41766ec99ecba7a2b21053c10cba4893a5654a1a73b0c",
+      "wire": "82587ea561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a4637265665820abababababababababababababababababababababababababababababababab647768617465776f7273656670656f706c6519271067696e6a75726564f56174046176016274731b001fffffffffffff58405100cab8e24a6f4bb5da60a9223a56f0e82008057336c559020ebbeaad0e4ec8add75f5503f5a8a430b41766ec99ecba7a2b21053c10cba4893a5654a1a73b0c",
+      "wireLen": 195,
+      "lora": true
+    },
+    {
+      "name": "LOCATION_UPDATE najgorszy przypadek",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "LOCATION_UPDATE",
+      "t": 5,
+      "ts": 9007199254740991,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        },
+        "pos": {
+          "lat": -89999999,
+          "lon": -179999999,
+          "acc": 65535,
+          "fixTs": 9007199254740991
+        }
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a263706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff637265665820abababababababababababababababababababababababababababababababab6174056176016274731b001fffffffffffff",
+      "id": "47ec0119891d4db3eefce9939849b69694b0165d87b663197f60ac04dfe2b849",
+      "id8": "47ec0119891d4db3",
+      "sig": "530c102f752f74678aebf48bc9050385a76401137a4546e9b062227abe0715c63ce1cee5821ed2a3898dcc7517f64009f7f99bcb6391c8241fbbcb1e79eaee0f",
+      "wire": "82588da561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a263706f73a46361636319ffff636c61743a055d4a7e636c6f6e3a0aba94fe6566697854731b001fffffffffffff637265665820abababababababababababababababababababababababababababababababab6174056176016274731b001fffffffffffff5840530c102f752f74678aebf48bc9050385a76401137a4546e9b062227abe0715c63ce1cee5821ed2a3898dcc7517f64009f7f99bcb6391c8241fbbcb1e79eaee0f",
+      "wireLen": 210,
+      "lora": true
+    },
+    {
+      "name": "CLOSE najgorszy przypadek",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "CLOSE",
+      "t": 6,
+      "ts": 9007199254740991,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        },
+        "reason": "resolved"
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a2637265665820abababababababababababababababababababababababababababababababab66726561736f6e687265736f6c7665646174066176016274731b001fffffffffffff",
+      "id": "3b1494e0c1ae9c4982498738ff16cf6b687d9e717440a4df44a7016ac05ee531",
+      "id8": "3b1494e0c1ae9c49",
+      "sig": "e86cf7b7e52c4c835b8d4a0dae2da1dcfc31d93d5f94c7b245ef0734056c4c1d0699abf7e10a0b01fe0e2dfd2ca7cd5e792c214d19936d88a04cf1792c5ee602",
+      "wire": "825870a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a2637265665820abababababababababababababababababababababababababababababababab66726561736f6e687265736f6c7665646174066176016274731b001fffffffffffff5840e86cf7b7e52c4c835b8d4a0dae2da1dcfc31d93d5f94c7b245ef0734056c4c1d0699abf7e10a0b01fe0e2dfd2ca7cd5e792c214d19936d88a04cf1792c5ee602",
+      "wireLen": 181,
+      "lora": true
+    },
+    {
+      "name": "NODE_ACK z 8 id (LoRa)",
+      "key": "node",
+      "author": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+      "type": "NODE_ACK",
+      "t": 7,
+      "ts": 9007199254740991,
+      "data": {
+        "ids": [
+          {
+            "$bytes": "0101010101010101"
+          },
+          {
+            "$bytes": "0202020202020202"
+          },
+          {
+            "$bytes": "0303030303030303"
+          },
+          {
+            "$bytes": "0404040404040404"
+          },
+          {
+            "$bytes": "0505050505050505"
+          },
+          {
+            "$bytes": "0606060606060606"
+          },
+          {
+            "$bytes": "0707070707070707"
+          },
+          {
+            "$bytes": "0808080808080808"
+          }
+        ]
+      },
+      "body": "a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a163696473884801010101010101014802020202020202024803030303030303034804040404040404044805050505050505054806060606060606064807070707070707074808080808080808086174076176016274731b001fffffffffffff",
+      "id": "63eb177a9ef08057ab1cbfaf50e10efb839c0c0640b33878e17f70a154831032",
+      "id8": "63eb177a9ef08057",
+      "sig": "78141a2c837c31cb6866d684b2de4905176a7a897874742281a89a8058db821d8162c0418d9ae99dae6b077bc7319eb2cb9627dd6f79d30c390b6ca1b3369d0b",
+      "wire": "825887a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a163696473884801010101010101014802020202020202024803030303030303034804040404040404044805050505050505054806060606060606064807070707070707074808080808080808086174076176016274731b001fffffffffffff584078141a2c837c31cb6866d684b2de4905176a7a897874742281a89a8058db821d8162c0418d9ae99dae6b077bc7319eb2cb9627dd6f79d30c390b6ca1b3369d0b",
+      "wireLen": 204,
+      "lora": true
+    },
+    {
+      "name": "NODE_ACK z 16 id",
+      "key": "node",
+      "author": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+      "type": "NODE_ACK",
+      "t": 7,
+      "ts": 9007199254740991,
+      "data": {
+        "ids": [
+          {
+            "$bytes": "0101010101010101"
+          },
+          {
+            "$bytes": "0202020202020202"
+          },
+          {
+            "$bytes": "0303030303030303"
+          },
+          {
+            "$bytes": "0404040404040404"
+          },
+          {
+            "$bytes": "0505050505050505"
+          },
+          {
+            "$bytes": "0606060606060606"
+          },
+          {
+            "$bytes": "0707070707070707"
+          },
+          {
+            "$bytes": "0808080808080808"
+          },
+          {
+            "$bytes": "0909090909090909"
+          },
+          {
+            "$bytes": "0a0a0a0a0a0a0a0a"
+          },
+          {
+            "$bytes": "0b0b0b0b0b0b0b0b"
+          },
+          {
+            "$bytes": "0c0c0c0c0c0c0c0c"
+          },
+          {
+            "$bytes": "0d0d0d0d0d0d0d0d"
+          },
+          {
+            "$bytes": "0e0e0e0e0e0e0e0e"
+          },
+          {
+            "$bytes": "0f0f0f0f0f0f0f0f"
+          },
+          {
+            "$bytes": "1010101010101010"
+          }
+        ]
+      },
+      "body": "a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a16369647390480101010101010101480202020202020202480303030303030303480404040404040404480505050505050505480606060606060606480707070707070707480808080808080808480909090909090909480a0a0a0a0a0a0a0a480b0b0b0b0b0b0b0b480c0c0c0c0c0c0c0c480d0d0d0d0d0d0d0d480e0e0e0e0e0e0e0e480f0f0f0f0f0f0f0f4810101010101010106174076176016274731b001fffffffffffff",
+      "id": "6f3842f137dca96eb7de6cb79da371ff838a8203ddd2a41484a4ba7fef37ac7d",
+      "id8": "6f3842f137dca96e",
+      "sig": "496f06425d4da68b2181ea5f19ba7390534df70d2d805609e7c22122f4318223501bbccc8ed7c9639151529f835dbe5532a5d53536367f35a3d780972789930f",
+      "wire": "8258cfa56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a16369647390480101010101010101480202020202020202480303030303030303480404040404040404480505050505050505480606060606060606480707070707070707480808080808080808480909090909090909480a0a0a0a0a0a0a0a480b0b0b0b0b0b0b0b480c0c0c0c0c0c0c0c480d0d0d0d0d0d0d0d480e0e0e0e0e0e0e0e480f0f0f0f0f0f0f0f4810101010101010106174076176016274731b001fffffffffffff5840496f06425d4da68b2181ea5f19ba7390534df70d2d805609e7c22122f4318223501bbccc8ed7c9639151529f835dbe5532a5d53536367f35a3d780972789930f",
+      "wireLen": 276
+    },
+    {
+      "name": "ASSIGN z 2 id w also",
+      "key": "node",
+      "author": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+      "type": "ASSIGN",
+      "t": 11,
+      "ts": 9007199254740991,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        },
+        "team": {
+          "$bytes": "0101010101010101"
+        },
+        "also": [
+          {
+            "$bytes": "0101010101010101"
+          },
+          {
+            "$bytes": "0202020202020202"
+          }
+        ]
+      },
+      "body": "a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a3637265665820abababababababababababababababababababababababababababababababab64616c736f82480101010101010101480202020202020202647465616d48010101010101010161740b6176016274731b001fffffffffffff",
+      "id": "6b96d59a7fff2a5a31bc81e2445546f982bc6a480fb6bd298c79ac1eb4117b3d",
+      "id8": "6b96d59a7fff2a5a",
+      "sig": "242c7efa2951800acdcf5d3382909cd2e706b903bd4989eed39ebb1bb02110cef597a0cfa55d4a688cbb0e9a04111cb5a74c1e61e8a222001fea4ab1b181400d",
+      "wire": "825886a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a3637265665820abababababababababababababababababababababababababababababababab64616c736f82480101010101010101480202020202020202647465616d48010101010101010161740b6176016274731b001fffffffffffff5840242c7efa2951800acdcf5d3382909cd2e706b903bd4989eed39ebb1bb02110cef597a0cfa55d4a688cbb0e9a04111cb5a74c1e61e8a222001fea4ab1b181400d",
+      "wireLen": 203,
+      "lora": true
+    },
+    {
+      "name": "STOCK_DELTA −10 l wody",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "STOCK_DELTA",
+      "t": 8,
+      "ts": 1765004440000,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        },
+        "resource": "water",
+        "delta": -10
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a3637265665820abababababababababababababababababababababababababababababababab6564656c746129687265736f757263656577617465726174086176016274731b0000019af27671c0",
+      "id": "a49723a9232b94bb89a87d01b5de17a041dc57385988b178ff7065d8fc31596e",
+      "id8": "a49723a9232b94bb",
+      "sig": "6bcb23d92c344f4fdcbd1bcbc446d15980c6a285c2b1a7cd26e5b702319cbac1b157ad4d26e12cea34bea225c9f8711ce702f66469944ba843c57e6230a36409",
+      "wire": "825876a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a3637265665820abababababababababababababababababababababababababababababababab6564656c746129687265736f757263656577617465726174086176016274731b0000019af27671c058406bcb23d92c344f4fdcbd1bcbc446d15980c6a285c2b1a7cd26e5b702319cbac1b157ad4d26e12cea34bea225c9f8711ce702f66469944ba843c57e6230a36409",
+      "wireLen": 187
+    },
+    {
+      "name": "POINT_STATUS full",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "POINT_STATUS",
+      "t": 9,
+      "ts": 1765004440000,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        },
+        "status": "full"
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a2637265665820abababababababababababababababababababababababababababababababab667374617475736466756c6c6174096176016274731b0000019af27671c0",
+      "id": "9389855784a29a67518eee3376511afd9ff981d9ac0384b71573b703451175a4",
+      "id8": "9389855784a29a67",
+      "sig": "7dac46ae46d09d463d8bc6300248372931ff41b4f708a62db0641f94aee6bec5f4394e96501eaaf8f37056729bbd8f1149f7c9d8b526efd1be77f1b128f1d407",
+      "wire": "82586ca561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a2637265665820abababababababababababababababababababababababababababababababab667374617475736466756c6c6174096176016274731b0000019af27671c058407dac46ae46d09d463d8bc6300248372931ff41b4f708a62db0641f94aee6bec5f4394e96501eaaf8f37056729bbd8f1149f7c9d8b526efd1be77f1b128f1d407",
+      "wireLen": 177
+    },
+    {
+      "name": "TEAM",
+      "key": "node",
+      "author": "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce",
+      "type": "TEAM",
+      "t": 10,
+      "ts": 1765004440000,
+      "data": {
+        "name": "OSP Ekipa 1"
+      },
+      "body": "a56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a1646e616d656b4f535020456b697061203161740a6176016274731b0000019af27671c0",
+      "id": "274ca7d31e019d625053fb151090c0ce627bcbfa5bf820405c4b612d1c1a298c",
+      "id8": "274ca7d31e019d62",
+      "sig": "f4e55ebc22856b89b1b9ae344178ae9f2966e983accdea538279cd92d52ea5e00d7f6d3938744f8ba960ab7f0d80ed66f8266e63d5748e46985b4d1f50cbd709",
+      "wire": "82584ba56161582017cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce6164a1646e616d656b4f535020456b697061203161740a6176016274731b0000019af27671c05840f4e55ebc22856b89b1b9ae344178ae9f2966e983accdea538279cd92d52ea5e00d7f6d3938744f8ba960ab7f0d80ed66f8266e63d5748e46985b4d1f50cbd709",
+      "wireLen": 144
+    },
+    {
+      "name": "Nieznany typ 23",
+      "key": "residentA",
+      "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+      "type": "UNKNOWN_23",
+      "t": 23,
+      "ts": 1765004440000,
+      "data": {
+        "x": 1
+      },
+      "body": "a561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a16178016174176176016274731b0000019af27671c0",
+      "id": "dd234ba564100757642732017ce02eb8890b8478c9af3254d3ab093c8e3a20c1",
+      "id8": "dd234ba564100757",
+      "sig": "c9aec4f89750221098283bb29e2d2f4138d64a1e251cd98b76c4ad54a656695502ed16cab74e8a26dd34d42442ce7a875874b0fceb4131b2a05ee934b50c9e00",
+      "wire": "82583da561615820d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c97787376164a16178016174176176016274731b0000019af27671c05840c9aec4f89750221098283bb29e2d2f4138d64a1e251cd98b76c4ad54a656695502ed16cab74e8a26dd34d42442ce7a875874b0fceb4131b2a05ee934b50c9e00",
+      "wireLen": 130
+    }
+  ]
+}

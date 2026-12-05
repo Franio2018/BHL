@@ -1,0 +1,14 @@
+{
+  "name": "@iskra/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@noble/ed25519": "3.2.0",
+    "@noble/hashes": "2.4.0",
+    "cborg": "7.0.0"
+  }
+}

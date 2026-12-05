@@ -1,0 +1,55 @@
+{
+  "description": "Wygenerowane przez `npm run seed` z seed.json. Nie edytuj ręcznie.",
+  "author": "bbaee099a6a07a65663351aaad33713be7dc29e7097c68ec2c3bc9c330da069b",
+  "events": [
+    {
+      "type": "POINT",
+      "id": "c5c2bff8d7a4e184a6db8f4dffdc65fbf937520f44c54c6f369562276f57600a",
+      "id8": "c5c2bff8d7a4e184",
+      "name": "Punkt wody: Pole Mokotowskie",
+      "raw": "gljRpWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2Fkp2Nwb3OkY2FjYwpjbGF0GgMctKRjbG9uGgFAc4xlZml4VHMbAAABokOAIABka2luZGV3YXRlcmRuYW1leBxQdW5rdCB3b2R5OiBQb2xlIE1va290b3dza2llZXN0b2NrpGRmb29kAGRmdWVsAGRtZWRzAGV3YXRlchhkZnBlb3BsZQBoY2FwYWNpdHkAaWdlbmVyYXRvcvRhdAFhdgFidHMbAAABokOAIABYQO26bRjXzLfBkPx84lTD7JXxM7WfUfMmsoHs0Mas9Y2Q9RrdwqqD4MNfqGqsfcJpEVyEbJYNHv87ubE1HuVGYQk="
+    },
+    {
+      "type": "POINT",
+      "id": "96bf1a2bbeec24e2ad48f4c07404d1ef950006c7468a3250055c5f26a9d23761",
+      "id8": "96bf1a2bbeec24e2",
+      "name": "Schronienie: hala sportowa przy Grójeckiej",
+      "raw": "gljopWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2Fkp2Nwb3OkY2FjYwpjbGF0GgMc0ShjbG9uGgFALmhlZml4VHMbAAABokOAIABka2luZGdzaGVsdGVyZG5hbWV4K1NjaHJvbmllbmllOiBoYWxhIHNwb3J0b3dhIHByenkgR3LDs2plY2tpZWplc3RvY2ukZGZvb2QYyGRmdWVsGFBkbWVkcxgoZXdhdGVyGQJYZnBlb3BsZRhAaGNhcGFjaXR5GHhpZ2VuZXJhdG9y9WF0AWF2AWJ0cxsAAAGiQ4AgAVhA6zeIjCNGhBcIXPWFyZh7uf1gLKSg9LI4bS+LxK4WEWe8eC7y+PPuSboFY/+7L+8RW5HH+YS1tF9JHpCf5VzrBg=="
+    },
+    {
+      "type": "POINT",
+      "id": "8ef6ebc89139f3a8a9982acdee070d3709d044edfa8d66ff3320f24d7fdf7cb2",
+      "id8": "8ef6ebc89139f3a8",
+      "name": "Agregat: szkoła przy Szczęśliwickiej",
+      "raw": "gljcpWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2Fkp2Nwb3OkY2FjYwpjbGF0GgMcwSRjbG9uGgFAC6RlZml4VHMbAAABokOAIABka2luZGVwb3dlcmRuYW1leCdBZ3JlZ2F0OiBzemtvxYJhIHByenkgU3pjesSZxZtsaXdpY2tpZWplc3RvY2ukZGZvb2QAZGZ1ZWwYeGRtZWRzAGV3YXRlcgBmcGVvcGxlAGhjYXBhY2l0eQBpZ2VuZXJhdG9y9WF0AWF2AWJ0cxsAAAGiQ4AgAlhAMa3/+uwCsrtqIseKExB+Waz8JPV4dHxCjb6LpWt+Dmiwkaj+iEKdt71pjE2TVrlqOOX1h/DtEbJPYmPEbhwpDQ=="
+    },
+    {
+      "type": "POINT",
+      "id": "c43d45e8f64cac7ee511c04fc2cf1a0d94386c62d74c8b686e8c53c4d9564353",
+      "id8": "c43d45e8f64cac7e",
+      "name": "Apteka dyżurna: Ochota",
+      "raw": "gljOpWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2Fkp2Nwb3OkY2FjYwpjbGF0GgMcz5hjbG9uGgFAXIBlZml4VHMbAAABokOAIABka2luZGhwaGFybWFjeWRuYW1ld0FwdGVrYSBkecW8dXJuYTogT2Nob3RhZXN0b2NrpGRmb29kAGRmdWVsAGRtZWRzGJZld2F0ZXIAZnBlb3BsZQBoY2FwYWNpdHkAaWdlbmVyYXRvcvRhdAFhdgFidHMbAAABokOAIANYQB9oV7CMe+4v7TEArTTtcHOshcngxtuwSrBEXqHJf/IOkYhhcmdsLiDGSwfsM274Scy6YjM7+ZpCSGJXYeRTKA8="
+    },
+    {
+      "type": "TEAM",
+      "id": "a9eb3cb865d29fa47c09a712e5c1bf374a9f8f7a1a1f9135509cf7bd86ae557f",
+      "id8": "a9eb3cb865d29fa4",
+      "name": "OSP Ekipa 1",
+      "raw": "glhLpWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2FkoWRuYW1la09TUCBFa2lwYSAxYXQKYXYBYnRzGwAAAaJDgCPoWEDxDilxg1ay4Z4ADwIxE0QfW3tnhXzKZcWobvp4fqnS6dooX1h3Wa7yR0dLqZO5lyhaC52Oen6Rmzp1XpiY32AK"
+    },
+    {
+      "type": "TEAM",
+      "id": "9c799843c0a3f24fdb8fd46ad4f62f62665d0dae553a7d54d25a0890c670721e",
+      "id8": "9c799843c0a3f24f",
+      "name": "PSP JRG 2",
+      "raw": "glhJpWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2FkoWRuYW1laVBTUCBKUkcgMmF0CmF2AWJ0cxsAAAGiQ4Aj6VhAq04/t+pL3G2+imSViub55HP3LCY+ZIwkQNxG3r/P6PiRvdnwjY1qCSQu/Y5puAxSpksmdO7Dktv3QGELQfmuAg=="
+    },
+    {
+      "type": "TEAM",
+      "id": "fa2810954abad32332a878a3fb87ac64646ef5fa47ef05b3dd8eb4848d321462",
+      "id8": "fa2810954abad323",
+      "name": "Ratownictwo medyczne R1",
+      "raw": "glhXpWFhWCC7ruCZpqB6ZWYzUaqtM3E759wp5wl8aOwsO8nDMNoGm2FkoWRuYW1ld1JhdG93bmljdHdvIG1lZHljem5lIFIxYXQKYXYBYnRzGwAAAaJDgCPqWECZgeiJeJgb0dB965KxrvGT9UQoQNL1ES63AgRqZ3eBWqYA4ogh4nn7TYp7zjf78VFyR1GkUwUFCpF51enKISwD"
+    }
+  ]
+}

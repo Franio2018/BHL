@@ -1,0 +1,25 @@
+{
+  "name": "iskra",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "core",
+    "server"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p core && tsc -p server",
+    "seed": "node seed/sign.ts",
+    "vectors": "node tools/gen-vectors.ts",
+    "keygen": "node server/src/keygen.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/ws": "^8.18.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
