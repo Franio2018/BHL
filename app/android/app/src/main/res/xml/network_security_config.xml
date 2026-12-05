@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W-K7: węzeł ISKRY to zwykłe HTTP w sieci lokalnej (http://<IP>:5080), bez certyfikatów.
+     Ruch jawny dopuszczamy, bo adres IP sieci demo nie jest znany z góry (hotspot, router).
+     Treść zdarzeń i tak jest podpisana (Ed25519), a węzeł nie przyjmuje niczego bez podpisu. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
