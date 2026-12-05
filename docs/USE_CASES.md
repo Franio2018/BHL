@@ -68,7 +68,7 @@ Trzeba to zrobić i przetestować **w pierwszych 3 godzinach**, zanim powstanie 
 
 ### 4. GPS bez internetu i niepewna pozycja
 Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie może na niego czekać. Stara pozycja bez obróbki jest jednak myląca: w 14 minut można przejść ~1,2 km. Dlatego:
-- **Pozycja to okrąg, nie punkt.** Każda pozycja ma promień niepewności `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Pozycja starsza niż 30 min to „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
+- **Pozycja to okrąg, nie punkt.** Każda pozycja ma promień niepewności `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Pozycja starsza niż 15 min to „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
 - **Pozycja liczy się w chwili wysyłki.** Bez sieci SOS i tak czeka w kolejce, więc po jego wysłaniu aplikacja dalej szuka fixu i dopisuje `LOCATION_UPDATE`. GPS z fixem sprzed kilku minut jest „ciepły”, więc na zewnątrz nowy fix zwykle przychodzi w ciągu sekund.
 - **Jedno pytanie zamiast zgadywania.** Gdy pozycja jest starsza niż 2 min, aplikacja pyta „Czy jesteś w tym miejscu? [Tak] [Pomiń]”. Osoba uwięziona w budynku zwykle się nie przemieszcza.
 - **Pozycja z przekazania danych.** Skan QR wymaga odległości ~1 m, więc odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy. Połączenie z hotspotem schronu oznacza odległość ~50 m od schronu.

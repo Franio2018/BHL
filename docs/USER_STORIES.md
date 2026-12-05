@@ -72,7 +72,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 - [ ] Aplikacja czeka na fix najwyżej 3 s. Potem używa ostatniej znanej pozycji.
 - [ ] Każda pozycja ma **promień niepewności**: `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Przykład: pozycja sprzed 14 min ma r ≈ 1,2 km.
-- [ ] Pozycja starsza niż 30 min jest oznaczona jako „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
+- [ ] Pozycja starsza niż 15 min jest oznaczona jako „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
 - [ ] Po wysłaniu SOS aplikacja dalej szuka fixu (`watchPosition`), dopóki jest otwarta. Każdy dokładniejszy fix tworzy zdarzenie `LOCATION_UPDATE` powiązane z SOS. GPS z fixem sprzed kilku minut jest „ciepły”, więc na zewnątrz nowy fix zwykle przychodzi w ciągu sekund.
 - [ ] Gdy pozycja jest starsza niż 2 min, po SOS pojawia się pytanie **„Czy jesteś w tym miejscu?” [Tak] [Pomiń]**. „Tak” tworzy `LOCATION_CONFIRM` i zeruje wiek pozycji, a promień wraca do dokładności GPS. Pominięcie niczego nie blokuje. Wskazanie miejsca na mapie to UC-11 (P1).
 - [ ] Gdy nie ma żadnej znanej pozycji, SOS idzie bez pozycji z flagą `noLocation`.
@@ -247,7 +247,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 **Jako** koordynator **chcę** mieć jedną mapę z incydentami i punktami, **aby** w kilka sekund ocenić sytuację w dzielnicy.
 - [ ] Dashboard na laptopie (przeglądarka, ta sama baza co węzeł).
 - [ ] Incydenty mają kolor według US-16. SOS mają osobną, pulsującą ikonę.
-- [ ] Incydent z niepewną pozycją jest rysowany jako **półprzezroczysty okrąg** o promieniu niepewności zamiast pinezki. Pozycje starsze niż 30 min mają etykietę „ostatnio widziany”. Okrąg kurczy się, gdy przyjdzie dokładniejsza pozycja.
+- [ ] Incydent z niepewną pozycją jest rysowany jako **półprzezroczysty okrąg** o promieniu niepewności zamiast pinezki. Pozycje starsze niż 15 min mają etykietę „ostatnio widziany”. Okrąg kurczy się, gdy przyjdzie dokładniejsza pozycja.
 - [ ] Punkty mają znaczek z prognozą według US-18.
 - [ ] Panel boczny: lista incydentów posortowana według priorytetu (SOS najpierw) i wiarygodności.
 - [ ] Nowe zdarzenia pojawiają się na żywo przez WebSocket, bez przeładowania strony.

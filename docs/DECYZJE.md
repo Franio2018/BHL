@@ -238,7 +238,7 @@ A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka
 | Plotka powtarzana w schronie | Zgłoszenia z urządzeń połączonych w chwili zgłoszenia z tym samym węzłem liczyć jako jedno źródło. | P1; na slajd jako znane ograniczenie | |
 | Trwałe zagrożenia | Okno zależne od kategorii: pożar 30 min; zalanie, zawalenie, blokada drogi np. 6 h. | DEMO, stała w kodzie | |
 
-- **Uwaga:** próg „ostatnio widziany” w A6 zmieniono tu na 15 min, ale USE_CASES (założenie 4) i US-03 nadal mają 30 min. Trzeba ujednolicić. Okno deduplikacji w A10 to osobny parametr i nadal wynosi 30 min.
+- **Uwaga:** próg „ostatnio widziany” to 15 min (A6, USE_CASES założenie 4, US-03, US-19). Okno deduplikacji w A10 to osobny parametr i nadal wynosi 30 min.
 - **Kto:** Os. 3 (deduplikacja) + Os. 2 (pozycja zgłoszenia) · **Decyzja:** ______
 
 ---
