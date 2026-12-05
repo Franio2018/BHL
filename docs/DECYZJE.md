@@ -128,6 +128,39 @@ Nikt jeszcze nie napisał linijki kodu, a 3 osoby zaczną równolegle. Bez wspó
   - szkielet stawia Os. 1 **jako pierwszą rzecz** (~30 min), zanim reszta zacznie pisać kod.
 - **Kto:** Os. 1 · **Decyzja:** ______
 
+#### B22. Telefon trzyma skrzynkę nadawczą i migawkę stanu, a nie cały dziennik
+Teraz każdy telefon dostaje wszystkie zdarzenia (README „data mule”, A7, US-08, B16) i nigdy ich nie usuwa: G-Set tylko rośnie, „Cofnij” działa przez 5 s, UC-24 jest w P2, a `navigator.storage.persist()` chroni całą bazę. Na demo to nie przeszkadza, ale przy realnym wdrożeniu dane zapchają system już w trakcie jednego kryzysu:
+- **Skala:** dzielnica z 50 tys. telefonów, 2 tygodnie, 1–10 zdarzeń na osobę dziennie (zgłoszenia, potwierdzenia, `STOCK_DELTA`, `LOCATION_UPDATE`, `HEARTBEAT` z R-09) daje 0,7–7 mln zdarzeń, czyli 0,3–3 GB na **każdym** telefonie.
+- **Sync (A7):** lista wszystkich znanych `id` przy każdym połączeniu. Przy ~10 tys. zdarzeń to ~0,6 MB na telefon, więc kilkadziesiąt telefonów zapycha hotspot schronu.
+- **Nie da się sprzątać:** telefon, który usunie stare zdarzenia, przy następnym sync dostanie je z powrotem jako „brakujące”.
+- **Zalewanie:** jeden telefon może wygenerować dowolnie dużo podpisanych zdarzeń, a sieć rozniesie je wszystkim (zob. C4).
+- **Bateria i CPU:** weryfikacja podpisów i przeliczanie stanu z całego dziennika na telefonie.
+- **Prywatność:** cudze SOS i pozycje na każdym telefonie bez końca (zob. „Decyzje świadomie odłożone”).
+
+Ten sam błąd zatopił Secure Scuttlebutt: pełna replikacja logów, których nie da się skracać, pierwszy sync trwający godzinami i lata prób dorobienia replikacji częściowej. Łatanie (checkpointy, horyzonty czasowe, reconciliation zakresami) to ta sama droga, więc proponujemy zmienić podział ról.
+
+- **Propozycja:**
+
+| | Węzeł (schron, sztab) | Telefon |
+|---|---|---|
+| Co trzyma | Pełny dziennik (G-Set, PN-Counter, LWW bez zmian), zapis na dysku | **Skrzynkę nadawczą:** własne i niesione cudze zdarzenia, których węzeł jeszcze nie potwierdził. **Migawkę stanu:** incydenty, punkty, zapasy, statusy, policzone przez węzeł |
+| Rozmiar | Rośnie, ale to laptop; stare dane archiwizujemy | Ograniczony: skrzynka ma TTL (`stale`, wzór CoT z JAKOSC_DANYCH.md) i limit rozmiaru, a migawka odpowiada bieżącej sytuacji, a nie całej historii |
+| Sync | Węzeł ↔ węzeł: pełny dziennik (UC-23, P1) | Telefon → węzeł: skrzynka. Węzeł → telefon: lista przyjętych `id` (telefon usuwa je ze skrzynki) i świeża migawka |
+
+  - **Zmiany w podjętych decyzjach:**
+    - **A1:** dziennik i scalanie CRDT działają na węzłach. Telefon tworzy i podpisuje zdarzenia jak dotąd, ale nie przechowuje cudzej historii.
+    - **A7 / US-07:** zamiast wymiany list `id` w obie strony: telefon wysyła skrzynkę, a węzeł odsyła potwierdzenia i migawkę. To mniej kodu niż obecny protokół.
+    - **US-08:** węzeł rozsyła na żywo nową migawkę (albo jej zmianę), a nie każde surowe zdarzenie.
+    - **B16:** bez zmian. QR i tak nadaje tylko zdarzenia, których węzeł nie ma, czyli zawartość skrzynki.
+    - **B17:** flaga `atNode` przestaje być potrzebna. „Czeka” w pasku stanu to rozmiar skrzynki, a potwierdzone zdarzenia znikają z telefonu.
+    - **B8 / C5:** deduplikacja na telefonie liczona z migawki i zdarzeń ze skrzynki, tym samym kodem z `core/`.
+  - **Przy okazji, w formacie zdarzenia (B5), bo później zmiana rozjedzie hashe:** pole `v` (wersja formatu) w podpisanej treści; przy imporcie odrzucać zdarzenia z `ts` więcej niż 5 min w przyszłości (inaczej wygrywają LWW na zawsze, zob. B10) i z `data` powyżej ~1 KB.
+- **Wpływ na demo:** żaden widoczny. Krok 3 (QR) przenosi skrzynkę jak dotąd. W kroku 4 telefon oddaje skrzynkę i dostaje migawkę, więc mapa i licznik przetrwania wyglądają tak samo. W kroku 5 dwie zmiany `STOCK_DELTA` sumują się na węźle, a oba telefony dostają 85 l w migawce: „scalanie bez konfliktów” zostaje.
+- **Co tracimy:** telefon, który nigdy nie był przy węźle, widzi tylko swoje zdarzenia i to, co przyniósł mu kurier. W modelu pełnej replikacji było tak samo.
+- **Na slajd (wartość wdrożeniowa):** „telefon nosi tylko to, czego sztab jeszcze nie ma, i aktualny obraz sytuacji; historia jest na węzłach”. Odpowiedź na pytanie jury „co po tygodniu kryzysu w mieście?”.
+- **Koszt:** dla Os. 1 raczej oszczędność niż dodatkowa praca (prostszy protokół, bez flagi `atNode`); ~0,5 h na migawkę po stronie węzła. Decyzja musi zapaść **przed 16:00**, bo zmienia T-01, US-07 i US-08.
+- **Kto:** Os. 1 (+ Os. 3 przy migawce i B8) · **Decyzja:** ______
+
 ### 🟡 Do 22:00 (doprecyzowanie logiki)
 
 #### B7. Lista „Hot” w sztabie *(Q10)*
@@ -235,7 +268,7 @@ Nie blokują DEMO, ale jury może o nie zapytać:
 - **Każdy może zmienić zapasy dowolnego punktu.** Podpis gwarantuje tylko, że nikt nie podmienił treści, a nie że autor miał prawo jej zmienić. Uprawnienia ról (UC-03, UC-55) są w P1. Na pytanie jury odpowiadamy: „tokeny ról w kolejnej wersji”.
 - **Sztuczny tłum (atak Sybil).** Każdy może wygenerować wiele kluczy i potwierdzić własny fałszywy alarm (zob. C4).
 - **Fałszywy `PROXIMITY_FIX`.** Odbiorca QR podpisuje pozycję innej osoby, więc ktoś mógłby podać nieprawdziwą. Akceptujemy to.
-- **Pełny dziennik na każdym telefonie.** Telefony dostają wszystkie zgłoszenia, także cudze SOS, co jest problemem prywatności. Widok zanonimizowany (UC-52) jest w P1.
+- **Pełny dziennik na każdym telefonie.** Telefony dostają wszystkie zgłoszenia, także cudze SOS, co jest problemem prywatności. Widok zanonimizowany (UC-52) jest w P1. Po przyjęciu B22 telefon trzyma tylko skrzynkę nadawczą i migawkę stanu, a migawka dla mieszkańca może od razu pomijać dane osobowe.
 
 ---
 
@@ -326,4 +359,4 @@ A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka
 
 ## Następne kroki
 - [ ] Wpisać decyzje do USE_CASES.md, USER_STORIES.md i PROPOZYCJE.md.
-- [ ] Punkt kontrolny **16:00**: szkielet repo (B20), HTTPS + `wss://` na telefonie, format zdarzenia ustalony (B5, `core/events.ts`), sieć demo ustalona (B13), decyzja o `core/` dla deduplikacji (B8, C5).
+- [ ] Punkt kontrolny **16:00**: szkielet repo (B20), HTTPS + `wss://` na telefonie, format zdarzenia ustalony (B5, `core/events.ts`), sieć demo ustalona (B13), decyzja o `core/` dla deduplikacji (B8, C5), decyzja o podziale danych telefon / węzeł (B22).
