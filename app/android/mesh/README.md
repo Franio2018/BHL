@@ -17,7 +17,8 @@ Testy czytają wspólne wektory z `testvectors/` (te same co Vitest w `core/`, W
 | `Verify.kt` | rozmiar ≤ 1024 B, wersja, podpis, `ts` ≤ now + 5 min; powody odrzucenia o tych samych nazwach | `core/src/verify.ts` | W-30.2 |
 | `Prioritize.kt` | kolejność wysyłki: klasy 0–4, w klasie `ts`, potem `id` | `core/src/prioritize.ts` | W-21.1 |
 | `Ingest.kt` | jedna ścieżka przyjmowania: nagrobek → duplikat → podpis → zaufanie **przed** limitami → limity autora (60/h, 5 SOS/h) → zapis; `NODE_ACK` od zaufanego czyści torbę | `core/src/ingest.ts` | W-55.3, W-29.1, W-30.2, W-30.4 |
-| `MemoryBag.kt` | wzorcowa torba w pamięci (`IngestStore`): limity 500 zdarzeń / 1 MB, TTL, nagrobki 48 h, `forNode` | `core/src/memory-bag.ts` | W-20.2, W-17.4 |
+| `Bag.kt` | interfejs torby: `forMesh` (bez hops ≥ 32), `forNode` (bez zdarzeń węzła), okno „Cofnij”, `expire`, „niosę N”, „przekazano N telefonom” | `app/src/mesh/bag.ts` (DEMO) | W-20.3, W-24.1, W-06.7, W-J1.8, W-05.2 |
+| `MemoryBag.kt` | torba w pamięci: limity 500 zdarzeń / 1 MB (SOS i własne zostają), TTL cudzych, własne 7 dni po potwierdzeniu, nagrobki 48 h z limitem 20 000 | `core/src/memory-bag.ts` | W-20.2, W-20.3, W-24.1 |
 | `Identity.kt` | klucz telefonu: tworzony raz, prywatny zaszyfrowany AES-GCM (`AesGcmKeyWrapper`) | `app/src/mesh/identity.ts` (DEMO) | W-02.2 |
 
 ## Zasady
@@ -26,3 +27,7 @@ Testy czytają wspólne wektory z `testvectors/` (te same co Vitest w `core/`, W
 - Koder (`Cbor.encode`) jest dla własnych zdarzeń i ramek. Odrzuca liczby niecałkowite (W-K4).
 - Telefon nie sprawdza schematu `d` (`strict` w TS ma tylko węzeł).
 - **Klucz AES z Android Keystore** poda `:app`: `AesGcmKeyWrapper { keystoreKey() }`, gdzie klucz powstaje przez `KeyGenParameterSpec` z `PURPOSE_ENCRYPT or PURPOSE_DECRYPT`, `BLOCK_MODE_GCM`, `ENCRYPTION_PADDING_NONE`. Zaszyfrowany klucz trzymamy w katalogu aplikacji (wykluczonym z kopii zapasowej). Gdy blobu nie da się odszyfrować (kopia na innym telefonie), `Identity.loadOrCreate` tworzy nową tożsamość.
+
+## Kontrakt torby
+
+`BagContractTest` (test) to zestaw reguł torby. Każda implementacja `Bag` dziedziczy go i podaje `newBag(...)`: dziś `MemoryBagContractTest`, w PR-ze z Room także torba w Room (test na JVM z Robolectric albo instrumentowany). Room nie może mieć innych reguł niż logika.
