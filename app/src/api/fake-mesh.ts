@@ -27,6 +27,7 @@ const K_TOMB = 'iskra.tombstones';
 const K_SNAP = 'iskra.snapshots';
 const K_PERM = 'iskra.fake.permissions';
 const K_ROLE = 'iskra.role';
+const K_ACK = 'iskra.lastAckAt';
 
 export type FakeMeshOptions = {
   kv: KV;
@@ -65,6 +66,8 @@ export class FakeMesh implements MeshApi {
     if (!sk) this.kv.setItem(K_KEY, toHex(this.key.secretKey)); // W-02.1: klucz przy pierwszym uruchomieniu
     this.self = toHex(this.key.publicKey);
     this.role = (this.kv.getItem(K_ROLE) as Role | null) ?? 'resident';
+    const ack = Number(this.kv.getItem(K_ACK));
+    if (ack > 0) this.lastAckAt = ack;
     this.load();
   }
 
@@ -206,7 +209,7 @@ export class FakeMesh implements MeshApi {
     if (r.status === 'rejected') this.counters.rejected++;
     else if (r.status === 'accepted') {
       this.counters.received++;
-      if (r.trusted && r.event.type === 'NODE_ACK') this.lastAckAt = this.clock();
+      if (r.trusted && r.event.type === 'NODE_ACK') this.setLastAck(this.clock());
     }
     this.save();
     this.emit('bag');
@@ -246,8 +249,16 @@ export class FakeMesh implements MeshApi {
     this.counters.sent += items.length;
     for (const raw of [...r.acks, ...r.out]) await this.receive(raw, 'node', 0);
     if (r.snap) this.receiveSnapshot(r.snap);
+    // „sztab: X temu” (W-25.1) = ostatni kontakt z węzłem, także gdy nie było nic nowego do potwierdzenia
+    this.setLastAck(now);
     this.emit('status');
     return true;
+  }
+
+  private setLastAck(at: number): void {
+    if (this.lastAckAt !== undefined && this.lastAckAt >= at) return;
+    this.lastAckAt = at;
+    this.kv.setItem(K_ACK, String(at));
   }
 
   setPeers(n: number): void {

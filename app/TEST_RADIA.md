@@ -38,6 +38,18 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 | 8 | B: wyłącz tryb samolotowy i połącz z siecią demo (laptop z węzłem) | w ≤ 10 s na B „Sztab: ✓ … temu”; zgłoszenie A widoczne w `http://<IP>:5080/api/events` z `via: mesh`, `hops: 1`; A nigdy nie był w sieci węzła | W-17.1, W-20.1 |
 | 9 | Zostaw aplikację na 30 min | ekran nie gaśnie, w logu dalej `Ogłaszanie: OK` | W-J2.1 |
 
+### DEMO-R (po krokach 1–9)
+
+Węzeł z kluczem w `seed/nodes.json`. A nigdy nie jest w sieci węzła (tryb samolotowy przez cały test). Przy każdej próbie zapisz baterię w [POMIAR_BATERII.md](POMIAR_BATERII.md) (W-46.3).
+
+| # | Krok | Oczekiwane | Wymaganie |
+|---|---|---|---|
+| 10 | Na A „Testowe SOS”, poczekaj aż B je ma (krok 3); B idzie do sieci węzła; na dashboardzie „Wyślij pomoc” do tego SOS; B wraca do trybu samolotowego i podchodzi do A | na A przy SOS „✓ dotarło do sztabu” i w torbie „🚑 Ekipa w drodze” w ≤ 20 s od połączenia A z B | W-15.3 |
+| 11 | Na B po kroku 10, przy węźle | „niosę N” na B spada (cudze SOS A znika z torby B) | W-20.2 |
+| 12 | C (trzeci telefon albo B po reinstalacji) z cudzym zgłoszeniem A, które węzeł już potwierdził, spotyka B | C przestaje je nieść; po ponownym spotkaniu z A nie przyjmuje go znowu (log: brak `przyjęto`) | W-20.2 (T-ACK) |
+| 13 | B przy węźle: w diagnostyce „Migawka: węzeł …, z <godzina>”; B wraca do A | na A „Migawka: węzeł …” z tą samą godziną, w logu A `przyjęto migawkę węzła …`; A nie był przy węźle | W-J1.6 |
+| 14 | Drugie spotkanie A–B bez zmian na węźle | w logu brak ponownego `przyjęto migawkę` (ta sama `gen` nie jedzie drugi raz) | W-J1.6 |
+
 ## 3. Wynik (do uzupełnienia)
 
 | # | S24 → A3 | A3 → S24 | Czas | Uwagi |
@@ -51,3 +63,8 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 | 7 | | | ___ / 10 | |
 | 8 | ✅ (S24 przy węźle) | – | ~1 s od startu aplikacji | zgłoszenie A3 na węźle z `via: mesh`, `hops: 1`; S24: własne „✓ dotarło”, cudze usunięte + nagrobek |
 | 9 | | | – | |
+| 10 | | | ___ s | |
+| 11 | | | – | |
+| 12 | | | – | |
+| 13 | | | ___ s | |
+| 14 | | | – | |

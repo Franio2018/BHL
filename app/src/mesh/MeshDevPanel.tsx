@@ -1,7 +1,7 @@
 // Ekran diagnostyczny mesh (A2): do testu radia na S24 + A3 (W-K11, app/TEST_RADIA.md).
 // Nie jest ekranem dla mieszkańca; ekrany robi A3 (app/src/).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { hazardData, sosData } from '@iskra/core';
+import { decodeSnapshot, hazardData, sosData, type SignedSnapshot } from '@iskra/core';
 import { getMesh, type BagItem, type Mesh, type MeshStatus } from './index.ts';
 
 const LABEL: Record<string, string> = {
@@ -37,6 +37,7 @@ export function MeshDevPanel() {
   const [mesh, setMesh] = useState<Mesh>();
   const [status, setStatus] = useState<MeshStatus>();
   const [bag, setBag] = useState<BagItem[]>([]);
+  const [snaps, setSnaps] = useState<SignedSnapshot[]>([]);
   const [logs, setLogs] = useState<string[]>([]);
   const [pending, setPending] = useState<BagItem>();
   const [url, setUrl] = useState('');
@@ -48,7 +49,10 @@ export function MeshDevPanel() {
     void getMesh().then(async (m) => {
       setMesh(m);
       setUrl(m.getNodeUrl());
-      const refresh = async () => setBag(await m.list());
+      const refresh = async () => {
+        setBag(await m.list());
+        setSnaps((await m.bag.snapshots()).map((raw) => decodeSnapshot(raw)).sort((a, b) => b.gen - a.gen));
+      };
       off.push(m.onChange(() => void refresh()), m.onStatus(setStatus));
       await refresh();
       setStatus(m.status());
@@ -109,6 +113,17 @@ export function MeshDevPanel() {
           Sztab ({n.url}): {n.lastOkAt ? `✓ ${ago(n.lastOkAt)}` : 'brak kontaktu'}
           {n.lastError ? ` · ${n.lastError}` : ''}
           {n.lastReport ? ` · wysłano ${n.lastReport.sent}, potwierdzeń ${n.lastReport.acks}` : ''}
+        </div>
+        <div>
+          Migawka:{' '}
+          {snaps.length
+            ? snaps.map((s) => (
+                <span key={s.node}>
+                  węzeł {s.node.slice(0, 8)}…, z {new Date(s.gen).toLocaleTimeString('pl-PL')}, punktów {s.points.length},
+                  incydentów {s.incidents.length}{' '}
+                </span>
+              ))
+            : 'brak'}
         </div>
       </div>
 

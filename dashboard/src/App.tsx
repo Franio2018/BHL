@@ -2,13 +2,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { trustedSet, type NodesFile } from '@iskra/core';
 import nodes from '../../seed/nodes.json';
+import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
-import { hhmm, teams, urgentList, type UrgentItem } from './model.ts';
+import { SimChart } from './SimChart.tsx';
+import { forecastText, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
 import { useNode } from './ws.ts';
+
+const seedAuthors: ReadonlySet<string> = new Set([String((seedFile as { author: string }).author).toLowerCase()]);
+const STATUS = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as const;
 
 export function App() {
   const { log, node, stats, online, error, assign } = useNode();
   const [selected, setSelected] = useState<string>();
+  const [showSim, setShowSim] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10_000);
@@ -23,7 +29,7 @@ export function App() {
   }, [node]);
   const items = useMemo(() => urgentList(log, trusted), [log, trusted]);
   const teamList = useMemo(() => teams(log), [log]);
-  const points = useMemo(() => log.events.filter((e) => e.type === 'POINT'), [log]);
+  const points = useMemo(() => pointList(log, seedAuthors), [log]);
   const onSelect = useCallback((id: string) => setSelected(id), []);
 
   return (
@@ -36,8 +42,14 @@ export function App() {
           odrzucone fałszywki: {stats?.rejected ?? 0}
         </span>
         {error && <span className="bad">błąd: {error}</span>}
+        <button className="btn sim-btn" aria-pressed={showSim} onClick={() => setShowSim((v) => !v)}>
+          📈 Symulator
+        </button>
       </header>
-      <MapView items={items} points={points} selected={selected} onSelect={onSelect} now={now} />
+      <div className="map-cell">
+        <MapView items={items} points={points} selected={selected} onSelect={onSelect} now={now} />
+        {showSim && <SimChart onClose={() => setShowSim(false)} />}
+      </div>
       <aside className="side">
         <h2>Pilne ({items.length})</h2>
         {items.length === 0 && <p className="muted">Brak aktywnych zgłoszeń.</p>}
@@ -46,6 +58,27 @@ export function App() {
             <UrgentRow key={it.id} it={it} teams={teamList} selected={it.id === selected} onSelect={() => setSelected(it.id)} onAssign={(team) => assign(it.id, team, it.also)} />
           ))}
         </ol>
+        <h2>Punkty ({points.length})</h2>
+        <ul className="points">
+          {points.map((p) => (
+            <li key={p.id} className={`item point ${p.forecast ? `fc-border-${p.forecast.color}` : ''}`}>
+              <div className="item-head">
+                <strong>{p.name}</strong>
+                <span className={`status-${p.status}`}>{STATUS[p.status]}</span>
+              </div>
+              {forecastText(p) && <div className={`forecast fc-${p.forecast!.color}`}>{forecastText(p)}</div>}
+              {generatorText(p) && <div className="details">{generatorText(p)}</div>}
+              <div className="details">{stockLine(p)}</div>
+              {(p.capacity > 0 || p.people > 0) && (
+                <div className="details">
+                  osoby: {p.people}
+                  {p.capacity > 0 ? ` / ${p.capacity}` : ''}
+                </div>
+              )}
+              <div className="details">zmiana: {hhmm(p.updatedAt)}</div>
+            </li>
+          ))}
+        </ul>
       </aside>
     </div>
   );
