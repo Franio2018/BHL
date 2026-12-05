@@ -1,0 +1,54 @@
+# ISKRA 2.0: ściąga na rozmowę z mentorem
+
+> Drużyna jjBOSS, BHL 2026, kategoria Software. Szczegóły w pozostałych plikach `docs/`.
+
+## Jednym zdaniem
+Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefon jest przekaźnikiem**: zgłoszenie samo przechodzi z telefonu na telefon przez radio, bez internetu i bez klikania, aż dotrze do sztabu. Potwierdzenie i „Ekipa w drodze” wracają tą samą drogą.
+
+## Co zmieniliśmy po ostatniej rozmowie
+- Wersja 1 (PWA + przekazywanie kodem QR) wymagała, żeby ludzie skanowali sobie QR. **Odrzuciliśmy to.**
+- Wersja 2.0: przekaz **automatyczny przez radio**, jak AirTag: telefon w kieszeni sam niesie cudze zgłoszenia.
+
+## Z czego korzystamy
+| Warstwa | Technologia | Po co |
+|---|---|---|
+| Telefon ↔ telefon | **Google Nearby Connections** (`P2P_CLUSTER`): wykrywanie przez **BLE**, przesył przez Bluetooth / Wi-Fi Direct / hotspot, wybiera samo | główny kanał, 10–100 m, bez internetu i bez parowania |
+| Protokół | **plotka (gossip)**: telefony wymieniają listy krótkich id (8 B) i dosyłają brakujące | w pokoju 30 osób zgłoszenie dociera do wszystkich w ~5 rundach |
+| Gdy nikogo nie ma obok | **latarnia BLE** (ogłoszenia rozszerzone, Coded PHY), **LoRa** (Meshtastic 868 MHz, 2–10 km), **SMS** (także przez satelitę u operatorów z „direct-to-cell”), podpowiedź 112 | „drabina kanałów”: próbujemy wszystkiego naraz, aż sztab potwierdzi |
+| Format | **CBOR + podpis Ed25519**, `id` = SHA-256 treści | pośrednik może przekazać, ale nie zmienić; duplikaty znikają same |
+| Aplikacja | **Capacitor** (React w WebView) + **Kotlin** dla radia | jeden kod UI, natywne radio |
+| Węzeł sztabu | laptop: **Node 24 + SQLite**, HTTP w sieci lokalnej, WebSocket do dashboardu | przyjmuje zgłoszenia, potwierdza (`NODE_ACK`), wysyła ekipy (`ASSIGN`) |
+| Dashboard | React + Leaflet | mapa incydentów, wiarygodność, „Wyślij pomoc” |
+
+## Pełna pętla (to pokazujemy)
+1. Świadek A zgłasza „Wypadek” + „Są ranni” (2 dotknięcia), telefon w trybie samolotowym.
+2. Telefon B obok sam dostaje zgłoszenie przez radio i też zgłasza to samo.
+3. B dochodzi do Wi-Fi węzła. Na dashboardzie: incydent „zweryfikowany” (2 niezależne zgłoszenia), „przyszło przez mesh”.
+4. Koordynator klika „Wyślij pomoc”. Na telefonie: zielone „🚑 Ekipa w drodze”.
+5. (rezerwa) B wraca do A, a potwierdzenie i przydział przechodzą do A przez mesh.
+
+## Bezpieczeństwo i jakość danych
+- Każde zdarzenie podpisane kluczem urządzenia; zmienione bajty = odrzucone.
+- Potwierdzenia, przydziały ekip i zamknięcia zgłoszeń liczą się tylko od **zaufanego węzła** (nikt obcy nie „uciszy” cudzego SOS).
+- Limity na autora i na torbę (500 zdarzeń / 1 MB), SOS nigdy nie wypada.
+- Wiarygodność liczymy po **niezależnych autorach**, a nie po liczbie kopii w sieci.
+
+## Uczciwie: ograniczenia
+- **Tylko Android.** iOS nie ma Nearby Connections, a aplikacje nie dostają tam radia w tle w ten sposób.
+- Żadne radio w telefonie nie ma 5 km zasięgu. Daleko działa tylko LoRa (wymaga modułu) albo SMS (wymaga choć śladu zasięgu).
+- Systemowe SOS satelitarne (Pixel, Galaxy, iPhone) jest zamknięte dla aplikacji, więc go nie obiecujemy.
+- Pozycja w SOS jest jawna dla przekaźników (w planach: szyfrowanie kluczem sztabu).
+
+## Stan na teraz
+- Dokumentacja 2.0 gotowa, problemy krytyczne z przeglądu spójności rozwiązane.
+- Spike S-1 (Nearby między dwoma telefonami) jest w repo, testujemy go na sprzęcie.
+- Sprzęt: 1 Android (Galaxy S24) + 2 iPhone'y. **Do demo potrzebujemy drugiego Androida.**
+- Plan awaryjny (1 Android): ten sam kod bez radia, iPhone'y przez stronę z węzła + **symulator** 30 telefonów na mapie, który pokazuje rozchodzenie się plotki.
+- Na hackathon budujemy wersję minimalną: logika w TypeScripcie, cienka wtyczka Kotlin, aplikacja na ekranie. Praca w tle, latarnia, LoRa i SMS idą na slajdy.
+
+## Pytania do mentora
+1. Czy pętla „zgłoszenie → sieć telefonów → sztab → Ekipa w drodze” na 2 telefonach wystarczy jako demo, czy lepiej mocniej postawić na symulator?
+2. Czy tylko Android to dla jury duży minus?
+3. Warto pokazać LoRa (2 moduły Meshtastic), czy zostawić na slajd?
+4. Prywatność pozycji w SOS: jawnie na start czy od razu szyfrować?
+5. Skąd najszybciej pożyczyć drugi telefon z Androidem na dziś?
