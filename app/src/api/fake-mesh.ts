@@ -40,6 +40,8 @@ export class FakeMesh implements MeshApi {
   lastAckAt?: number;
   counters = { received: 0, sent: 0, rejected: 0 };
   role: Role;
+  /** Narzędzia deweloperskie: stała pozycja zamiast GPS. */
+  devFix?: Fix;
   private listeners = new Set<(w: 'bag' | 'status') => void>();
   private readonly kv: KV;
   private readonly trusted: ReadonlySet<string>;
@@ -179,7 +181,7 @@ export class FakeMesh implements MeshApi {
   }
 
   async lastFix(): Promise<Fix | undefined> {
-    return this.fixFn();
+    return this.devFix ?? this.fixFn();
   }
 
   async battery(): Promise<number | undefined> {

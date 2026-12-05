@@ -34,3 +34,5 @@ export const fakeMesh = new FakeMesh({
 });
 
 export const mesh: MeshApi = fakeMesh;
+
+if (import.meta.env.DEV) void import('./dev.ts').then((d) => d.installDevTools(fakeMesh));
