@@ -52,3 +52,18 @@ describe('szpital polowy (WYMAGANIA.md, sekcja N, pkt 3)', () => {
     expect(hours).toBeLessThan(12);
   });
 });
+
+describe('migawka startowa w APK (W-01.5)', () => {
+  it('seed-snapshot.cbor: podpis zaufanego węzła, widok resident, wszystkie punkty z seed.json', async () => {
+    const { verifySnapshot } = await import('../core/src/index.ts');
+    const raw = new Uint8Array(readFileSync(new URL('seed-snapshot.cbor', dir)));
+    const nodes = JSON.parse(readFileSync(new URL('nodes.json', dir), 'utf8'));
+    const r = verifySnapshot(raw, { trustedNodes: trustedSet(nodes), now: Date.now() });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.snapshot.view).toBe('resident');
+    expect(r.snapshot.gen).toBe(seed.ts);
+    const names = (r.snapshot.points as { name: string }[]).map((p) => p.name).sort();
+    expect(names).toEqual(seed.points.map((p: { name: string }) => p.name).sort());
+  });
+});

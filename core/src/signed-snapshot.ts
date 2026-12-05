@@ -122,3 +122,31 @@ export function verifySnapshot(
   const { sig: _sig, body: _body, ...snapshot } = s;
   return { ok: true, snapshot };
 }
+
+/**
+ * Widok `resident` płynie przez mesh do wszystkich, więc nie może zawierać kluczy autorów SOS (W-17.6).
+ * Zwraca ścieżkę do pierwszego znalezionego klucza (hex albo bajty) albo null.
+ */
+export function findAuthorKey(content: unknown, authors: ReadonlySet<string>, path = 'migawka'): string | null {
+  if (authors.size === 0) return null;
+  if (typeof content === 'string') {
+    const low = content.toLowerCase();
+    for (const a of authors) if (low.includes(a)) return path;
+    return null;
+  }
+  if (content instanceof Uint8Array) return content.length === 32 && authors.has(toHex(content)) ? path : null;
+  if (Array.isArray(content)) {
+    for (let i = 0; i < content.length; i++) {
+      const p = findAuthorKey(content[i], authors, `${path}[${i}]`);
+      if (p) return p;
+    }
+    return null;
+  }
+  if (content && typeof content === 'object') {
+    for (const [k, v] of Object.entries(content)) {
+      const p = findAuthorKey(v, authors, `${path}.${k}`);
+      if (p) return p;
+    }
+  }
+  return null;
+}

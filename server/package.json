@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@iskra/core": "*",
+    "bonjour-service": "1.4.4",
     "cborg": "7.0.0",
     "ws": "8.23.1"
   }

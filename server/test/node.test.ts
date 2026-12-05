@@ -18,7 +18,7 @@ const team = createEvent({ secretKey: sk('residentB'), type: 'TEAM', ts: T0 - 1e
 let open: IskraNode[] = [];
 let dirs: string[] = [];
 afterEach(() => {
-  open.forEach((n) => n.close());
+  open.forEach((n) => n.shutdown());
   dirs.forEach((d) => rmSync(d, { recursive: true, force: true }));
   open = [];
   dirs = [];
@@ -72,7 +72,7 @@ describe('węzeł', () => {
     const db = join(dir, 'iskra.sqlite');
     const a = await mkNode({ dbPath: db });
     const r1 = await a.sync([{ raw: sos.raw, hops: 2 }]);
-    a.close();
+    a.shutdown();
     open = open.filter((n) => n !== a);
     const b = await mkNode({ dbPath: db });
     expect(b.store.getEvent(sos.id)).toMatchObject({ hops: 2, via: 'mesh', type: 'SOS' });
@@ -164,5 +164,46 @@ describe('węzeł', () => {
     node.on((m) => m.kind === 'events' && got.push(...m.items.map((x) => String(x.type))));
     await node.sync([{ raw: sos.raw }]);
     expect(got).toEqual(['SOS', 'NODE_ACK']);
+  });
+});
+
+describe('CLOSE {resolved} od węzła (W-37.6)', () => {
+  it('podpisany kluczem węzła, w out, idempotentny, nie potwierdzany', async () => {
+    const node = await mkNode();
+    const hz = createEvent({ secretKey: sk('residentA'), type: 'HAZARD', ts: T0, data: hazardData({ category: 'fire' }) });
+    await node.sync([{ raw: hz.raw }]);
+    const c = await node.close({ ref: shortIdHex(hz.id) });
+    expect(c.type).toBe('CLOSE');
+    expect(c.author).toBe(toHex(nodeKey.publicKey));
+    expect(c.data.reason).toBe('resolved');
+    expect(toHex(c.data.ref as Uint8Array)).toBe(hz.id);
+    expect((await node.close({ ref: hz.id })).id).toBe(c.id);
+    const r = await node.sync([{ raw: c.raw, hops: 1 }]);
+    expect(r.out.map(toHex)).toContain(toHex(c.raw));
+    expect(r.acks).toHaveLength(0);
+  });
+
+  it('CLOSE od mieszkańca nie trafia do out', async () => {
+    const node = await mkNode();
+    const hz = createEvent({ secretKey: sk('residentA'), type: 'HAZARD', ts: T0, data: hazardData({ category: 'fire' }) });
+    const own = createEvent({ secretKey: sk('residentA'), type: 'CLOSE', ts: T0 + 1, data: { ref: fromHex(hz.id), reason: 'mistake' } });
+    const r = await node.sync([{ raw: hz.raw }, { raw: own.raw }]);
+    expect(r.out).toHaveLength(0);
+  });
+});
+
+describe('migawka resident bez kluczy autorów SOS (W-17.6)', () => {
+  it('treść z kluczem autora SOS jest odrzucana przy podpisie', async () => {
+    const sos = createEvent({ secretKey: sk('residentA'), type: 'SOS', ts: T0, data: sosData() });
+    const node = await IskraNode.create({
+      dbPath: ':memory:', key: nodeKey,
+      snapshotContent: (events) => ({ points: [], incidents: events.filter((e) => e.type === 'SOS').map((e) => ({ who: e.author })) }),
+    });
+    open.push(node);
+    const r = await node.sync([{ raw: sos.raw }]);
+    expect(r.acks).toHaveLength(1); // potwierdzenie mimo błędnej migawki
+    expect(r.snap).toBeUndefined();
+    expect(() => node.snapshot('resident')).toThrow(/W-17.6/);
+    expect(() => node.snapshot('staff')).not.toThrow();
   });
 });

@@ -81,7 +81,19 @@ const signedRaw = (key: string, bodyMap: Record<string, unknown>) => {
 };
 const a = fromHex(pk('residentA'));
 const bigData = { blob: new Uint8Array(1100) };
+/** Zdarzenie typu 23 z `Wire` o dokładnie `size` bajtach (granica 1024 B). */
+const exactSize = (size: number) => {
+  for (let n = size - 200; n < size; n++) {
+    const raw = ev('residentA', 'UNKNOWN_23', T0, { blob: new Uint8Array(n) }).raw;
+    if (raw.length === size) return raw;
+  }
+  throw new Error(`nie da się trafić ${size} B`);
+};
 const verifyCases = [
+  { name: 'Wire dokładnie 1024 B', wire: exactSize(1024), now: T0, expect: 'ok' },
+  { name: 'Wire 1025 B', wire: exactSize(1025), now: T0, expect: 'too_large' },
+  { name: 'ts dokładnie 5 min w przyszłości', wire: ev('residentA', 'SOS', T0 + 300_000, { noLocation: true }).raw, now: T0, expect: 'ok' },
+  { name: 'ts 5 min i 1 ms w przyszłości', wire: ev('residentA', 'SOS', T0 + 300_001, { noLocation: true }).raw, now: T0, expect: 'future_ts' },
   { name: 'poprawne SOS', wire: good.raw, now: T0, expect: 'ok' },
   { name: 'zmieniony ostatni bajt podpisu', wire: flip(good.raw, good.raw.length - 1), now: T0, expect: 'bad_signature' },
   { name: 'zmieniony ostatni bajt treści (ts)', wire: flip(good.raw, good.raw.length - 67), now: T0, expect: 'bad_signature' },
@@ -158,6 +170,8 @@ async function phoneCase(name: string, steps: { wire: Event; via?: 'mesh' | 'nod
       results,
       bag: [...bag.entries.values()].map((e) => ({ id: e.id, own: e.own, delivered: e.deliveredAt !== undefined })).sort((x, y) => (x.id < y.id ? -1 : 1)),
       tombstones: [...bag.tombstones.keys()].sort(),
+      // W-17.4: co telefon oddałby węzłowi (bez NODE_ACK i ASSIGN), w kolejności wysyłki
+      forNode: bag.forNode().map((e) => e.id),
     },
   };
 }
@@ -165,7 +179,7 @@ async function phoneCase(name: string, steps: { wire: Event; via?: 'mesh' | 'nod
 write('ack.json', {
   description:
     'Potwierdzenia (MODEL_DANYCH.md, pkt 4). `phone`: torba startowa (self = residentA) + kolejne zdarzenia przez Ingest → ' +
-    'wyniki i torba po przyjęciu. `node`: kroki /api/sync na węźle z kluczem `node` (sprawdza server/test).',
+    'wyniki, torba po przyjęciu i `forNode` (co telefon oddałby węzłowi: bez zdarzeń zaufanych węzłów, w kolejności prioritize). `node`: kroki /api/sync na węźle z kluczem `node` (sprawdza server/test).',
   trustedNodes: trusted,
   self: pk('residentA'),
   now: T0,

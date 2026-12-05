@@ -1,6 +1,7 @@
 // HTTP i WebSocket węzła. Zwykłe HTTP w sieci lokalnej (bez certyfikatów), port 5080.
 //   POST /api/sync   CBOR  {events: [[raw, hops, via?], …]} → {node, now, acks, out, rejected, snap}
 //   POST /api/assign JSON  {ref, team, also?} → {id}
+//   POST /api/close  JSON  {ref} → {id}   CLOSE {resolved} podpisany przez węzeł
 //   GET  /api/status | /api/events | /api/rejects | /api/teams   JSON
 //   GET  /api/snapshot?view=resident|staff   CBOR: podpisana migawka
 //   WS   /ws         dashboard sztabu (zob. server/README.md)
@@ -90,12 +91,18 @@ export function createNodeServer(node: IskraNode, o: { staticDir?: string } = {}
       if (req.method === 'POST' && url.pathname === '/api/sync') {
         const items = parseSyncRequest(await readBody(req));
         const r = await node.sync(items);
-        send(res, 200, encode({ node: node.key.publicKey, now: Date.now(), acks: r.acks, out: r.out, rejected: r.rejected, snap: r.snap }), 'application/cbor');
+        send(res, 200, encode({ node: node.key.publicKey, now: Date.now(), acks: r.acks, out: r.out, rejected: r.rejected, ...(r.snap ? { snap: r.snap } : {}) }), 'application/cbor');
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/assign') {
         const b = JSON.parse(new TextDecoder().decode(await readBody(req)));
         const e = await node.assign({ ref: String(b.ref), team: String(b.team), also: Array.isArray(b.also) ? b.also.map(String) : undefined });
+        json(res, 200, { id: e.id });
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/api/close') {
+        const b = JSON.parse(new TextDecoder().decode(await readBody(req)));
+        const e = await node.close({ ref: String(b.ref) });
         json(res, 200, { id: e.id });
         return;
       }
@@ -141,6 +148,7 @@ function serveStatic(dir: string, path: string, res: ServerResponse): boolean {
  *   {t:'ok', req, id} | {t:'error', req, message}
  * Klient → serwer:
  *   {t:'assign', req?, ref, team, also?}
+ *   {t:'close', req?, ref}
  */
 export function attachWs(server: Server, node: IskraNode): WebSocketServer {
   const wss = new WebSocketServer({ server, path: '/ws' });
@@ -167,6 +175,13 @@ export function attachWs(server: Server, node: IskraNode): WebSocketServer {
       if (m.t === 'assign') {
         try {
           const e = await node.assign({ ref: String(m.ref), team: String(m.team), also: Array.isArray(m.also) ? m.also.map(String) : undefined });
+          sendTo(ws, { t: 'ok', req: m.req, id: e.id });
+        } catch (e) {
+          sendTo(ws, { t: 'error', req: m.req, message: (e as Error).message });
+        }
+      } else if (m.t === 'close') {
+        try {
+          const e = await node.close({ ref: String(m.ref) });
           sendTo(ws, { t: 'ok', req: m.req, id: e.id });
         } catch (e) {
           sendTo(ws, { t: 'error', req: m.req, message: (e as Error).message });

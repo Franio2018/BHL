@@ -11,6 +11,7 @@ Czysty TypeScript (bez API przeglądarki, Node i Capacitora). Import: `import { 
 | `prioritize.ts` | `prioritize`, `prioClass`, `narrowLinkOnly` |
 | `ingest.ts` | `ingest(input, store, opts)`: jedna ścieżka przyjmowania (PROTOKOL_MESH.md, pkt 7) na dowolnym `IngestStore` |
 | `memory-bag.ts` | `MemoryBag`: wzorcowa torba w pamięci (nagrobki, `NODE_ACK`, limity) |
+| `signed-snapshot.ts` | `signSnapshot`, `decodeSnapshot`, `verifySnapshot`, `findAuthorKey` (migawka `resident` bez kluczy autorów SOS) |
 | `trust.ts` | `trustedSet(seed/nodes.json)` |
 | `vectors.ts` | konwencja JSON wektorów (`{"$bytes": hex}`) |
 | `state/` | logika stanu (A3) |
