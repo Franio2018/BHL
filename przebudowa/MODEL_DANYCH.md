@@ -1,0 +1,230 @@
+# Model danych ISKRY 2.0
+
+> **Kontrakt dla całego zespołu.** Na tych formatach piszemy Kotlin (telefon), TypeScript (`core/`, węzeł, dashboard) i wektory testowe. Zmiana tylko po uzgodnieniu z osobą odpowiedzialną za model danych.
+>
+> Zachowujemy zasady ze starego [docs/MODEL_DANYCH.md](../docs/MODEL_DANYCH.md): wszystko jest zdarzeniem, zdarzeń nie zmieniamy, `id` = SHA-256 treści, podpis Ed25519, pozycja w liczbach całkowitych, stan liczony z dziennika. **Zmieniamy format na łączu** (CBOR zamiast JSON) i dodajemy potwierdzenia od węzła.
+
+## Zasady
+1. **Wszystko jest zdarzeniem.** Scalanie to suma zbiorów po `id` (G-Set). Zapasy to zmiany +/− (PN-Counter), status punktu to „wygrywa najnowszy” z remisem `(ts, author)` (LWW-Register).
+2. **Podpisujemy bajty, a nie obiekt.** Treść zdarzenia jest kodowana raz, przez autora. Każdy, kto ją potem przekazuje, przechowuje i wysyła **dokładnie te same bajty**. Hash i podpis liczy się z otrzymanych bajtów, więc Kotlin i TypeScript nie muszą umieć identycznie kodować (to był najczęstszy błąd w starym planie: kanoniczny JSON).
+3. **Pośrednik może przekazać, ale nie może zmienić.** Wszystko, co pośrednik zmienia (licznik przeskoków, czas odbioru), jest **poza** podpisaną treścią.
+4. **Tylko liczby całkowite** w treści. Pozycja w mikrostopniach, czas w ms, ilości w jednostkach z pkt 2.
+5. **Kody po angielsku, etykiety po polsku.** W danych `flood`, w interfejsie „Zalanie”.
+
+---
+
+## 1. Zdarzenie na łączu
+
+```
+Wire  = CBOR array [ body: bstr, sig: bstr(64) ]
+body  = CBOR map {
+          "v":  1,                 // wersja formatu
+          "t":  "SOS",             // typ zdarzenia (tekst, pkt 3)
+          "a":  bstr(32),          // autor: klucz publiczny Ed25519
+          "ts": uint,              // ms od epoki, zegar urządzenia autora
+          "d":  map                // dane zależne od typu (pkt 3)
+        }
+id    = SHA-256(body)              // 32 bajty liczone z bajtów `body` dokładnie tak, jak przyszły
+sig   = Ed25519.sign(sekret, id)   // podpis nad 32 bajtami `id`
+```
+
+- **Hex tylko do wyświetlania i logów.** `id` w tekście to 64 znaki hex. **Krótkie id** = pierwsze 8 bajtów `id`, używane w protokole mesh do list „co mam” i w `NODE_ACK`.
+- **Autor koduje deterministycznie** (klucze mapy posortowane, najkrótsze kodowanie liczb, RFC 8949 pkt 4.2), żeby ten sam program zawsze dawał te same bajty. Odbiorca **nie sprawdza** kanoniczności i **nigdy nie koduje ponownie** cudzej treści.
+- Węzeł i telefon zapisują `Wire` jako surowe bajty (`raw`). Zdekodowany widok to tylko pomoc dla kodu.
+
+**Widok w TypeScripcie** (`core/src/events.ts`):
+```ts
+type Event = {
+  id: string;          // hex 64
+  v: 1;
+  type: EventType;
+  author: string;      // hex 64
+  ts: number;
+  data: Record<string, unknown>;
+  sig: string;         // hex 128
+  raw: Uint8Array;     // Wire, dokładnie jak przyszło; tylko to wysyłamy dalej
+};
+```
+
+### Weryfikacja przy każdym przyjęciu (Ingest)
+Zdarzenie jest odrzucane (i liczone w statystykach odrzuceń), jeśli:
+1. `Wire` ma ponad **1024 B**,
+2. nie da się go zdekodować albo brakuje `v`, `t`, `a`, `ts`, `d`,
+3. `v` jest nieznana,
+4. podpis nie pasuje do `a` i `id`,
+5. `ts` jest ponad **5 min w przyszłości** względem zegara odbiorcy,
+6. autor przekroczył limit ([PROTOKOL_MESH.md](PROTOKOL_MESH.md), pkt 7),
+7. **tylko na węźle:** `d` nie pasuje do schematu typu (pkt 3).
+
+**Nieznany typ `t`** przy znanym `v` i poprawnym podpisie: telefon go **przyjmuje i niesie dalej** z najniższym priorytetem, ale UI go nie pokazuje. Dzięki temu nowe typy działają, zanim wszyscy zaktualizują aplikację.
+
+### Rozmiary (orientacyjnie)
+| Zdarzenie | `Wire` | Mieści się w |
+|---|---|---|
+| `SOS` z pozycją i baterią | ~180 B | pakiet LoRa (~230 B), 2 SMS-y, ogłoszenie BLE 5 |
+| `HAZARD` z pozycją | ~195 B | jw. |
+| `SURVEY` | ~150 B | jw. |
+| `NODE_ACK` z 16 krótkimi id | ~260 B | mesh, SMS (3 części); w LoRa najwyżej 10 id |
+| Migawka dzielnicy | 5–25 KB | tylko mesh i węzeł (ramka Nearby do 32 KB) |
+
+Typy, które mają szansę iść przez LoRa i SMS (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`), muszą zmieścić się w **≤ 220 B** `Wire`. Test jednostkowy to pilnuje.
+
+## 2. Typy pomocnicze
+
+```ts
+type Pos = {
+  lat: number;    // mikrostopnie, int: Math.round(lat * 1e6)
+  lon: number;    // mikrostopnie, int
+  acc: number;    // dokładność w metrach, int, zaokrąglona w górę
+  fixTs: number;  // kiedy złapano fix (ms), a nie kiedy wysłano zdarzenie
+};
+
+type HazardCategory = 'fire' | 'flood' | 'collapse' | 'gas' | 'roadblock' | 'accident';
+type PointKind      = 'water' | 'power' | 'shelter' | 'pharmacy';
+type Resource       = 'water' | 'food' | 'fuel' | 'meds' | 'people';
+type PointStatus    = 'open' | 'full' | 'closed';
+type Ref            = Uint8Array; // 32 B, id innego zdarzenia
+type ShortId        = Uint8Array; // 8 B
+```
+
+| Zasób | Jednostka |
+|---|---|
+| `water` | litry |
+| `food` | racje dzienne |
+| `fuel` | litry |
+| `meds` | opakowania |
+| `people` | osoby |
+
+## 3. Typy zdarzeń
+
+Kolumna **Prio** to klasa w kolejce wysyłki ([LOGIKA.md](LOGIKA.md), `prioritize`): 0 = najpilniejsze. **TTL w torbie** to jak długo telefon niesie cudze zdarzenie, jeśli węzeł go nie potwierdzi.
+
+### Etapy 1–3 (rdzeń)
+
+| Typ | `d` | Kto tworzy | Prio | TTL w torbie |
+|---|---|---|---|---|
+| `SOS` | `{ pos?, noLocation?, battery?, ch? }` | mieszkaniec, przycisk 🆘 | 0 | do potwierdzenia |
+| `SURVEY` | `{ ref, injured?, people?, what? }` | mieszkaniec: „Są ranni” albo ankieta po SOS | 0 gdy `injured`, inaczej 2 | do potwierdzenia |
+| `HAZARD` | `{ category, pos?, noLocation?, battery? }` | mieszkaniec, kafelek w „Zgłaszam” | 1 gdy jest `SURVEY.injured`, inaczej 3 | 24 h |
+| `LOCATION_UPDATE` | `{ ref, pos }` | telefon autora, gdy złapie lepszy fix | jak `ref` | 24 h; nowszy do tego samego `ref` zastępuje starszy |
+| `CLOSE` | `{ ref, reason }` | autor („Jestem bezpieczny”) albo ekipa; `reason`: `safe` / `resolved` / `mistake` | 1 | 24 h |
+| `NODE_ACK` | `{ ids: ShortId[] }` | **tylko zaufany węzeł** (pkt 4) | 0 | 48 h |
+| `POINT` | `{ name, kind, pos, capacity, generator, stock: {water, food, fuel, meds}, people }` | dane startowe (klucz „seed”) | 4 | nie trafia do torby |
+| `STOCK_DELTA` | `{ ref, resource, delta }` | operator punktu | 2 | 24 h |
+| `POINT_STATUS` | `{ ref, status }` | operator punktu | 2 | 24 h |
+
+- `ch` w `SOS`: kanał, którym SOS po raz pierwszy wyszło z telefonu autora (`mesh` / `node` / `lora` / `sms` / `beacon`). Pole tylko informacyjne, ustawiane przy tworzeniu, jeśli wiadomo.
+- `battery`: procent 0–100. Na Androidzie zawsze dostępny (`BatteryManager`).
+- Bez `pos` zgłoszenie ma „miejsce nieznane” i nie jest łączone z innymi.
+
+### Etapy 4–6 (rozszerzenia)
+
+| Typ | `d` | Uwagi |
+|---|---|---|
+| `CONFIRM` / `DENY` | `{ ref }` | „Też to widzę” / „Już nieaktualne”; zasilają wiarygodność |
+| `HEARTBEAT` | `{ ref, pos?, battery?, awake? }` | co ~10 min po SOS; w torbie tylko najnowszy od autora |
+| `TEAM` | `{ name }` | dane startowe |
+| `ASSIGN` | `{ ref, team }` | sztab przydziela incydent ekipie (podpisuje węzeł) |
+| `TASK_STATUS` | `{ ref, status }` | `accepted` / `en_route` / `done` |
+| `NODE_CERT` | `{ node: bstr32, name, until }` | klucz sztabu poświadcza nowy węzeł (zastępuje listę zaufanych węzłów, pkt 4) |
+| `PROXIMITY_FIX` | `{ subject: bstr32, pos, radius, via }` | telefon B widział telefon A w zasięgu radia: pozycja A ≈ pozycja B ± zasięg (Nearby ~50 m, latarnia ~300 m). Tylko dla zdarzeń, których autorem jest `subject`. |
+
+## 4. Potwierdzenia i zaufane węzły
+
+- `NODE_ACK` znaczy: „węzeł ma te zdarzenia w dzienniku”. Telefon po jego przyjęciu:
+  - **cudze** zdarzenia o tych krótkich id usuwa z torby i wpisuje na listę nagrobków na 48 h (żeby nie przyjąć ich ponownie od sąsiada),
+  - **własne** zostawia z polem `deliveredAt`, żeby UI pokazało „✓ Sztab otrzymał”.
+- **Fałszywe potwierdzenie to atak**: ktoś mógłby „uciszyć” cudze SOS. Dlatego `NODE_ACK` przyjmujemy tylko od klucza z listy **zaufanych węzłów**:
+  - wersja 1: lista kluczy publicznych węzłów wkompilowana w aplikację (`seed/nodes.json`, tylko klucze publiczne),
+  - etap 6: `NODE_CERT` podpisany kluczem sztabu, którego klucz publiczny jest w aplikacji.
+- `NODE_ACK` od niezaufanego klucza: odrzucony i niezapisany.
+- Jedno `NODE_ACK` zawiera najwyżej **16** krótkich id. Węzeł wystawia ich tyle, ile trzeba.
+
+## 5. Migawka
+
+Obraz sytuacji policzony przez węzeł funkcją `snapshot()` z `core/`. **Podpisana**, więc może płynąć przez mesh.
+
+```
+SignedSnapshot = CBOR array [ body: bstr, sig: bstr(64) ]
+body = CBOR map { "node": bstr32, "gen": uint ms, "view": "resident" | "staff",
+                  "points": [...], "incidents": [...], "sos"?: [...] , "acked"?: [ShortId...] }
+sig  = Ed25519.sign(kluczWęzła, SHA-256(body))
+```
+
+Struktury `PointState`, `Incident`, `SosState` jak w starym [docs/MODEL_DANYCH.md](../docs/MODEL_DANYCH.md), pkt 5, z jedną zmianą: `reportIds` to krótkie id. Szczegóły liczenia: [LOGIKA.md](LOGIKA.md).
+
+- **Dwa widoki:** `resident` (bez listy SOS i bez kluczy autorów) płynie przez mesh do wszystkich. `staff` dostaje tylko dashboard i telefony z rolą sztabu/ekipy bezpośrednio od węzła.
+- **`acked`:** krótkie id ostatnio przyjętych zdarzeń (najwyżej 500). Telefon, który dostanie migawkę, czyści torbę tak samo jak po `NODE_ACK`.
+- Telefon trzyma **najnowszą** migawkę od każdego zaufanego węzła (po `gen`). Starszej nie przyjmuje.
+- Limit: **24 KB** (zmieści się w jednej ramce Nearby). Gdy dzielnica urośnie: migawka przycięta do promienia od węzła albo wysyłana zmianami (etap 6).
+- Pierwsza migawka z danych startowych jest dołączona do aplikacji, żeby mapa nie była pusta.
+
+## 6. Przechowywanie
+
+### Telefon: SQLite przez Room (`MeshService`)
+```
+bag (
+  id         BLOB PRIMARY KEY,   -- 32 B
+  raw        BLOB NOT NULL,      -- Wire
+  type       TEXT, author BLOB, ts INTEGER, ref BLOB,
+  prio       INTEGER,            -- klasa z pkt 3, przeliczana po przyjęciu SURVEY
+  hops       INTEGER,            -- najmniejsza znana liczba przeskoków
+  via        TEXT,               -- self | mesh | node | lora | sms | beacon
+  receivedAt INTEGER,
+  holdUntil  INTEGER,            -- własne: do kiedy działa „Cofnij” (nie wysyłamy wcześniej)
+  expiresAt  INTEGER,            -- null = do potwierdzenia
+  own        INTEGER,            -- 1 = moje
+  deliveredAt INTEGER            -- moje, potwierdzone przez węzeł
+)
+tombstone ( id8 BLOB PRIMARY KEY, until INTEGER )      -- dostarczone, nie przyjmować ponownie
+snapshot  ( node BLOB PRIMARY KEY, gen INTEGER, raw BLOB )
+meta      ( key TEXT PRIMARY KEY, value BLOB )         -- klucz prywatny (zaszyfrowany), adres węzła, liczniki
+```
+
+- **Limity torby:** 500 zdarzeń i 1 MB. Po przekroczeniu usuwamy cudze w kolejności: najniższy priorytet, potem najstarsze. **SOS i własne zdarzenia nigdy nie są usuwane z powodu limitu.**
+- **Własne zdarzenia** po potwierdzeniu zostają 7 dni (dla UI), potem znikają.
+- **Nagrobki** żyją 48 h, limit 20 000 (8 B każdy, ~160 KB).
+- Klucz prywatny: 32 B zaszyfrowane AES-GCM kluczem z Android Keystore.
+
+### Węzeł: SQLite przez `node:sqlite`
+```sql
+CREATE TABLE events (
+  id BLOB PRIMARY KEY, raw BLOB NOT NULL,
+  type TEXT, author BLOB, ts INTEGER, ref BLOB,
+  receivedAt INTEGER, via TEXT, hops INTEGER       -- lokalne
+);
+CREATE INDEX events_type_ts ON events(type, ts);
+CREATE INDEX events_ref ON events(ref);
+CREATE TABLE rejects (at INTEGER, reason TEXT, raw BLOB);   -- do pokazania jury „odrzucone fałszywki”
+```
+- Dziennik tylko rośnie. `id` jako klucz główny sam odrzuca duplikaty.
+- Klucz węzła w `server/data/node.key` (poza repo).
+
+### Dane startowe
+- `seed/seed.json`: punkty i ekipy **bez podpisów**, ze **stałym `ts`**.
+- `npm run seed` zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed” i zapisuje `seed/seed-events.cbor`. Podpis Ed25519 jest deterministyczny, więc wszędzie powstają identyczne zdarzenia o identycznych `id`.
+- Klucz prywatny „seed” leży w repo (świadomy wyjątek, tylko na demo). Nie może mieć rozszerzenia `.pem`, bo `.gitignore` je ignoruje.
+- `seed/nodes.json`: klucze **publiczne** zaufanych węzłów.
+
+## 7. Przykład (notacja diagnostyczna CBOR)
+
+```
+SOS, pozycja sprzed 14 min, bateria 8%:
+[
+  h'…bajty body…',          ; zakodowana mapa jak niżej, ~110 B
+  h'…64 bajty podpisu…'
+]
+body po zdekodowaniu:
+{ "a": h'77ab…(32 B)', 
+  "d": { "battery": 8,
+         "pos": { "acc": 20, "fixTs": 1765003600000, "lat": 52218500, "lon": 20990010 } },
+  "t": "SOS", "ts": 1765004440000, "v": 1 }
+```
+
+Dwie zmiany zapasu wody zapisane offline na dwóch telefonach: `STOCK_DELTA {ref, resource: "water", delta: -10}` i `{… delta: -5}`. Po dotarciu obu do węzła: 100 − 10 − 5 = 85 l, niezależnie od kolejności.
+
+## 8. Świadome uproszczenia
+- **Zegar urządzenia** zamiast zegara logicznego. Zdarzenia z `ts` ponad 5 min w przyszłości są odrzucane.
+- **Treść nie jest szyfrowana.** Każdy przekaźnik może przeczytać SOS z pozycją. Zob. O-3 w [DECYZJE.md](DECYZJE.md).
+- **Sztuczny tłum (Sybil).** Każdy może wygenerować wiele kluczy. Podpisy chronią przed zmianą cudzych zgłoszeń, a nie przed fałszywymi. Ochrona: limity autora ([PROTOKOL_MESH.md](PROTOKOL_MESH.md), pkt 7), bliskość radiowa (`PROXIMITY_FIX`), tokeny ról (później).
+- **Każdy może zmienić zapasy dowolnego punktu.** Uprawnienia ról: później.
