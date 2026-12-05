@@ -21,6 +21,7 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 
 - Oba: tryb samolotowy, potem ręcznie **Bluetooth i Wi-Fi** (bez sieci Wi-Fi). Lokalizacja włączona.
 - Telefon, który wystawia hotspot, nie wchodzi w tryb samolotowy (CLAUDE.md).
+- A3 (Android 7): WebView dostarcza **Google Chrome**; zaktualizuj Chrome w Sklepie Play (fabryczny 64 nie wystarcza, potrzeba ≥ 87). Osobne „Android System WebView” jest na Androidzie 7–9 wyłączone i to normalne.
 - Uruchom ISKRĘ na obu, daj zgody (ekran diagnostyczny „ISKRA · diagnostyka mesh”). Nic więcej nie klikaj.
 
 ## 2. Przebieg
@@ -41,7 +42,7 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 
 | # | S24 → A3 | A3 → S24 | Czas | Uwagi |
 |---|---|---|---|---|
-| 1 | | | – | wersja Android System WebView na A3: ___ |
+| 1 | | | – | wersja WebView na A3 (Android 7: to wersja Chrome, `adb shell dumpsys package com.android.chrome | grep versionName`): ___ |
 | 2 | | | ___ ms do połączenia | |
 | 3 | | | ___ s | |
 | 4 | | | – | |

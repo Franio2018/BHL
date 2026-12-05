@@ -21,9 +21,11 @@
           var m = navigator.userAgent.match(/Chrome\/([0-9]+)/);
           document.getElementById('root').innerHTML =
             '<div style="padding:16px;font-size:18px">' +
-            '<h1 style="font-size:22px">Zaktualizuj WebView</h1>' +
-            '<p>ISKRA potrzebuje nowszego składnika „Android System WebView” (masz wersję ' + (m ? m[1] : '?') + ', potrzeba co najmniej 87).</p>' +
-            '<p>Sklep Play → „Android System WebView” → Aktualizuj. Potem uruchom ISKRĘ ponownie.</p></div>';
+            '<h1 style="font-size:22px">Zaktualizuj Chrome</h1>' +
+            '<p>ISKRA potrzebuje nowszej przeglądarki wbudowanej w system (masz wersję ' + (m ? m[1] : '?') + ', potrzeba co najmniej 87).</p>' +
+            '<p>Android 7–9: Sklep Play → <b>Google Chrome</b> → Aktualizuj (to Chrome wyświetla strony w aplikacjach).</p>' +
+            '<p>Android 10+: Sklep Play → <b>Android System WebView</b> → Aktualizuj.</p>' +
+            '<p>Potem uruchom ISKRĘ ponownie.</p></div>';
           window.__ISKRA_OLD_WEBVIEW__ = true;
         }
       })();
