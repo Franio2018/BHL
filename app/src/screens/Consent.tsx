@@ -1,50 +1,97 @@
-// Ekran zgód na starcie (W-01.3, INTERFEJS.md, pkt 1). Same zgody prosi warstwa mesh
-// (Kotlin, A2); tu tylko jedno zdanie „po co” i przycisk.
-import { useState } from 'react';
+// Kreator zgód (W-01.4, INTERFEJS.md, pkt 1). Zgody po kolei, każda z jednym zdaniem „po co”.
+// Same okna systemowe pokazuje wtyczka (Kotlin, A2); tu kolejność, teksty i co dalej po odmowie.
+import { useEffect, useState } from 'react';
 import { mesh } from '../api/index.ts';
+import type { PermissionsState } from '../api/mesh.ts';
+import { Call112 } from '../components/Call112.tsx';
+import { isSamsung, pendingSteps, SAMSUNG_STEPS, type ConsentStep } from '../consent.ts';
+import { plural } from '../labels.ts';
 
 export function Consent({ onDone }: { onDone: () => void }) {
+  const [queue, setQueue] = useState<ConsentStep[]>();
+  const [index, setIndex] = useState(0);
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(false);
 
-  const ask = async () => {
+  // kroki ustalane raz, na początku: zgody już dane pomijamy
+  useEffect(() => {
+    void mesh.permissions().then((p: PermissionsState) => setQueue(pendingSteps(p, new Set())));
+  }, []);
+
+  const step = queue?.[index];
+  useEffect(() => {
+    if (started && queue && !step) onDone();
+  }, [started, queue, step, onDone]);
+
+  const next = () => {
+    setDenied(false);
+    setIndex((i) => i + 1);
+  };
+
+  const ask = async (s: ConsentStep) => {
     setBusy(true);
     try {
-      const p = await mesh.requestPermissions();
-      if (p.nearby === 'granted' && p.location === 'granted') onDone();
+      const p = await mesh.requestPermissions({ kinds: [s.kind] });
+      if (p[s.kind] === 'granted' || s.optional) next();
       else setDenied(true);
     } finally {
       setBusy(false);
     }
   };
 
+  if (!started || !step) {
+    return (
+      <main className="screen consent">
+        <Call112 />
+        <h1>ISKRA</h1>
+        <p className="lead">ISKRA przekazuje zgłoszenia między telefonami bez internetu. Twój telefon pomaga innym, nawet gdy leży w kieszeni.</p>
+        {queue && queue.length > 0 && (
+          <p>
+            Poprosimy cię o {queue.length === 1 ? 'jedną zgodę' : `${queue.length} ${plural(queue.length, 'zgodę', 'zgody', 'zgód')}`}. Przy każdej powiemy, po co.
+          </p>
+        )}
+        <div className="spacer" />
+        <button className="btn primary wide tall" disabled={!queue} onClick={() => (queue?.length ? setStarted(true) : onDone())}>
+          {queue?.length === 0 ? 'Zaczynamy' : 'Dalej'}
+        </button>
+      </main>
+    );
+  }
+
+  const samsung = step.kind === 'battery' && isSamsung(navigator.userAgent);
   return (
     <main className="screen consent">
-      <h1>ISKRA</h1>
-      <p className="lead">
-        ISKRA przekazuje zgłoszenia między telefonami bez internetu. Twój telefon pomaga innym, nawet gdy leży w kieszeni.
+      <Call112 />
+      <p className="muted">
+        Krok {index + 1} z {queue!.length}
       </p>
-      <ul className="reasons">
-        <li>
-          <strong>📡 Urządzenia w pobliżu / Bluetooth</strong>
-          <span>żeby twoje zgłoszenie samo dotarło do ludzi obok</span>
-        </li>
-        <li>
-          <strong>📍 Lokalizacja</strong>
-          <span>żeby pomoc wiedziała, gdzie jesteś</span>
-        </li>
-      </ul>
-      {denied && (
+      <h1>
+        {step.icon} {step.title}
+      </h1>
+      <p className="lead">Po co: {step.why}.</p>
+      {samsung && (
+        <div className="card">
+          <strong>Na Samsungu zrób też:</strong>
+          <ol className="steps">
+            {SAMSUNG_STEPS.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {denied && step.ifDenied && (
         <p className="warn" role="alert">
-          Bez tych zgód telefon nie połączy się z innymi. Zgłoszenia zapiszą się, ale nie wyjdą z telefonu.
+          {step.ifDenied}
         </p>
       )}
-      <button className="btn primary" disabled={busy} onClick={ask}>
-        Zezwól i zacznij
+      <div className="spacer" />
+      <button className="btn primary wide tall" disabled={busy} onClick={() => ask(step)}>
+        {denied ? 'Spróbuj jeszcze raz' : 'Zezwól'}
       </button>
-      {denied && (
-        <button className="btn" onClick={onDone}>
-          Dalej bez zgód
+      {(step.optional || denied) && (
+        <button className="btn wide" disabled={busy} onClick={next}>
+          {step.optional ? 'Pomiń' : 'Dalej bez tej zgody'}
         </button>
       )}
     </main>

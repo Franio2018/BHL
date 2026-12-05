@@ -2,6 +2,7 @@
 // póki nie ma radia od A2. W konsoli: iskraDev.neighborReport('accident', 50, 1)
 import { createEvent, generateKeyPair, hazardData, toPos, type HazardCategory } from '@iskra/core';
 import type { FakeMesh } from './fake-mesh.ts';
+import type { PermissionKind } from './mesh.ts';
 
 const BASE = { lat: 52.2185, lon: 20.99 };
 
@@ -20,6 +21,14 @@ export function installDevTools(m: FakeMesh): void {
       return m.receive(e.raw, 'mesh', hops);
     },
     setPeers: (n: number) => m.setPeers(n),
+    /** Kreator zgód od nowa (W-01.4); przeładowuje stronę. */
+    resetConsent() {
+      localStorage.removeItem('iskra.fake.permissions');
+      localStorage.removeItem('iskra.ui.onboarded');
+      location.reload();
+    },
+    /** Te zgody „użytkownik odrzuci” (do przeładowania strony). */
+    denyPermissions: (...kinds: PermissionKind[]) => (m.denyKinds = new Set(kinds)),
     /** Udawany fix GPS (domyślnie Ochota, Warszawa). */
     setFix: (lat = BASE.lat, lon = BASE.lon, accuracy = 10) => (m.devFix = { lat, lon, accuracy, ts: Date.now() }),
   };

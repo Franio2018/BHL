@@ -75,7 +75,7 @@ export function App() {
 
   return (
     <>
-      {!onboarding && <NetworkBar />}
+      {!onboarding && <NetworkBar show112={screen.name !== 'home'} />}
       {content}
       {!onboarding && <AssignAlert nav={setScreen} />}
     </>

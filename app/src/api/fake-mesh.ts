@@ -5,7 +5,7 @@ import {
   MemoryBag, createEvent, decodeWire, fromBase64, fromHex, generateKeyPair, ingest, keyPairFromSecret, prioClasses, toBase64, toHex,
   type BagEntry, type KeyPair, type Via,
 } from '@iskra/core';
-import { UNDO_MS, type BagItem, type Fix, type MeshApi, type MeshStatus, type PermissionsState, type Role } from './mesh.ts';
+import { UNDO_MS, type BagItem, type Fix, type MeshApi, type MeshStatus, type PermissionKind, type PermissionsState, type Role } from './mesh.ts';
 
 export type KV = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
 
@@ -120,8 +120,12 @@ export class FakeMesh implements MeshApi {
     return JSON.parse(this.kv.getItem(K_PERM) ?? '{"nearby":"prompt","location":"prompt"}');
   }
 
-  async requestPermissions(): Promise<PermissionsState> {
-    const p: PermissionsState = { nearby: 'granted', location: 'granted' };
+  /** Atrapa: te zgody „użytkownik odrzuca” (testy, iskraDev.denyPermissions). */
+  denyKinds = new Set<PermissionKind>();
+
+  async requestPermissions(o?: { kinds: PermissionKind[] }): Promise<PermissionsState> {
+    const p = await this.permissions();
+    for (const k of o?.kinds ?? (['nearby', 'location'] as const)) p[k] = this.denyKinds.has(k) ? 'denied' : 'granted';
     this.kv.setItem(K_PERM, JSON.stringify(p));
     return p;
   }
