@@ -73,24 +73,26 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 | Platforma demo | Android + Chrome |
 
 ## Scenariusz demo
-1. Trzy telefony i laptop sztabu. Internet zostaje wyłączony.
-2. Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”, więc system łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny.
-3. Telefon A wysyła SOS (przytrzymanie 2 s), a potem przekazuje dane telefonowi C przez animowany QR, bez żadnej sieci. SOS idzie w paczce jako pierwsze (kolejka priorytetów).
-4. Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, a licznik przetrwania zaczyna odliczać.
+Sprzęt: laptop węzła z dashboardem, telefon Galaxy S24 (wystawia hotspot) i drugi laptop z tą samą PWA w Chrome jako „telefon A” (B25). Szczegóły: [USE_CASES.md](docs/USE_CASES.md), „Scenariusz demo”.
+
+1. Internet wyłączony, węzeł „poza zasięgiem” (laptop węzła rozłącza Wi-Fi).
+2. „Telefon A” zgłasza „Zalanie”. S24 zgłasza „Zalanie” i dotyka „Są ranni”.
+3. „Telefon A” wysyła SOS (przytrzymanie 2 s), a potem przekazuje dane na S24 przez animowany QR, bez żadnej sieci. SOS idzie w paczce jako pierwsze (kolejka priorytetów).
+4. Węzeł wraca w zasięg. S24 sam oddaje dane: oba zalania łączą się w jeden incydent z rannymi i wyższą wiarygodnością, SOS pojawia się jako „przez kuriera”, licznik przetrwania odlicza.
 5. Dwie osoby offline edytowały ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu.
-6. *(jeśli MVP gotowe)* Sztab przydziela incydent ekipie, ekipa go zamyka, a mieszkaniec widzi status.
+6. Sztab klika „Wyślij pomoc”, a S24 i „telefon A” pokazują „🚑 pomoc w drodze”: proces od zgłoszenia do reakcji.
 
 ## Plan prac
-Zespół ma **3 osoby** (~51 h pracy łącznie). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
-- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR. Prowadzi integrację.
-- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR.
-- **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA.
+Zespół ma **3 osoby** (~36 h kodu do 09:00 po przebudowie B25). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
+- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, nadawanie animowanego QR, praca offline PWA. Prowadzi integrację.
+- **Osoba 2, telefon mieszkańca:** powłoka aplikacji z paskiem stanu, SOS, zgłoszenia, obsługa pozycji, mapa offline, klient sync, odbiór animowanego QR, status „pomoc w drodze”.
+- **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, migawka stanu, dashboard z przyciskiem „Wyślij pomoc”.
 
 **Prezentację robimy wspólnie:** szkic narracji do ~20:00, a każdy dopisuje slajd o swojej części.
 
-**Zakres:** poziom DEMO (12 UC) w całości, z MVP tylko praca offline PWA (UC-01) i pasek stanu sieci (UC-25). Demo kończy się na kroku 5. Reszta MVP to rezerwa po punkcie kontrolnym o 04:00, w kolejności: potwierdzenia i odsiewanie fałszywego alarmu (UC-07) → ankieta SOS i bateria (UC-49/50) → zamknięcie zgłoszenia i świeżość punktów (UC-10/51) → przydział i zamknięcie przez ekipę (UC-38/44/45/15).
+**Zakres (B25):** poziom DEMO (14 UC, w tym okrojone UC-38 „Wyślij pomoc” i UC-15 status zgłoszenia), z MVP tylko praca offline PWA (UC-01) i pasek stanu sieci (UC-25). Demo kończy się na kroku 6. Reszta MVP to rezerwa po punkcie kontrolnym o 04:00, w kolejności: potwierdzenia i odsiewanie fałszywego alarmu (UC-07) → szczegóły incydentu, filtr mapy, test statusu punktu (US-20, US-06, US-14) → ankieta SOS i bateria (UC-49/50) → zamknięcie zgłoszenia i świeżość punktów (UC-10/51) → ekipy (pełne UC-38/15, UC-44/45).
 
-**Punkty kontrolne:** 16:00 HTTPS i `wss://` działają na telefonie · 20:00 szkic prezentacji · 22:00 zdarzenie z telefonu dociera do laptopa, a QR przesyła paczkę · 04:00 cały scenariusz demo działa · 09:00 zamrożenie kodu · 11:45 prezentacja wysłana.
+**Punkty kontrolne (B25):** 18:00 szkielet, `core/events.ts`, HTTPS i `wss://` na S24 · 20:00 szkic prezentacji · 00:00 zgłoszenie z S24 na dashboardzie · 00:30 decyzja „QR albo wideo” · 04:00 cały scenariusz demo działa · 09:00 zamrożenie kodu · 11:45 prezentacja wysłana.
 
 Szczegóły (budżet godzin, przypisania UC i historyjek, kolejność cięcia DEMO) są w [docs/USE_CASES.md](docs/USE_CASES.md) i [docs/USER_STORIES.md](docs/USER_STORIES.md).
 

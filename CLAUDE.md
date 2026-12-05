@@ -44,9 +44,11 @@ Polecenia (`npm install`, `npm run dev`, `npm test`) uzupełniamy po postawieniu
 ## Podział pracy (3 osoby)
 | Osoba | Zakres | Katalogi |
 |---|---|---|
-| 1 | Dane i węzeł: zdarzenia, podpisy, sync, kolejka, scalanie, HTTPS, nadawanie QR (C1) | `core/`, `server/` |
-| 2 | Telefon mieszkańca: SOS, zgłoszenia, pozycja, mapa, odbiór QR | `app/` (widoki telefonu) |
-| 3 | Sztab i schron: dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard | `app/` (dashboard, operator), funkcje stanu w `core/` |
+| 1 | Dane i węzeł: szkielet repo, zdarzenia, podpisy, `DexieStore`, serwer i jego strona sync, kolejka, scalanie, HTTPS, nadawanie QR (C1), praca offline PWA (UC-01) | `core/`, `server/` |
+| 2 | Telefon mieszkańca: powłoka i ustawienia (T-04), SOS, zgłoszenia, pozycja, mapa, klient sync, odbiór QR, status własnych zgłoszeń (US-22) | `app/` (widoki telefonu) |
+| 3 | Sztab i schron: dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, `points` i `snapshot`, dashboard z „Wyślij pomoc” (US-21) | `app/` (dashboard, operator), funkcje stanu w `core/` |
+
+Podział po przebudowie zakresu: [DECYZJE.md](docs/DECYZJE.md), B25.
 
 Pracuj w swoim zakresie. Zmiana w cudzym katalogu tylko w porozumieniu z właścicielem.
 

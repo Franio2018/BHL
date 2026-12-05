@@ -196,7 +196,7 @@ sequenceDiagram
     W->>W: Przeliczenie migawki funkcjami z core/
     W->>S: snapshot (widok staff) na żywo, < 2 s
     S->>W: Dyspozytor: „Wyślij pomoc”, push zdarzenia ASSIGN
-    W-->>R: snapshot przy następnym połączeniu rannego, status własnego SOS (zob. „Luki”)
+    W-->>R: snapshot przy następnym połączeniu rannego, status własnego SOS w polu mine (B25)
 ```
 
 ### Kroki szczegółowo
@@ -212,11 +212,13 @@ sequenceDiagram
 | 6 | Węzeł | **Przyjęcie:** weryfikacja według 5 reguł z MODEL_DANYCH.md (wersja, `id`, podpis, `ts` nie dalej niż 5 min w przyszłości, rozmiar `data`). Dobre zdarzenia: `INSERT` do SQLite w transakcji, a `id` jako klucz główny sam odrzuca duplikaty. Odpowiedź: `ack` z przyjętymi `id` (nowymi albo już znanymi) albo `reject` z powodem. Restart węzła nie gubi danych. | Wiersz w tabeli `events` (SQLite) z lokalnymi `receivedAt` i `via` | Telefon, który się połączył: „czeka: 0” (UC-25 = liczba zdarzeń w skrzynce) |
 | 7 | Węzeł → wszyscy | Węzeł przelicza migawkę czystymi funkcjami z `core/` i rozsyła ją **w całości** do wszystkich podłączonych w < 2 s (US-08). Dashboard dostaje widok `staff` (z listą SOS), telefony mieszkańców widok `resident` (bez SOS i bez kluczy autorów). | `{t: 'snapshot', snapshot}` | — |
 | 8 | Dashboard | **Wyświetlenie migawki `staff`.** Dashboard niczego nie przelicza ani nie zapisuje (B22). SOS nigdy nie są łączone (`sosList`, B14), zgłoszenia zagrożeń są połączone w incydenty z wiarygodnością (`incidents`). Promień pozycji liczony przy wyświetlaniu z `acc` i `fixTs`, więc SOS, który godzinę czekał u kuriera, pokazuje się jako duży okrąg. | Migawka | — |
-| 9 | Dashboard → węzeł | *(MVP)* Dyspozytor klika **„Wyślij pomoc”**: dashboard wysyła `push` ze zdarzeniem `ASSIGN {ref: id SOS, team}`. Węzeł zapisuje je jak każde inne i rozsyła nową migawkę. | `ASSIGN` | — |
-| 10 | Węzeł → telefon rannego | *(MVP)* Ranny dowiaduje się o `ASSIGN` z migawki, **ale tylko gdy sam połączy się z węzłem i tylko jeśli migawka zawiera status jego SOS**. Dziś nie zawiera: zob. „Luki”, punkt 1. | `snapshot` | „✅ sztab przyjął · 🚑 pomoc w drodze” (R-04), po uzupełnieniu modelu |
+| 9 | Dashboard → węzeł | *(DEMO od B25, bez ekipy)* Dyspozytor klika **„Wyślij pomoc”**: dashboard wysyła `push` ze zdarzeniem `ASSIGN {ref: id SOS}` (`team` w MVP). Węzeł zapisuje je jak każde inne i rozsyła nową migawkę. | `ASSIGN` | — |
+| 10 | Węzeł → telefon rannego | *(DEMO od B25)* Ranny dowiaduje się o `ASSIGN` z migawki, **gdy sam połączy się z węzłem**: pole `mine` ma status jego SOS (`received` / `assigned`, MODEL_DANYCH.md, pkt 5). | `snapshot` z `mine` | „✅ dotarło do sztabu · 🚑 pomoc w drodze” (R-04, US-22) |
 | 11 | Kurier → telefon rannego | *(MVP)* Przez kuriera status **dziś nie wraca wcale**: kurier niesie tylko swoją skrzynkę (zdarzenia, których węzeł nie ma), a `ASSIGN` powstał na węźle. Zob. „Luki”, punkt 2. | — | — |
 
-### Luki w drodze powrotnej (do decyzji, osoba od modelu danych)
+### Luki w drodze powrotnej
+
+> **Stan po B25:** punkt 1 (`mine`) przyjęty do DEMO i wpisany do MODEL_DANYCH.md. Punkt 2 (`receipts`) zostaje w MVP.
 Model B22 dobrze rozwiązuje drogę **do** sztabu. Droga **z powrotem** do rannego ma dwie dziury:
 
 1. **Migawka mieszkańca nie zawiera statusu jego własnych zgłoszeń.** Widok `resident` celowo nie ma listy SOS (prywatność), więc telefon rannego nie dowie się o `ASSIGN` nawet przy połączeniu z węzłem.
