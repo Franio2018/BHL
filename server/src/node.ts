@@ -3,6 +3,7 @@ import {
   createEvent, ingest, fromHex, toHex, shortId, shortIdHex, eventToJson, jsonSafe, REJECT_LABELS, decodeWire,
   NODE_ACK_MAX_IDS, ASSIGN_MAX_ALSO, SNAPSHOT_MAX_ACKED, SnapshotTooLarge, signSnapshot, findAuthorKey,
   type SnapshotView, type KeyPair, type Via, type IngestLimits, type RejectReason, type Event,
+  snapshotContent,
 } from '@iskra/core';
 import { Store, type StoredEvent } from './store.ts';
 
@@ -21,6 +22,17 @@ export type SyncResult = {
 export type SnapshotContentFn = (events: Event[], view: SnapshotView) => { points: unknown[]; incidents: unknown[]; sos?: unknown[] };
 export const emptySnapshotContent: SnapshotContentFn = (_events, view) =>
   view === 'staff' ? { points: [], incidents: [], sos: [] } : { points: [], incidents: [] };
+
+/**
+ * Treść migawki z `core/src/state` (A3): punkty, aktywne incydenty, w widoku `staff` też SOS.
+ * Bez niej migawka ma tylko `acked`, a telefon po jej przyjęciu chowa z mapy wszystkie
+ * potwierdzone zdarzenia: `merge()` uznaje je za objęte migawką (test S24 + A3, 5.12).
+ */
+export function stateSnapshotContent(o: { trustedNodes: Iterable<string>; seedAuthors?: Iterable<string> }): SnapshotContentFn {
+  const trustedNodes = new Set([...o.trustedNodes].map((k) => k.toLowerCase()));
+  const seedAuthors = o.seedAuthors ? new Set([...o.seedAuthors].map((k) => k.toLowerCase())) : undefined;
+  return (events, view) => snapshotContent(events, view, { trustedNodes, ...(seedAuthors?.size ? { seedAuthors } : {}) });
+}
 
 export type NodeEventJson = Record<string, unknown> & { via: Via; hops: number; receivedAt: number };
 export type NodeListener =
