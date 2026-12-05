@@ -1,6 +1,6 @@
 // Obraz sytuacji na telefonie z torby (DEMO). W MVP: merge(migawki, torba) (W-12.3).
 // Czyste funkcje (testowane w app/test); hooki z API są w hooks.ts.
-import { assignedFor, assignments, incidentOf, incidents, points, type Event, type EventMeta, type Incident, type PointState } from '@iskra/core';
+import { assignedFor, assignments, incidentOf, incidents, points, toHex, type Event, type EventMeta, type Incident, type PointState } from '@iskra/core';
 import type { BagItem } from './api/mesh.ts';
 import { hhmm, plural } from './labels.ts';
 
@@ -10,6 +10,8 @@ export type PhoneIncident = Incident & {
   /** Najmniejsza liczba przeskoków spośród cudzych zgłoszeń. */
   foreignHops?: number;
   mine: boolean;
+  /** Wysłałem już „Już nieaktualne” do któregoś zgłoszenia incydentu. */
+  deniedByMe: boolean;
 };
 
 /**
@@ -21,6 +23,10 @@ export function phoneIncidents(bag: readonly BagItem[], trustedNodes: ReadonlySe
   for (const b of bag) meta.set(b.event.id, { hops: b.hops, via: b.via });
   const own = new Set(bag.filter((b) => b.own).map((b) => b.event.id.slice(0, 16)));
   const foreignHops = new Map(bag.filter((b) => !b.own).map((b) => [b.event.id.slice(0, 16), b.hops]));
+  const myDenies = new Set(
+    bag.filter((b) => b.own && b.event.type === 'DENY' && b.event.data.ref instanceof Uint8Array)
+      .map((b) => toHex(b.event.data.ref as Uint8Array).slice(0, 16)),
+  );
   return incidents(
     [...seed, ...bag.map((b) => b.event)],
     { trustedNodes, meta },
@@ -31,6 +37,7 @@ export function phoneIncidents(bag: readonly BagItem[], trustedNodes: ReadonlySe
       fromMesh: hops.length > 0,
       ...(hops.length ? { foreignHops: Math.min(...hops) } : {}),
       mine: i.reportIds.some((id) => own.has(id)),
+      deniedByMe: i.reportIds.some((id) => myDenies.has(id)),
     };
   });
 }

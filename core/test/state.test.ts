@@ -113,6 +113,37 @@ describe('wiarygodność (W-27.1)', () => {
   });
 });
 
+describe('„Już nieaktualne” (DENY, W-07.2, W-27.2)', () => {
+  const deny = (k: KeyPair, ref: string, ts: number) => ev(k, 'DENY', ts, { ref: fromHex(ref) });
+
+  it('1 zgłoszenie + 1 DENY od innego autora → wynik 0, fałszywy alarm', () => {
+    const h = hazard(A, 'flood', 0, T0);
+    const [i] = incidents([h, deny(B, h.id, T0 + MIN)], { trustedNodes });
+    expect(i!.score).toBe(0);
+    expect(i!.denies).toBe(1);
+    expect(i!.label).toBe('false_alarm');
+    expect(credibilityText(i!)).toBe('fałszywy alarm (1 × „już nieaktualne”)');
+  });
+
+  it('ten sam autor DENY dwa razy liczy się raz; DENY do drugiego zgłoszenia incydentu też', () => {
+    const h1 = hazard(A, 'accident', 0, T0);
+    const h2 = hazard(B, 'accident', 40, T0 + MIN);
+    const h3 = hazard(C, 'accident', 20, T0 + 2 * MIN);
+    const [i] = incidents([h1, h2, h3, deny(B, h1.id, T0 + 3 * MIN), deny(B, h3.id, T0 + 4 * MIN)], { trustedNodes });
+    expect(i!.score).toBe(2); // 3 autorów − 1 unikalny DENY
+    expect(i!.label).toBe('verified');
+    const [j] = incidents([h1, h2, deny(C, h2.id, T0 + 3 * MIN)], { trustedNodes });
+    expect(j!.score).toBe(1);
+    expect(credibilityText(j!)).toBe('niepewne (2 zgłoszenia, 1 × „już nieaktualne”)');
+  });
+
+  it('DENY do nieznanego zgłoszenia niczego nie zmienia', () => {
+    const h = hazard(A, 'fire', 0, T0);
+    const other = hazard(B, 'gas', 5000, T0);
+    expect(incidents([h, deny(C, other.id, T0 + MIN)], { trustedNodes }).find((x) => x.id === h.id)!.score).toBe(1);
+  });
+});
+
 describe('„Są ranni” (W-06.2)', () => {
   it('SURVEY.injured: incydent medyczny, HAZARD w klasie 1; bez niego klasa 3', () => {
     const h = hazard(A, 'collapse', 0, T0);
@@ -180,6 +211,7 @@ describe('niezależność od kolejności (W-22.2)', () => {
     evs.push(ev(A, 'SURVEY', T0 + 7 * MIN, { ref: fromHex(evs[3]!.id), injured: true }));
     evs.push(ev(NODE, 'ASSIGN', T0 + 8 * MIN, { ref: fromHex(evs[2]!.id), team: shortId(team.id) }));
     evs.push(ev(NODE, 'CLOSE', T0 + 9 * MIN, { ref: fromHex(evs[5]!.id), reason: 'resolved' }));
+    evs.push(ev(C, 'DENY', T0 + 10 * MIN, { ref: fromHex(evs[1]!.id) }), ev(B, 'DENY', T0 + 10 * MIN, { ref: fromHex(evs[4]!.id) }));
     const pt = ev(SEED, 'POINT', T0, { name: 'Woda', kind: 'water', pos: at(0, T0), capacity: 0, generator: false, stock: { water: 100, food: 0, fuel: 0, meds: 0 }, people: 0 });
     evs.push(pt, ev(A, 'STOCK_DELTA', T0 + MIN, { ref: fromHex(pt.id), resource: 'water', delta: -10 }), ev(B, 'STOCK_DELTA', T0 + MIN, { ref: fromHex(pt.id), resource: 'water', delta: -5 }));
     evs.push(ev(A, 'POINT_STATUS', T0 + 2 * MIN, { ref: fromHex(pt.id), status: 'full' }), ev(B, 'POINT_STATUS', T0 + 2 * MIN, { ref: fromHex(pt.id), status: 'closed' }));
