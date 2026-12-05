@@ -4,7 +4,7 @@ import { trustedSet, type NodesFile } from '@iskra/core';
 import nodes from '../../seed/nodes.json';
 import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
-import { hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
+import { forecastText, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
 import { useNode } from './ws.ts';
 
 const seedAuthors: ReadonlySet<string> = new Set([String((seedFile as { author: string }).author).toLowerCase()]);
@@ -53,11 +53,13 @@ export function App() {
         <h2>Punkty ({points.length})</h2>
         <ul className="points">
           {points.map((p) => (
-            <li key={p.id} className="item point">
+            <li key={p.id} className={`item point ${p.forecast ? `fc-border-${p.forecast.color}` : ''}`}>
               <div className="item-head">
                 <strong>{p.name}</strong>
                 <span className={`status-${p.status}`}>{STATUS[p.status]}</span>
               </div>
+              {forecastText(p) && <div className={`forecast fc-${p.forecast!.color}`}>{forecastText(p)}</div>}
+              {generatorText(p) && <div className="details">{generatorText(p)}</div>}
               <div className="details">{stockLine(p)}</div>
               {(p.capacity > 0 || p.people > 0) && (
                 <div className="details">

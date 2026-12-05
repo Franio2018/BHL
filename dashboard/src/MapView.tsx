@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { radius, type PointState, type Pos } from '@iskra/core';
-import { stockLine, type UrgentItem } from './model.ts';
+import { forecastText, stockLine, type UrgentItem } from './model.ts';
 
+const FORECAST_COLOR = { red: '#ff3b4f', yellow: '#f0b429', green: '#2ea043' } as const;
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
 const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.lon / 1e6];
 
@@ -36,8 +37,9 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
     for (const p of points) {
       all.push(ll(p.pos));
       const off = p.status !== 'open';
-      L.circleMarker(ll(p.pos), { radius: 7, color: off ? '#8b949e' : '#58a6ff', weight: 2, fillColor: off ? '#484f58' : '#1f6feb', fillOpacity: 0.8 })
-        .bindTooltip(`${p.name}<br>${stockLine(p)}`)
+      const fill = off ? '#484f58' : p.forecast ? FORECAST_COLOR[p.forecast.color] : '#1f6feb';
+      L.circleMarker(ll(p.pos), { radius: 8, color: off ? '#8b949e' : '#58a6ff', weight: 2, fillColor: fill, fillOpacity: 0.9 })
+        .bindTooltip([p.name, forecastText(p), stockLine(p)].filter(Boolean).join('<br>'))
         .addTo(g);
     }
 

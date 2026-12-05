@@ -5,3 +5,4 @@ export * from './assignments.ts';
 export * from './incidents.ts';
 export * from './sos.ts';
 export * from './points.ts';
+export * from './forecast.ts';
