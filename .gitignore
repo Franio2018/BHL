@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+
+# certyfikaty i klucze (mkcert) – nigdy do repo
+certs/
+*.pem
+*-key.pem
+
+# dane węzła
+server/data/
+*.sqlite
+*.sqlite-journal
+events.jsonl
+
+# lokalne
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
