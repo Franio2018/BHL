@@ -64,6 +64,12 @@ Zgłoszenia `HAZARD` łączą się w jeden incydent, gdy:
 - Kolejność statusu SOS: `received` (jest w dzienniku węzła) → `assigned` (jest `ASSIGN`) → `closed` (jest ważne `CLOSE` według pkt 3).
 - Na dashboardzie pozycje z przydziałem schodzą na liście „pilne” pod pozycje bez przydziału w tej samej klasie.
 
+## 3a. Reakcja (`assignments`)
+- `assignments(events)` zwraca dla każdego `ref` najnowsze `ASSIGN` według `(ts, id)`, tylko od zaufanych węzłów, z nazwą ekipy z `TEAM`.
+- Incydent dostaje `assigned`, gdy `ref` albo `also` któregoś `ASSIGN` wskazuje dowolne zgłoszenie incydentu. SOS dostaje `status: 'assigned'` i `assigned`.
+- Kolejność statusu SOS: `received` (jest w dzienniku węzła) → `assigned` (jest `ASSIGN`) → `closed` (jest `CLOSE`).
+- Na dashboardzie pozycje z przydziałem schodzą na liście „pilne” pod pozycje bez przydziału w tej samej klasie.
+
 ## 4. Wiarygodność
 ```
 wynik = +1   za każde unikalne urządzenie (autora), które zgłosiło incydent
