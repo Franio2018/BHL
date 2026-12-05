@@ -11,10 +11,10 @@
 ---
 
 ## 0. Organizacja
-- [ ] **Nazwa drużyny:** ______________________
-- [ ] **Mail z linkiem do repo** na adres z treści zadania, tytuł `[BHL][SW][Nazwa drużyny]`, **do 14:00**. Wysyła: ______
-- [ ] Repo publiczne? (jury musi mieć dostęp do kodu w preeliminacjach 12:00–13:00 w niedzielę)
-- [ ] **Ile mamy telefonów z Androidem?** Demo potrzebuje 3 telefonów i laptopa, a jeśli hotspot wystawia telefon (B13), to 4 urządzeń.
+- [x] **Nazwa drużyny:** **jjBOSS**
+- [x] **Mail z linkiem do repo** na adres z treści zadania, tytuł `[BHL][SW][jjBOSS]`, **do 14:00**. Wysłany.
+- [x] Repo publiczne (sprawdzone 5.12, ~15:00). Jury musi mieć dostęp do kodu w preeliminacjach 12:00–13:00 w niedzielę.
+- [ ] **Ile mamy telefonów z Androidem?** Demo potrzebuje 3 telefonów i laptopa, a jeśli hotspot wystawia telefon (B13), to 4 urządzeń. **Na razie potwierdzony 1 (Galaxy S24, wystawia też hotspot).** Do ustalenia: jakie telefony mają pozostali. Jeśli iPhone'y, zmienia się A4 i flaga Chrome odpada (iOS jej nie ma), więc `mkcert` jest obowiązkowy.
 - [ ] **Kto przenosi decyzje do USE_CASES.md i USER_STORIES.md:** ______
 
 ---
@@ -117,7 +117,7 @@ Windows zwykle nie włączy „Hotspotu mobilnego”, jeśli laptop sam nie ma �
 - **Rekomendacja:** hotspot wystawia telefon z wyłączonymi danymi komórkowymi albo mały router. Laptop i telefony demo łączą się z nim jako klienci. Laptop ma stały IP w tej sieci i nigdy go nie zmieniamy. Sprawdzić w pierwszym teście z T-02. Pozostałe ryzyka połączenia: C7.
 - **Uwaga:** nowsze Androidy **losują podsieć hotspotu przy każdym włączeniu**, więc „stały IP laptopa” przy hotspocie z telefonu może się nie utrzymać.
 - **Propozycja:** jeśli ktoś ma mały router podróżny, to najlepsza opcja. Jeśli nie: hotspot z telefonu włączony raz i **nie wyłączany do końca demo**, a na telefonach flaga Chrome zamiast mkcert (C2), bo flagę da się przestawić na nowy IP w minutę.
-- **Kto:** Os. 1 · **Decyzja:** ______
+- **Kto:** Os. 1 · **Decyzja:** ✅ hotspot wystawia Galaxy S24 Franka (dane komórkowe wyłączone na demo, na czas pracy włączone dla `npm install`). Laptop dostał przez DHCP `10.197.44.29`. **Hotspotu nie wyłączamy do końca demo**, bo Android przy restarcie losuje pulę adresów. Stałego IP w Windowsie nie ustawiamy: przy nowej puli odciąłby laptop od sieci. Certyfikat `mkcert` dla `10.197.44.29` i `localhost` jest w `certs/` (poza repo). Przy zmianie IP: nowy certyfikat poleceniem `mkcert`, główny certyfikat na telefonach zostaje. ⚠️ Windows oznaczył sieć hotspotu jako **publiczną**: przed testem zmienić na **prywatną** (zapora blokuje połączenia przychodzące).
 
 #### B20. Struktura repo, narzędzia i praca z gitem
 Nikt jeszcze nie napisał linijki kodu, a 3 osoby zaczną równolegle. Bez wspólnego szkieletu każdy postawi projekt po swojemu, a o 22:00 integracja zamieni się w przepisywanie.
@@ -127,7 +127,7 @@ Nikt jeszcze nie napisał linijki kodu, a 3 osoby zaczną równolegle. Bez wspó
   - wspólna wersja Node (LTS) zapisana w `.nvmrc`,
   - git: pracujemy na `main`, małe commity, **przed każdym pushem `git pull --rebase`**, każdy edytuje głównie swój katalog. Bez pull requestów, bo nie ma na nie czasu. Dokumenty edytuje naraz jedna osoba.
   - szkielet stawia Os. 1 **jako pierwszą rzecz** (~30 min), zanim reszta zacznie pisać kod.
-- **Kto:** Os. 1 · **Decyzja:** ______
+- **Kto:** Os. 1 · **Decyzja:** ✅ **struktura i narzędzia jak w propozycji** (npm workspaces `core/` + `app/` + `server/`, TypeScript, Vite + React z `vite-plugin-pwa`, Node 24, Vitest), bez .NET: serwer w Node pozwala współdzielić kod `core/` z telefonem. **Praca z gitem: lekkie PR-y** zamiast pushy na `main`: gałąź na zadanie, PR co 1–2 h, autor scala sam, review tylko przy zmianach w `core/`. Zasady dla ludzi i agentów: [CLAUDE.md](../CLAUDE.md).
 
 #### B22. Telefon trzyma skrzynkę nadawczą i migawkę stanu, a nie cały dziennik
 Teraz każdy telefon dostaje wszystkie zdarzenia (README „data mule”, A7, US-08, B16) i nigdy ich nie usuwa: G-Set tylko rośnie, „Cofnij” działa przez 5 s, UC-24 jest w P2, a `navigator.storage.persist()` chroni całą bazę. Na demo to nie przeszkadza, ale przy realnym wdrożeniu dane zapchają system już w trakcie jednego kryzysu:
