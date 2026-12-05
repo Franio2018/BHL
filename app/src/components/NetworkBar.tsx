@@ -1,11 +1,13 @@
-// Pasek sieci, zawsze widoczny (W-25.1). Odświeża się ze zdarzeń wtyczki (`onChange`), a co 2 s
+// Pasek sieci, zawsze widoczny (W-25.1), z przyciskiem 📞 112 (W-J3.2). Odświeża się ze zdarzeń wtyczki (`onChange`), a co 2 s
 // także sam: koniec okna „Cofnij” zmienia „niosę” bez zdarzenia z wtyczki, a „X min temu” płynie.
 import { useEffect, useState } from 'react';
 import { mesh } from '../api/index.ts';
 import type { MeshStatus } from '../api/mesh.ts';
 import { networkBar } from '../situation.ts';
+import { Call112 } from './Call112.tsx';
 
-export function NetworkBar() {
+/** `show112`: na ekranie głównym 112 jest w dolnym rzędzie (INTERFEJS.md, pkt 2), więc w pasku go nie dublujemy. */
+export function NetworkBar({ show112 = true }: { show112?: boolean }) {
   const [s, setS] = useState<{ status: MeshStatus; at: number }>();
   useEffect(() => {
     let alive = true;
@@ -19,10 +21,12 @@ export function NetworkBar() {
       clearInterval(t);
     };
   }, []);
-  if (!s) return null;
   return (
-    <div className="net-bar" role="status" aria-live="polite">
-      {networkBar(s.status, s.at)}
+    <div className="net-bar">
+      <span className="net-text" role="status" aria-live="polite">
+        {s ? networkBar(s.status, s.at) : ''}
+      </span>
+      {show112 && <Call112 inline />}
     </div>
   );
 }

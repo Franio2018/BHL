@@ -486,3 +486,43 @@ p {
   min-height: 0;
   flex: 1 0 auto;
 }
+
+/* ── 📞 112 zawsze na wierzchu (W-J3.2) ── */
+.net-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: calc(4px + env(safe-area-inset-top));
+  padding-bottom: 4px;
+}
+
+.net-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.call-112 {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 88px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #000;
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.call-112-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.consent .steps {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
