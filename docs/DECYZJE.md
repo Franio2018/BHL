@@ -297,6 +297,16 @@ Demo trwa 5 minut, ma 3 telefony i laptopa. Jury nie zobaczy ekranów telefonów
   - wideo zapasowe (B12) gotowe na laptopie; jeśli krok z QR nie zadziała w ciągu 20 s, puszczamy wideo i idziemy dalej.
 - **Kto:** cały zespół · **Decyzja:** ______
 
+#### B23. Nie tylko schron: szpital polowy i kampus z treści zadania
+Zadanie (czwarte wyzwanie) mówi o czasie przetrwania „odciętego od świata obiektu (np. szpitala polowego lub kampusu)”, a nie o schronie. Model danych jest już uniwersalny: ogólny `POINT` z rodzajem `water | power | shelter | pharmacy`, `forecast(point)` działa dla każdego punktu, a węzeł to po prostu laptop z hotspotem w dowolnym miejscu. Pisane „pod schron” są natomiast opisy: „operator schronu”, „Wi-Fi schronu” i „Sztab i schron” w USE_CASES i USER_STORIES, przykład „Schron SP 12” w MODEL_DANYCH i „hotspot schronu” w scenariuszu demo. Szpital polowy pada tylko w PROPOZYCJE pkt 1, kampusu nie ma w ogóle. Jury może nie połączyć „licznika przetrwania schronu” z czwartym wyzwaniem.
+- **Rekomendacja:**
+  1. **Dane startowe (T-03), bez zmiany kontraktu:** dodać do `seed.json` punkt „Szpital polowy” jako `kind: 'shelter'` z `generator: true` i zapasem leków, żeby licznik przetrwania na demo pokazywał go obok schronu.
+  2. **Język na prezentacji i w pigułce:** mówić „punkt pomocy / odcięty obiekt (schron, szpital polowy, kampus)” zamiast samego „schronu”. Pigułka ([PIGULKA_MENTOR.md](PIGULKA_MENTOR.md)) jest już tak napisana.
+  3. **Osobny rodzaj `hospital`** w `PointKind` (ikona i filtr na mapie) **nie w DEMO**: to zmiana `core/events.ts` i MODEL_DANYCH.md, więc tylko za zgodą Os. 1.
+- **Powiązane:** B11 (prognoza dla leków). Dla szpitala polowego leki są kluczowym zasobem, więc jeśli przyjmiemy pkt 1, warto pokazać przynajmniej stan leków.
+- **Propozycja:** przyjąć pkt 1 i 2, pkt 3 odłożyć do P1.
+- **Kto:** Os. 3 (dane startowe) + cały zespół (prezentacja), Os. 1 (pkt 3) · **Decyzja:** ______
+
 ### Decyzje świadomie odłożone
 Nie blokują DEMO, ale jury może o nie zapytać:
 - **Każdy może zmienić zapasy dowolnego punktu.** Podpis gwarantuje tylko, że nikt nie podmienił treści, a nie że autor miał prawo jej zmienić. Uprawnienia ról (UC-03, UC-55) są w P1. Na pytanie jury odpowiadamy: „tokeny ról w kolejnej wersji”.
