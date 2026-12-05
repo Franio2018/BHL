@@ -18,11 +18,20 @@ export function PhoneMap({ points, incidents, now, onPoint }: { points: PointSta
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
-  const fitted = useRef(false);
+  /** Ile obiektów z pozycją było przy ostatnim dopasowaniu widoku. */
+  const fittedCount = useRef(0);
+  /** Użytkownik sam przesunął albo przybliżył mapę: nie ruszamy widoku. */
+  const userMoved = useRef(false);
 
   useEffect(() => {
     const m = L.map(el.current!, { attributionControl: false, zoomControl: true }).setView([52.2165, 20.988], 14);
     L.control.scale({ imperial: false }).addTo(m);
+    // tylko gesty użytkownika (fitBounds nie ma `originalEvent`)
+    m.on('dragstart', () => (userMoved.current = true));
+    m.on('zoomstart', (e: L.LeafletEvent & { originalEvent?: Event }) => {
+      if (e.originalEvent) userMoved.current = true;
+    });
+    el.current!.querySelector('.leaflet-control-zoom')?.addEventListener('click', () => (userMoved.current = true));
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => {
@@ -59,10 +68,14 @@ export function PhoneMap({ points, incidents, now, onPoint }: { points: PointSta
         .bindTooltip([`${CATEGORY[i.category].icon} ${CATEGORY[i.category].label}`, `±${Math.round(u.meters)} m`, u.lastSeen].filter(Boolean).join('<br>'))
         .addTo(g);
     }
-    if (!fitted.current && all.length) {
-      m.fitBounds(L.latLngBounds(all), { padding: [30, 30], maxZoom: 16 });
-      fitted.current = true;
+    // Dopasuj widok przy pierwszych danych i wtedy, gdy doszły obiekty poza widokiem (np. zgłoszenia
+    // z migawki po punktach), chyba że użytkownik sam przesunął mapę (test S24 + A3, 5.12).
+    const bounds = all.length ? L.latLngBounds(all) : undefined;
+    const grew = all.length > fittedCount.current;
+    if (bounds && grew && !userMoved.current && (fittedCount.current === 0 || !m.getBounds().contains(bounds))) {
+      m.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 });
     }
+    if (grew) fittedCount.current = all.length;
   }, [points, incidents, now, onPoint]);
 
   return <div ref={el} className="phone-map" />;
