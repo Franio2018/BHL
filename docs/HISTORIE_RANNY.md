@@ -2,6 +2,8 @@
 
 > Uzupełnienie [USER_STORIES.md](USER_STORIES.md) (5.12). Historyjki mają oznaczenia `R-xx`, żeby nie myliły się z `US-xx`. Przy każdej jest sytuacja (A–D) i priorytet. **DEMO/US** oznacza, że historyjka już istnieje.
 >
+> **Priorytety to propozycje.** Historyjki bez odpowiednika w USE_CASES.md (R-02, R-05, R-06, R-07, R-09, R-11, R-13) nie mają godzin w budżecie ani miejsca na liście rezerwy MVP (DECYZJE A18). „DEMO” przy R-13 też jest propozycją: w USER_STORIES.md jest tylko `noLocation` z US-03.
+>
 > Powiązane: [MODEL_DANYCH.md](MODEL_DANYCH.md) (kontrakt danych, B22), [DECYZJE.md](DECYZJE.md) (B4, B5, B14, B16, B18, B22, C9), [JAKOSC_DANYCH.md](JAKOSC_DANYCH.md).
 >
 > **Aktualizacja 5.12 (~15:30):** sekcje 4 i 5 dostosowane do MODEL_DANYCH.md (B22): telefon ma skrzynkę nadawczą i migawkę od węzła zamiast pełnego dziennika, sync to `push` → `ack` zamiast wymiany list `id`, węzeł trzyma dziennik w SQLite. Przy okazji wyszły dwie luki w drodze powrotnej (sekcja 4, „Luki”).

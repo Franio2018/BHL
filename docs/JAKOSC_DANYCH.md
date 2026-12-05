@@ -24,6 +24,8 @@ O wyborze reguły decyduje to, który błąd jest groźniejszy. Ominięcie ofiar
 | **SOS** | Łączymy tylko SOS z **tego samego telefonu**. Różne telefony to zawsze osobne incydenty. | Jeden telefon to zwykle jedna osoba. Dwie osoby nigdy nie zleją się w jedną. |
 | **Ranni zgłaszani przez świadków** | Nie łączymy i nie mnożymy. System pokazuje „możliwe duplikaty” i **przedział**. | Tu oba błędy są groźne, więc system pokazuje niepewność zamiast zgadywać. |
 
+> Wiersze „SOS” i „Ranni” to propozycje, które nie weszły do modelu. W [MODEL_DANYCH.md](MODEL_DANYCH.md) (pkt 6, `sosList`) SOS nie są łączone nigdy, także z tego samego telefonu (B14), a „Są ranni” to `SURVEY {ref, injured}` przy zgłoszeniu (B6), bez liczby rannych.
+
 Przykład widoku w sztabie:
 ```
 🩹 Ranni – ul. Wołoska          co najmniej 1, najwyżej 3
@@ -113,6 +115,8 @@ reporter: { lat, lon, r }                     // gdzie był zgłaszający (z GPS
 seen:     'direct' | 'passing' | 'hearsay'    // skąd wie; mapowane na CAP certainty
 stale?:   number                              // kiedy informacja się przeterminowuje (jak `stale` w CoT)
 ```
+
+> **Stan po B5 i B22:** tych pól nie przyjęto. [MODEL_DANYCH.md](MODEL_DANYCH.md) zapisuje pozycję jako `pos: {lat, lon, acc, fixTs}` (pkt 2), promień liczy przy wyświetlaniu (A6), a `stale` stał się lokalnym TTL skrzynki nadawczej według typu (pkt 5), nie polem zdarzenia. Dodanie `src` albo `seen` wymaga wersji `v: 2` koperty i zgody osoby od modelu danych (zob. HISTORIE_RANNY.md, R-11).
 
 ## Zdanie na scenę
 „Nie wymyślaliśmy obsługi niepewnych danych od zera. Pozycję zapisujemy jak wojskowy standard CoT, potwierdzenia działają jak w Waze, a niedokładne zgłoszenia pokazujemy jak USGS przy trzęsieniach ziemi. Tam, gdzie chodzi o ludzi, system nie zgaduje: pokazuje przedział, a decyduje człowiek.”
