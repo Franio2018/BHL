@@ -1,5 +1,6 @@
-// Lista „Moje” ze statusem (W-06.6, INTERFEJS.md, pkt 4).
+// Lista „Moje” ze statusem (W-06.6, INTERFEJS.md, pkt 4) i „To była pomyłka” (W-10.1).
 import type { Nav } from '../App.tsx';
+import { CloseButtons } from '../components/CloseButtons.tsx';
 import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { CATEGORY, hhmm } from '../labels.ts';
 import { statusText } from '../situation.ts';
@@ -26,6 +27,7 @@ export function Mine({ nav }: { nav: Nav }) {
                 </div>
                 <div>{statusText(r)}</div>
               </button>
+              {r.kind === 'HAZARD' && r.status !== 'held' && r.status !== 'closed' && <CloseButtons id={e.id} reasons={['mistake']} />}
             </li>
           );
         })}

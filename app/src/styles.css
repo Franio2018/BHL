@@ -584,3 +584,88 @@ p {
   letter-spacing: 0.02em;
   line-height: 1.25;
 }
+
+/* ── zamknięcie przez autora i przez sztab (W-10.1, W-15.5) ── */
+.card-btn.status-closed {
+  opacity: 0.7;
+}
+
+.list li > .btn.wide {
+  margin-top: 6px;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── mapa: filtry, prognoza, wiek danych (W-12.4, W-51.1) ── */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 16px;
+  color: var(--muted);
+  background: transparent;
+  border: 2px solid #2b313a;
+  border-radius: 24px;
+}
+
+.chip.on {
+  color: var(--text);
+  background: #1b2a3d;
+  border-color: #58a6ff;
+}
+
+.forecast {
+  font-weight: 700;
+}
+
+.forecast.fc-red {
+  color: #ff6b7a;
+}
+
+.forecast.fc-yellow {
+  color: #f0b429;
+}
+
+.forecast.fc-green {
+  color: #3fb950;
+}
+
+.point-card.fc-border-red {
+  border-color: #ff3b4f;
+}
+
+.point-card.fc-border-yellow {
+  border-color: #f0b429;
+}
+
+.pin.fc-red {
+  border-color: #ff3b4f;
+  border-width: 3px;
+}
+
+.pin.fc-yellow {
+  border-color: #f0b429;
+  border-width: 3px;
+}
+
+.pin.fc-green {
+  border-color: #2ea043;
+}
+
+.pin.pin-off {
+  opacity: 0.5;
+  border-color: #8b949e;
+}
+
+.stale {
+  color: #f0b429;
+}

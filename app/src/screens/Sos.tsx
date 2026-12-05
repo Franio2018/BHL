@@ -1,16 +1,17 @@
 // SOS po przytrzymaniu: „Cofnij (5)”, ankieta, ekran czekania ze stanem kanałów, pozycja dla 112,
 // „✓ Sztab otrzymał”, „🚑 Ekipa w drodze” (W-05.2, W-05.6, W-05.7, W-05.9, W-06.7, W-15.1, W-15.2,
 // W-49.1, INTERFEJS.md, pkt 3).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Nav } from '../App.tsx';
 import { mesh } from '../api/index.ts';
 import type { Fix } from '../api/mesh.ts';
+import { CloseButtons } from '../components/CloseButtons.tsx';
 import { SosSurvey } from '../components/SosSurvey.tsx';
 import { UndoButton } from '../components/UndoButton.tsx';
 import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { hhmm } from '../labels.ts';
 import { prefs } from '../prefs.ts';
-import { channelRows, dictatePosition, relayedText } from '../situation.ts';
+import { channelRows, closedText, dictatePosition, relayedText } from '../situation.ts';
 
 const surveyKey = (id: string) => `survey.${id.slice(0, 16)}`;
 
@@ -22,6 +23,24 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
 
   if (!mine) return <main className="screen sos-screen" />; // jeszcze się nie wczytało albo cofnięte
 
+  if (mine.status === 'closed') {
+    return (
+      <main className="screen">
+        <h1>✓ SOS ZAMKNIĘTE</h1>
+        <p className="panel lead" role="status">
+          {closedText(mine.closed!)}
+          {mine.closed!.by === 'author' && ` (${hhmm(mine.closed!.at)})`}
+        </p>
+        <p className="lead">
+          {mine.closed!.by === 'author'
+            ? 'Sztab dostanie to przy najbliższym kontakcie. Jeśli znów potrzebujesz pomocy, nadaj nowe SOS.'
+            : 'Sztab uznał sprawę za załatwioną. Jeśli znów potrzebujesz pomocy, nadaj nowe SOS.'}
+        </p>
+        <Footer nav={nav} />
+      </main>
+    );
+  }
+
   if (mine.status === 'assigned') {
     return (
       <main className="screen assigned-screen">
@@ -30,7 +49,10 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
           {mine.assigned!.teamName} · wysłana {hhmm(mine.assigned!.at)}
         </p>
         <p className="lead">Zostań na miejscu, jeśli możesz.</p>
-        <Footer nav={nav} />
+        <DictatePosition now={now} />
+        <Footer nav={nav}>
+          <CloseButtons id={id} reasons={['safe']} />
+        </Footer>
       </main>
     );
   }
@@ -79,7 +101,7 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
       )}
       <UndoButton id={id} holdUntil={mine.item.holdUntil} onUndone={() => nav({ name: 'home', notice: 'SOS cofnięte. Nic nie zostało wysłane.' })} />
       {mine.status !== 'held' && <DictatePosition now={now} />}
-      <Footer nav={nav} />
+      <Footer nav={nav}>{mine.status !== 'held' && <CloseButtons id={id} reasons={['safe', 'mistake']} />}</Footer>
     </main>
   );
 }
@@ -119,13 +141,14 @@ function DictatePosition({ now }: { now: number }) {
   );
 }
 
-function Footer({ nav }: { nav: Nav }) {
+function Footer({ nav, children }: { nav: Nav; children?: ReactNode }) {
   return (
     <>
       <div className="spacer" />
       <a className="btn call wide" href="tel:112">
         📞 Zadzwoń 112
       </a>
+      {children}
       <button className="btn wide" onClick={() => nav({ name: 'home' })}>
         ← Ekran główny
       </button>

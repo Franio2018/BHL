@@ -1,16 +1,20 @@
 // Mapa na telefonie (INTERFEJS.md, pkt 5): Leaflet z zasobów APK, bez podkładu z internetu
-// (ciemne tło z siatką i skalą). Punkty z danych startowych i incydenty z torby.
+// (ciemne tło z siatką i skalą). Punkty w kolorze prognozy (W-12.4) i incydenty z okręgiem
+// niepewnej pozycji, który rośnie z wiekiem fixu (W-12.5).
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { PointState, Pos } from '@iskra/core';
-import { POINT_KIND } from '../labels.ts';
+import { CATEGORY, POINT_KIND } from '../labels.ts';
+import { forecastText, uncertainty } from '../mapview.ts';
 import type { PhoneIncident } from '../situation.ts';
 
 const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.lon / 1e6];
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
+/** Okrąg większy niż to (np. SOS sprzed kilku godzin) nie zasłania całej dzielnicy. */
+const MAX_CIRCLE_M = 5_000;
 
-export function PhoneMap({ points, incidents, onPoint }: { points: PointState[]; incidents: PhoneIncident[]; onPoint?: (id: string) => void }) {
+export function PhoneMap({ points, incidents, now, onPoint }: { points: PointState[]; incidents: PhoneIncident[]; now: number; onPoint?: (id: string) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -35,24 +39,31 @@ export function PhoneMap({ points, incidents, onPoint }: { points: PointState[];
     const all: L.LatLngExpression[] = [];
     for (const p of points) {
       all.push(ll(p.pos));
+      const fc = p.forecast ? ` fc-${p.forecast.color}` : '';
+      const off = p.status === 'closed' ? ' pin-off' : '';
       L.marker(ll(p.pos), {
-        icon: L.divIcon({ className: 'pin', html: `<span>${POINT_KIND[p.kind].icon}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
+        icon: L.divIcon({ className: `pin${fc}${off}`, html: `<span>${POINT_KIND[p.kind].icon}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] }),
         keyboard: false,
       })
-        .bindTooltip(p.name)
+        .bindTooltip([p.name, forecastText(p)].filter(Boolean).join('<br>'))
         .on('click', () => onPoint?.(p.id))
         .addTo(g);
     }
     for (const i of incidents) {
       if (!i.pos) continue;
       all.push(ll(i.pos));
-      L.circleMarker(ll(i.pos), { radius: 10, color: LABEL_COLOR[i.label], weight: 3, fillOpacity: 0.7, fillColor: LABEL_COLOR[i.label] }).addTo(g);
+      const color = LABEL_COLOR[i.label];
+      const u = uncertainty(i.pos, now);
+      L.circle(ll(i.pos), { radius: Math.min(u.meters, MAX_CIRCLE_M), color, weight: 1, fillColor: color, fillOpacity: 0.12, interactive: false }).addTo(g);
+      L.circleMarker(ll(i.pos), { radius: 10, color, weight: 3, fillOpacity: 0.7, fillColor: color })
+        .bindTooltip([`${CATEGORY[i.category].icon} ${CATEGORY[i.category].label}`, `±${Math.round(u.meters)} m`, u.lastSeen].filter(Boolean).join('<br>'))
+        .addTo(g);
     }
     if (!fitted.current && all.length) {
       m.fitBounds(L.latLngBounds(all), { padding: [30, 30], maxZoom: 16 });
       fitted.current = true;
     }
-  }, [points, incidents, onPoint]);
+  }, [points, incidents, now, onPoint]);
 
   return <div ref={el} className="phone-map" />;
 }
