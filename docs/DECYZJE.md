@@ -201,13 +201,13 @@ Ten sam błąd zatopił Secure Scuttlebutt: pełna replikacja logów, których n
 PROPOZYCJE proponują sortowanie po „gorącości” z oznaczeniem „Rośnie: +N w 10 min”. US-19 sortuje według priorytetu i wiarygodności. Lista dobrze pokazuje jury deduplikację, wiarygodność i licznik przetrwania, ale nie ma jej w budżecie.
 - **Rekomendacja:** w panelu bocznym US-19 tylko ikony z jednozdaniowym powodem (✅ ❔ ⚠️ i „połączono 6 zgłoszeń w 1”). To mało pracy. „Rośnie” i lista na telefonie mieszkańca: później.
 - **Propozycja:** przyjąć rekomendację. „Rośnie” trafia do rezerwy MVP.
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte (5.12, B25):** w panelu bocznym US-19 tylko ikony z jednozdaniowym powodem. „Rośnie” w rezerwie MVP.
 
 #### B8. Gdzie liczymy incydenty *(Q13)*
 Według US-19 robi to sztab. PROPOZYCJE chcą jednak ikon wiarygodności także na mapie mieszkańca, a UC-07 wymaga listy incydentów na telefonie. Zob. też C5.
 - **Rekomendacja:** kod klastrowania i wiarygodności w `core/`, wspólny dla telefonu i sztabu. Algorytm jest deterministyczny, więc wynik będzie ten sam. Zmienia to podział plików między osobą 1 i osobą 3.
 - **Propozycja:** przyjąć i **przenieść do decyzji przed 16:00** razem z C5. Klastrowanie i wiarygodność jako czyste funkcje w `core/`. Os. 3 pisze je w `core/` i korzysta z nich w dashboardzie, a telefon (Os. 2) wywołuje te same funkcje.
-- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ✅ **przyjęte (5.12):** klastrowanie, wiarygodność i prognoza jako czyste funkcje w `core/` (`incidents`, `sosList`, `forecast`, MODEL_DANYCH.md, pkt 6). Pisze je Os. 3, a reszta `core/` (zdarzenia, podpisy, `EventStore`, `prioritize`, `points`, `merge`, `snapshot`) zostaje u Os. 1. Wpisane do USE_CASES („Osoby”) i CLAUDE.md.
+- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ✅ **przyjęte (5.12):** klastrowanie, wiarygodność i prognoza jako czyste funkcje w `core/` (`incidents`, `sosList`, `forecast`, MODEL_DANYCH.md, pkt 6). Pisze je Os. 3, a reszta `core/` (zdarzenia, podpisy, `EventStore`, `prioritize`, `points`, `merge`, `snapshot`) zostaje u Os. 1. Wpisane do USE_CASES („Osoby”) i CLAUDE.md. **Zmienione przez B25:** `points` i `snapshot` przechodzą do Os. 3.
 
 #### B9. Rozmiar przycisków na ekranie głównym
 US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości.
@@ -228,7 +228,7 @@ US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości
 │  ⇄ Przekaż QR   ⇄ Odbierz   ⚙ │  ← mały pasek (B19)
 └──────────────────────────────┘
 ```
-- **Kto:** Os. 2 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ✅ **przyjęte (5.12, B25):** układ jak na szkicu. Realizacja w T-04.
 
 #### B10. Zegary urządzeń
 Okno 30 min, wiek pozycji i „ostatni zapis wygrywa” zakładają poprawny czas na telefonie.
@@ -245,7 +245,7 @@ US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. 
 #### B12. Drobne decyzje techniczne *(m.in. Q17)*
 | Kwestia | Opcje | Rekomendacja | Kto | Decyzja |
 |---|---|---|---|---|
-| Kafelki mapy *(Q17)* | skąd i jaka biblioteka | wyciąg Protomaps (PMTiles) dla jednej dzielnicy i plugin `protomaps-leaflet`, jedna konfiguracja dla telefonu i dashboardu. Dzielnicę wybiera Os. 3 w T-03: ______ | Os. 2 + Os. 3 | |
+| Kafelki mapy *(Q17)* | skąd i jaka biblioteka | wyciąg Protomaps (PMTiles) dla jednej dzielnicy i plugin `protomaps-leaflet`, jedna konfiguracja dla telefonu i dashboardu. Dzielnicę wybiera Os. 3 w T-03: ______ | Os. 2 + Os. 3 | ✅ **zmienione przez B25:** bez PMTiles; jeden obrazek dzielnicy (`L.imageOverlay`) albo brak podkładu. Dzielnicę nadal wybiera Os. 3 w T-03. |
 | Zapis na węźle | SQLite / JSONL | **SQLite przez wbudowany `node:sqlite`**: nic nie trzeba instalować ani kompilować, `id` jako klucz główny załatwia duplikaty, transakcje chronią przed uciętym zapisem, zapytania przydają się do migawki (B22). Os. 1 sprawdza przy szkielecie (B20), czy `node:sqlite` działa w wersji z `.nvmrc`. Jeśli nie: JSONL. **Nie** `better-sqlite3` (kompilacja na Windowsie). Zapis zamknięty w `EventStore` (B22), więc zamiana to jeden plik. | Os. 1 | ✅ przez B22 (węzeł: jedna baza SQLite przez `node:sqlite`, zapas JSONL). `node:sqlite` działa w Node 24.20 (WYKONALNOSC.md, S-1). |
 | Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy). **Nieaktualne po B22 ✅:** wymiany list `id` nie ma, sync to `push` → `ack` + migawka (MODEL_DANYCH.md, pkt 7). | Os. 1 | — (nieaktualne po B22) |
 | Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł, bez własnego magazynu: stan bierze z węzła (B22) | Os. 3 | ✅ przez B22 (dashboard bez własnego magazynu, migawka `staff`) |
@@ -283,12 +283,12 @@ W dzienniku zdarzeń nie ma potwierdzeń dostarczenia.
 #### B18. SOS czy „Zgłaszam → Są ranni”?
 Po B6 są dwie drogi, żeby zgłosić rannych. Bez podpowiedzi ludzie będą wybierać przypadkowo.
 - **Propozycja:** zasada „**ja** jestem w niebezpieczeństwie → SOS, **widzę** zagrożenie → Zgłaszam, **szukam** pomocy → mapa”. Pod przyciskiem SOS mały podpis „dla ciebie lub osoby obok”. Ranny albo osoba przy rannym wybiera SOS. Świadek zdarzenia z rannymi wybiera „Zgłaszam” i dotyka „Są ranni”. Ten podział (3 pytania → 3 przyciski) pokazujemy też na prezentacji przy kryterium „intuicyjność bez instrukcji”.
-- **Kto:** Os. 2 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ✅ **przyjęte (5.12, B25):** zasada „ja → SOS, widzę → Zgłaszam, szukam → mapa” i podpis pod SOS „dla ciebie lub osoby obok” (US-01, T-04).
 
 #### B19. Gdzie są przyciski QR i ustawienia
 US-09 i US-10 mówią tylko o przyciskach „Przekaż dalej” i „Odbierz”, a przełącznik roli (A13) jest „w ustawieniach”, ale nie wiadomo, gdzie one są.
 - **Propozycja:** mały pasek na dole ekranu głównego: `⇄ Przekaż QR · ⇄ Odbierz · ⚙` (zob. szkic w B9). To akcje wolontariusza, a nie osoby w panice, więc nie zabierają miejsca trzem głównym przyciskom. Ustawienia (⚙) mają przełącznik roli: mieszkaniec, operator punktu, sztab, ekipa.
-- **Kto:** Os. 2 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ✅ **przyjęte (5.12, B25):** pasek `⇄ Przekaż QR · ⇄ Odbierz · ⚙` na dole ekranu głównego, w ustawieniach rola, adres węzła i tryb demo pozycji (T-04).
 
 #### B21. Kto co robi na scenie
 Demo trwa 5 minut, ma 3 telefony i laptopa. Jury nie zobaczy ekranów telefonów z widowni.
@@ -307,7 +307,7 @@ Zadanie (czwarte wyzwanie) mówi o czasie przetrwania „odciętego od świata o
   3. **Osobny rodzaj `hospital`** w `PointKind` (ikona i filtr na mapie) **nie w DEMO**: to zmiana `core/events.ts` i MODEL_DANYCH.md, więc tylko za zgodą Os. 1.
 - **Powiązane:** B11 (prognoza dla leków). Dla szpitala polowego leki są kluczowym zasobem, więc jeśli przyjmiemy pkt 1, warto pokazać przynajmniej stan leków.
 - **Propozycja:** przyjąć pkt 1 i 2, pkt 3 odłożyć do P1.
-- **Kto:** Os. 3 (dane startowe) + cały zespół (prezentacja), Os. 1 (pkt 3) · **Decyzja:** ______
+- **Kto:** Os. 3 (dane startowe) + cały zespół (prezentacja), Os. 1 (pkt 3) · **Decyzja:** ✅ **przyjęte (5.12, B25):** pkt 1 i 2 (szpital polowy jako `kind: 'shelter'` z `generator: true` i lekami w `seed.json`, T-03; język „punkt pomocy / odcięty obiekt” na prezentacji). Pkt 3 (`hospital` w `PointKind`) w P1.
 
 #### B24. Pytania do osoby od modelu danych
 Zebrane przy przeglądzie spójności dokumentów (PR #6). Wszystkie wymagają zmiany albo doprecyzowania [MODEL_DANYCH.md](MODEL_DANYCH.md), więc rozstrzyga osoba od modelu danych.
@@ -327,7 +327,29 @@ Zebrane przy przeglądzie spójności dokumentów (PR #6). Wszystkie wymagają z
   3. **Tak.** `SURVEY` z `injured: true` jest „medyczny” w `prioritize`, a `HAZARD`, do którego się odnosi, idzie razem z nim, przed ankietą. Bez zgłoszenia ankieta nie ma pozycji ani kategorii.
   4. B10, B11, B14, B15 (z doprecyzowaniem `(ts, id)`), C6 (`id` poza paczką QR, remis po `id`) i C9 (zgłoszenie bez `pos` nie jest łączone) potwierdzone. Wpisane w polach „Decyzja” tych spraw.
   5. Klucz „seed” to `seed/seed.key`: 64 znaki hex w jednej linii, bez wyjątku w `.gitignore`.
-  - `mine` i `receipts` (HISTORIE_RANNY.md, sekcja 4) zostają otwarte: to rezerwa MVP, w DEMO droga powrotna działa tylko przez `ack`.
+  - `mine` i `receipts` (HISTORIE_RANNY.md, sekcja 4) zostają otwarte: to rezerwa MVP, w DEMO droga powrotna działa tylko przez `ack`. **Aktualizacja (B25):** `mine` wchodzi do DEMO, `receipts` zostaje w MVP.
+
+#### B25. Przebudowa zakresu DEMO po audycie wykonalności (5.12, ~17:00)
+Audyt ([WYKONALNOSC.md](WYKONALNOSC.md)) pokazał, że plan się nie mieści (brakuje ≥ 25% czasu), sprzęt demo to 1 telefon będący hotspotem, a kryterium „od zgłoszenia do reakcji” (20%) nie miało nic do pokazania.
+- **Kto:** Franek (zlecenie zmian), zmiana kontraktu w pkt 1 **do akceptacji osoby od modelu danych** w PR-ze · **Decyzja:** ✅
+1. **Minimalna reakcja w DEMO.** `ASSIGN {ref, team?}` przechodzi do DEMO **bez ekip**: dyspozytor klika „Wyślij pomoc” przy SOS albo incydencie (`ref` = `id` SOS albo `Incident.id`, czyli najstarszego zgłoszenia, B15). `team` wraca w MVP razem z `TEAM`.
+   - Migawka `resident` dostaje **`mine`**: status zgłoszeń, których autorem jest urządzenie z `hello` (`received` / `assigned`). Bez danych innych osób. `closed` w MVP (z `CLOSE`).
+   - **Reguła statusu dla zgłoszeń scalonych:** `HAZARD` ma status `assigned`, jeśli `ASSIGN` wskazuje **dowolne** zgłoszenie z jego incydentu. SOS ma status `assigned` tylko przy `ASSIGN` na ten SOS (SOS się nie łączą, B14).
+   - Zgłoszenie dostarczone przez kuriera: autor zobaczy status przy **własnym** połączeniu z węzłem (`mine` liczony z `author`, nie z tego, kto przyniósł). Przekaz statusu przez kuriera (`receipts`) zostaje w MVP.
+   - `Incident` i `SosState` dostają `assigned: boolean` (dashboard pokazuje „pomoc wysłana”).
+   - UC-38 i UC-15 przechodzą do DEMO w okrojonych wersjach. Nowe historyjki: **US-21** (sztab wysyła pomoc), **US-22** (mieszkaniec widzi status).
+2. **Mapa bez kafelków PMTiles (zamyka B12 „Kafelki”).** Leaflet z jednym obrazkiem dzielnicy (`L.imageOverlay`, PNG z atrybucją OSM) albo, jeśli obrazka nie będzie do 20:00, bez podkładu: ciemne tło i siatka. To samo na telefonie (US-05) i dashboardzie (US-19). Filtr typów (US-06) do MVP.
+3. **Jeden telefon w demo.** Role „telefonu A” gra PWA w Chrome na **drugim laptopie** (albo drugi Android, jeśli się znajdzie). QR idzie **laptop → S24** (Chrome na Windows nie ma `BarcodeDetector`). S24 nigdy nie wchodzi w tryb samolotowy: bez internetu = wyłączone dane komórkowe; „poza zasięgiem schronu” = laptop węzła rozłącza Wi-Fi (dashboard działa dalej na `localhost`). Scenariusz demo przepisany w README, USE_CASES i USER_STORIES.
+4. **Cięcia** (WYKONALNOSC.md, sekcja 6, poz. 1–4, 6–9; **poz. 5 odrzucona**, bo łamie C8 ✅, więc `LOCATION_UPDATE` zostaje):
+   - US-06 (filtr), US-14 (LWW statusu punktu: typ `POINT_STATUS` zostaje, ale bez historyjki i testu konfliktu) i US-20 (szczegóły incydentu: zostaje jednozdaniowy popup markera) → MVP,
+   - US-11: zamiast przełącznika „uszkodź” test jednostkowy i log odrzucenia,
+   - US-12: samo sortowanie + obcięcie do budżetu bajtów (potrzebne paczce QR, B16), jeden test,
+   - UC-25: tylko tekst „N czeka · sync X min temu”,
+   - US-10: sam `BarcodeDetector` na S24, bez `jsQR` w Workerze; US-09: bez Wake Lock (nadaje laptop).
+5. **Przesunięcia pracy (zmienia B8):** `snapshot()` i `points()` pisze Os. 3 (razem z `incidents`, `sosList`, `forecast`). Klient sync na telefonie (część US-07) robi Os. 2, serwerową część US-07 i `DexieStore` zostawia Os. 1. Dla wyrównania: UC-01 (praca offline PWA, konfiguracja `vite-plugin-pwa` przy szkielecie) przechodzi do Os. 1, a UC-25 (pasek stanu, część ekranu głównego) do Os. 2. Budżet po zmianach: Os. 1 13,5 h, Os. 2 13,5 h, Os. 3 12,5 h (USER_STORIES, „Podsumowanie”).
+6. **Nowe zadanie techniczne T-04** (Os. 2): powłoka aplikacji, czyli ekran główny według B9, pasek B19, ustawienia (rola, adres węzła, tryb demo pozycji A/B/C).
+7. **Punkty kontrolne:** 18:00 HTTPS i `wss://` na S24, szkielet repo i `core/events.ts` · 20:00 szkic prezentacji (jedna osoba, 30 min) · **00:00** zgłoszenie z telefonu dociera do dashboardu (bez QR) · **00:30** ostatnia decyzja: QR albo tylko wideo · 04:00 scenariusz 1–6 · 09:00 zamrożenie kodu.
+- **Ryzyko, które zostaje:** po przebudowie kod to ~40 h na ~36 h realnie dostępnych do 09:00. Zakładamy, że agenci przyspieszą kod szablonowy (podpisy, magazyny, typy). Gdy o 00:30 przepływ nie działa, kolejne cięcia w kolejności: QR w całości (tylko wideo) → US-13 tylko jako test → okrąg niepewności tylko na dashboardzie.
 
 ### Decyzje świadomie odłożone
 Nie blokują DEMO, ale jury może o nie zapytać:
@@ -378,8 +400,8 @@ W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w krok
 |---|---|---|
 | ID zdarzenia w paczce QR | Nie wysyłać `id`, odbiorca przelicza je z treści: ~32 B mniej na zdarzenie (~18% mniej klatek). | ✅ B24 (MODEL_DANYCH.md, pkt 7) |
 | Remis w deduplikacji | Przy identycznym `ts` rozstrzygać po `id`, inaczej wynik może zależeć od kolejności napływu. | ✅ B24 (MODEL_DANYCH.md, pkt 6) |
-| Rozmiar mapy | Zmierzyć wagę kafelków dzielnicy (cała paczka idzie przez hotspot przy instalacji). Jeśli to dziesiątki MB, zmniejszyć zakres zoomu. | |
-| Oszczędzanie energii (kryterium 20%) | Ciemny motyw i brak animacji wziąć do DEMO (~0,5 h), resztę UC-46 zostawić w P1. | |
+| Rozmiar mapy | Zmierzyć wagę kafelków dzielnicy (cała paczka idzie przez hotspot przy instalacji). Jeśli to dziesiątki MB, zmniejszyć zakres zoomu. | — (nieaktualne po B25: bez kafelków) |
+| Oszczędzanie energii (kryterium 20%) | Ciemny motyw i brak animacji wziąć do DEMO (~0,5 h), resztę UC-46 zostawić w P1. | ✅ B25: ciemny motyw i brak zbędnych animacji w definicji „gotowe” (USER_STORIES) |
 
 **Propozycja:** wszystkie cztery przyjąć. Ciemny motyw w DEMO to tanie punkty za kryterium energii.
 
@@ -395,7 +417,7 @@ W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w krok
 | Dane nie są szyfrowane, tylko podpisywane: paczkę QR może odczytać każdy, kto ją sfilmuje | Na demo akceptujemy. Na slajd: dane kryzysowe są współdzielone z założenia; pola prywatne (profil ICE, UC-04) w przyszłości szyfrowane kluczem publicznym sztabu. |
 
 - **Propozycja:** test robi Os. 1 w ramach T-02, przed 16:00, od razu na wszystkich telefonach demo.
-- **Decyzja:** kto robi test połączenia: ______
+- **Decyzja:** kto robi test połączenia: ✅ **Franek** (właściciel S24), przed 18:00 (B25), wynik do `docs/DEMO_SETUP.md`.
 
 #### C8. Niepewna pozycja (dodana w commicie `e7c5202`)
 Pomysł jest dobry: okrąg zamiast pinezki uczciwie pokazuje, czego nie wiemy, i dobrze wygląda na mapie sztabu. Trzy rzeczy do ustalenia:
@@ -413,13 +435,13 @@ A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka
 
 | Problem | Propozycja | Kiedy | Decyzja |
 |---|---|---|---|
-| Pozycja schronu w zgłoszeniu | `PROXIMITY_FIX` stosować tylko do `SOS` (gdzie jest osoba), nigdy do `HAZARD` (gdzie jest zagrożenie). | DEMO, jedna linijka | |
+| Pozycja schronu w zgłoszeniu | `PROXIMITY_FIX` stosować tylko do `SOS` (gdzie jest osoba), nigdy do `HAZARD` (gdzie jest zagrożenie). | DEMO, jedna linijka | ✅ B25 (zasada obowiązuje, gdy `PROXIMITY_FIX` wejdzie z MVP) |
 | Zgłoszenie „z pamięci” | `HAZARD` bierze tylko świeży fix GPS (< 2 min). Bez niego zgłoszenie dostaje „miejsce nieznane” i nie jest łączone. Wskazanie miejsca na mapie (UC-11) zostaje w P1. | DEMO, ~0,5 h | ✅ B24: w modelu `HAZARD` bez `pos` nie jest łączony (MODEL_DANYCH.md, pkt 3); próg 2 min ustawia Os. 2 w US-03 |
-| Plotka powtarzana w schronie | Zgłoszenia z urządzeń połączonych w chwili zgłoszenia z tym samym węzłem liczyć jako jedno źródło. | P1; na slajd jako znane ograniczenie | |
-| Trwałe zagrożenia | Okno zależne od kategorii: pożar 30 min; zalanie, zawalenie, blokada drogi np. 6 h. | DEMO, stała w kodzie | |
+| Plotka powtarzana w schronie | Zgłoszenia z urządzeń połączonych w chwili zgłoszenia z tym samym węzłem liczyć jako jedno źródło. | P1; na slajd jako znane ograniczenie | ✅ B25: P1, na slajd |
+| Trwałe zagrożenia | Okno zależne od kategorii: pożar 30 min; zalanie, zawalenie, blokada drogi np. 6 h. | DEMO, stała w kodzie | ✅ B25: `fire`, `gas`, `accident` 30 min; `flood`, `collapse`, `roadblock` 6 h |
 
 - **Uwaga:** próg „ostatnio widziany” to 15 min (A6, USE_CASES założenie 4, US-03, US-19). Okno deduplikacji w A10 to osobny parametr i nadal wynosi 30 min.
-- **Kto:** Os. 3 (deduplikacja) + Os. 2 (pozycja zgłoszenia) · **Decyzja:** ______
+- **Kto:** Os. 3 (deduplikacja) + Os. 2 (pozycja zgłoszenia) · **Decyzja:** ✅ **przyjęte (5.12, B25)** według kolumny „Decyzja” w tabeli. Wpisane do UC-26 i US-15.
 
 ---
 

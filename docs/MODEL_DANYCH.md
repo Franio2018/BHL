@@ -2,7 +2,7 @@
 
 > Kontrakt dla całego zespołu: na tych typach piszemy telefon, węzeł i dashboard. Rozwija decyzje A1–A3, A6, B5, B12 i B22 z [DECYZJE.md](DECYZJE.md). Na jego podstawie powstaje `core/events.ts`.
 >
-> Ustalone 5.12: `ts` to zegar urządzenia · ID punktu to `id` zdarzenia `POINT` · żywność w racjach, leki w sztukach · pozycja jako `lat/lon + acc + fixTs` · **podział danych według B22**: pełny dziennik na węźle, a na telefonie skrzynka nadawcza i migawka stanu · **B24**: droga danych (`via`, `receivedAt`) w migawce, plik klucza „seed”, zgłoszenie ze starą pozycją poza `seed.json`, `SURVEY` z rannymi jako „medyczne”.
+> Ustalone 5.12: `ts` to zegar urządzenia · ID punktu to `id` zdarzenia `POINT` · żywność w racjach, leki w sztukach · pozycja jako `lat/lon + acc + fixTs` · **podział danych według B22**: pełny dziennik na węźle, a na telefonie skrzynka nadawcza i migawka stanu · **B24**: droga danych (`via`, `receivedAt`) w migawce, plik klucza „seed”, zgłoszenie ze starą pozycją poza `seed.json`, `SURVEY` z rannymi jako „medyczne”. · **B25** (do akceptacji osoby od modelu danych): `ASSIGN` w DEMO bez ekip, `mine` w migawce mieszkańca, `assigned` w `Incident` i `SosState`.
 
 ## Zasady
 1. **Wszystko jest zdarzeniem.** Zdarzeń nie zmieniamy ani nie usuwamy z dziennika, tylko dopisujemy nowe. Scalanie danych to suma zbiorów po `id` (G-Set).
@@ -82,7 +82,8 @@ type PointStatus    = 'open' | 'full' | 'closed';
 | `SURVEY` | `{ ref, injured? }` | mieszkaniec, przycisk „Są ranni” (B6) |
 | `LOCATION_UPDATE` | `{ ref, pos }` | telefon, gdy złapie lepszy fix po SOS lub zgłoszeniu |
 | `STOCK_DELTA` | `{ ref, resource, delta }` | operator punktu; `ref` = ID punktu |
-| `POINT_STATUS` | `{ ref, status }` | operator punktu |
+| `POINT_STATUS` | `{ ref, status }` | operator punktu (w DEMO bez historyjki i testu konfliktu, US-14 w MVP; B25) |
+| `ASSIGN` | `{ ref, team? }` | dyspozytor, przycisk „Wyślij pomoc” na dashboardzie (B25). `ref` = `id` SOS albo `Incident.id` (najstarsze zgłoszenie, B15). W DEMO bez `team`. |
 
 ### Poziom MVP (rezerwa)
 
@@ -94,7 +95,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
 | `CLOSE` | `{ ref }` | „Jestem bezpieczny” albo zamknięcie przez ekipę. |
 | `SURVEY` (pełna ankieta) | `{ ref, what?, people?, injured? }` | UC-49; w DEMO tylko `injured`. |
 | `TEAM` | `{ name }` | dane startowe |
-| `ASSIGN` | `{ ref, team }` | `team` = `id` zdarzenia `TEAM` |
+| `ASSIGN` (z ekipą) | `{ ref, team }` | `team` = `id` zdarzenia `TEAM`. Samo `ASSIGN` bez `team` jest w DEMO (B25). |
 | `TASK_STATUS` | `{ ref, status }` | `accepted` / `en_route` / `done` |
 | `HEARTBEAT` | `{ ref, pos?, battery?, awake? }` | R-09: co ~10 min w trybie czekania po SOS. `ref` = SOS, `awake` = odpowiedź na „Czy jesteś przytomny?” (brak pola = brak odpowiedzi). W skrzynce zostaje tylko najnowszy od danego autora. |
 
@@ -194,6 +195,7 @@ type Snapshot = {
   points: PointState[];
   incidents: Incident[];
   sos?: SosState[];      // tylko w widoku 'staff'
+  mine?: MineState[];    // tylko w widoku 'resident', liczone dla urządzenia z hello (B25)
 };
 
 type PointState = {
@@ -210,19 +212,28 @@ type Incident = {
   reports: number; score: number; label: 'verified' | 'uncertain' | 'false_alarm';
   injured: boolean; firstTs: number; lastTs: number;
   reportIds: string[];   // potrzebne do „to zgłoszenie już istnieje” (C5) i do CONFIRM/DENY
+  assigned: boolean;     // jest ASSIGN na dowolne zgłoszenie z reportIds (B25)
   via: Via; receivedAt: number;  // droga i czas przyjęcia najnowszego zgłoszenia (B24)
 };
 
 type SosState = {
   id: string; pos?: Pos; battery?: number; injured?: boolean; ts: number;
+  assigned: boolean;     // jest ASSIGN na ten SOS (B25)
   via: Via; receivedAt: number;  // droga i czas przyjęcia najnowszego zdarzenia tego SOS (B24)
 };
 
 type Via = 'ws' | 'relay' | 'qr' | 'seed';  // zob. „Węzeł”, kolumna via
+
+type MineState = {       // B25: status własnych zgłoszeń, bez danych innych osób
+  id: string;            // id własnego SOS albo HAZARD
+  type: 'SOS' | 'HAZARD';
+  status: 'received' | 'assigned';  // 'closed' w MVP (CLOSE)
+};
 ```
 
 - **Droga danych (B24, US-20).** `Incident` i `SosState` mają `via` i `receivedAt` **najnowszego** zdarzenia, które je zmieniło (zgłoszenie, `LOCATION_UPDATE`, `SURVEY`). Dashboard pokazuje z tego „na żywo” (`ws`) albo „przez kuriera, X min temu” (`relay`, `qr`). Wiek pozycji liczymy z `pos.fixTs`. **Źródło pozycji** (GPS, potwierdzona, z QR, z hotspotu) zostaje w MVP razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX` (C8): w DEMO każda pozycja pochodzi z GPS albo z trybu demo.
 
+- **Status własnych zgłoszeń (B25, US-22).** `mine` zawiera każde `SOS` i `HAZARD`, którego `author` = `device` z `hello`, ze statusem `received` (jest w dzienniku węzła) albo `assigned`. `HAZARD` jest `assigned`, gdy `ASSIGN` wskazuje dowolne zgłoszenie z jego incydentu; `SOS` tylko przy `ASSIGN` na ten SOS (B14). Liczone z `author`, a nie z tego, kto przyniósł zdarzenie, więc zgłoszenie dostarczone przez kuriera autor widzi przy własnym połączeniu. Przekaz statusu przez kuriera (`receipts`, HISTORIE_RANNY.md) zostaje w MVP.
 - **Dwa widoki** (B22, UC-52 w wersji minimalnej): mieszkaniec dostaje `resident` bez listy SOS i bez kluczy autorów; sztab i ekipy dostają `staff`. Węzeł wybiera widok według roli z `hello`.
 - **Pierwsza migawka jest dołączona do aplikacji.** Przy budowaniu PWA liczymy migawkę z `seed-events.json` (zob. „Dane startowe”) i zapisujemy ją jako plik w cache. Bez tego telefon, który nigdy nie połączył się z węzłem, miałby pustą mapę zasobów.
 
@@ -244,7 +255,7 @@ CREATE INDEX events_ref ON events(ref);
 - Jeśli `node:sqlite` nie zadziała w wersji Node z `.nvmrc`, zapas to `JsonlStore`: jedno zdarzenie na linię w `events.jsonl` (B12).
 
 ### Dashboard sztabu: bez własnego magazynu (B22)
-Widok w tej samej PWA. Pokazuje migawkę `staff` od węzła i dostaje zmiany na żywo. Swoje akcje (np. przydział ekipy) wysyła do węzła jako zdarzenia. Nie zapisuje niczego w IndexedDB, żeby nie powstała druga kopia danych obok bazy węzła.
+Widok w tej samej PWA. Pokazuje migawkę `staff` od węzła i dostaje zmiany na żywo. Swoje akcje (w DEMO: `ASSIGN` z przycisku „Wyślij pomoc”, B25) wysyła do węzła jako zdarzenia (`push`). Nie zapisuje zdarzeń w IndexedDB, żeby nie powstała druga kopia danych obok bazy węzła. W `meta` trzyma tylko własny klucz do podpisu.
 
 ### Dane startowe: `seed/seed.json`
 - Lista punktów i ekip **bez podpisów**, a obok niej stałe pozycje telefonów A, B i C dla trybu demo (`demoPhones`, nie są zdarzeniami: telefon w trybie demo bierze z nich `pos` z `fixTs` = chwila zgłoszenia) oraz opis zgłoszenia ze starą pozycją (`staleHazard`, zob. niżej). Skrypt `npm run seed` **przy budowaniu** zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, ze **stałym `ts`** zapisanym w `seed.json`, i zapisuje gotowy plik `seed-events.json`. Węzeł importuje ten plik przy starcie (duplikaty są pomijane), a build PWA liczy z niego pierwszą migawkę. Zdarzenia przechodzą tę samą ścieżkę importu co reszta (T-03).
@@ -263,7 +274,7 @@ Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. Na w�
 | `incidents(events)` | `Incident[]`: zgłoszenia `HAZARD` przetwarzane w kolejności `(ts, id)`, żeby wynik nie zależał od kolejności napływu (C6), i połączone według A10, najlepsza znana pozycja, wynik i etykieta wiarygodności (B1), czy są ranni | węzeł; telefon dla własnych zgłoszeń (C5) |
 | `sosList(events)` | `SosState[]`: SOS (nigdy nie łączone, B14) + najnowsza pozycja + `SURVEY` | węzeł (widok `staff`) |
 | `merge(snapshot, outbox)` | migawka z naniesionymi zdarzeniami ze skrzynki: własne zgłoszenia na mapie, zmiany zapasów operatora, „to zgłoszenie już istnieje” | telefon |
-| `snapshot(events, view)` | `Snapshot` dla danego widoku | węzeł, build PWA (pierwsza migawka) |
+| `snapshot(events, view, device?)` | `Snapshot` dla danego widoku; dla `resident` z `device` dokłada `mine` (B25) | węzeł, build PWA (pierwsza migawka, bez `mine`) |
 | `prioritize(events, budgetBytes?)` | kolejność wysyłki: SOS (z jego `LOCATION_UPDATE` i `SURVEY`) → medyczne: `SURVEY` z `injured: true` i `HAZARD`, do którego się odnosi, zgłoszenie przed ankietą (B6, B24) → zasoby (`STOCK_DELTA`, `POINT_STATUS`) → reszta (UC-21). W obrębie grupy starsze najpierw według `(ts, id)` | telefon (WebSocket, QR, limit skrzynki) |
 | `radius(pos, now)` | promień niepewności w metrach | mapy |
 
@@ -276,7 +287,7 @@ telefon → węzeł:  { t: 'push',     events: [...] }         // zawartość sk
 węzeł → telefon:  { t: 'ack',      ids: [...] }            // przyjęte (nowe lub już znane) → telefon je usuwa
 węzeł → telefon:  { t: 'reject',   ids: [...], reason }    // odrzucone przy weryfikacji → telefon je usuwa i loguje
 węzeł → telefon:  { t: 'snapshot', snapshot }              // świeża migawka dla roli z hello
-węzeł → wszyscy:  { t: 'snapshot', snapshot }              // na żywo po każdej zmianie (US-08)
+węzeł → wszyscy:  { t: 'snapshot', snapshot }              // na żywo po każdej zmianie (US-08); osobno dla każdego połączenia, bo `mine` zależy od device (B25)
 ```
 - Na demo węzeł rozsyła na żywo **całą migawkę**: przy kilkudziesięciu punktach i incydentach to kilka KB. Wysyłanie samych zmian to optymalizacja na później.
 - Sync uruchamia się co 10 s i po zdarzeniu `online` (A7), a także od razu po dodaniu zdarzenia do skrzynki (po 5 s na „Cofnij”).
