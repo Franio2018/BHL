@@ -11,12 +11,12 @@
 | Dokument | Co ustala |
 |---|---|
 | [docs/MODEL_DANYCH.md](docs/MODEL_DANYCH.md) | **Kontrakt danych:** koperta zdarzenia, typy, przechowywanie, migawka, protokół sync, paczka QR. Na tym piszemy `core/`. |
-| [docs/DECYZJE.md](docs/DECYZJE.md) | Decyzje (A, B z ✅) i sprawy otwarte. Nie implementuj sprawy z pustym polem „Decyzja” bez pytania. |
+| [docs/DECYZJE.md](docs/DECYZJE.md) | Decyzje (A oraz B i C z ✅) i sprawy otwarte. Nie implementuj sprawy z pustym polem „Decyzja” bez pytania. |
 | [docs/USER_STORIES.md](docs/USER_STORIES.md) | Historyjki DEMO z kryteriami akceptacji i definicją „gotowe”. |
 | [docs/USE_CASES.md](docs/USE_CASES.md) | Przypadki użycia, priorytety (DEMO → MVP → P1 → P2), założenia techniczne. |
 | [docs/HISTORIE_RANNY.md](docs/HISTORIE_RANNY.md), [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md) | Perspektywa poszkodowanego, drogi informacji, jakość danych. |
 
-Gdy dokumenty są sprzeczne, pierwszeństwo ma: MODEL_DANYCH.md → DECYZJE.md → USER_STORIES.md → reszta. Sprzeczność zgłoś w PR-ze, nie rozstrzygaj sam.
+Gdy dokumenty są sprzeczne, pierwszeństwo ma: MODEL_DANYCH.md → DECYZJE.md → USER_STORIES.md → USE_CASES.md → reszta. Sprzeczność zgłoś w PR-ze, nie rozstrzygaj sam.
 
 **Zakres:** robimy poziom **DEMO**. MVP to rezerwa, P1 i P2 nie wchodzą do kodu. Nie dokładaj funkcji spoza bieżącej historyjki.
 
@@ -24,7 +24,7 @@ Gdy dokumenty są sprzeczne, pierwszeństwo ma: MODEL_DANYCH.md → DECYZJE.md �
 npm workspaces, TypeScript wszędzie, Node 24 (`.nvmrc`):
 ```
 core/     czysty TypeScript bez zależności od przeglądarki i Node: zdarzenia, podpisy,
-          EventStore, stan liczony z dziennika (points, incidents, forecast, prioritize, merge, snapshot)
+          EventStore, stan liczony z dziennika (points, incidents, sosList, forecast, prioritize, merge, snapshot, radius)
 app/      Vite + React + vite-plugin-pwa: widoki telefonu (mieszkaniec, operator, ekipa) i dashboard sztabu
 server/   Node: HTTPS + WebSocket na tym samym porcie, SQLite przez node:sqlite (zapas: JSONL)
 ```
