@@ -15,5 +15,11 @@ export function addOfflineBasemap(m: L.Map): void {
     maxDataZoom: meta.maxDataZoom,
     bounds: MAP_BOUNDS,
   }).addTo(m);
-  L.control.attribution({ prefix: false }).addTo(m); // podpis „© OpenStreetMap, Protomaps” daje warstwa
+  // podpis „Protomaps © OpenStreetMap” (wymóg ODbL) daje warstwa; ciemny i mały, żeby nie zasłaniał mapy
+  const el = L.control.attribution({ prefix: false }).addTo(m).getContainer();
+  if (el) el.style.cssText += ';background:rgba(0,0,0,.55);color:#9aa4b2;font-size:10px;line-height:14px;';
 }
+
+const css = document.createElement('style');
+css.textContent = '.leaflet-control-attribution a{color:#9aa4b2}';
+document.head.appendChild(css);

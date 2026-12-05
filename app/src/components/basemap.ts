@@ -8,6 +8,16 @@ const b = meta.bbox;
 /** Obszar, dla którego mamy kafelki. */
 export const MAP_BOUNDS = L.latLngBounds([b.south, b.west], [b.north, b.east]);
 
+/**
+ * Ostrość płócien kafelków. Słaby telefon (≤ 2 GB RAM, np. Galaxy A3 z Androidem 7): ×1, bo przy ×2
+ * WebView gubił warstwy po przybliżeniu (puste kafelki, znikające +/−). Lepszy (np. S24): ostro, do ×2.
+ */
+function tileDpr(): number {
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (mem !== undefined && mem <= 2) return 1;
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+
 export function addOfflineBasemap(m: L.Map): void {
   leafletLayer({
     url: 'map/{z}/{x}/{y}.mvt',
@@ -15,6 +25,14 @@ export function addOfflineBasemap(m: L.Map): void {
     lang: 'pl',
     maxDataZoom: meta.maxDataZoom,
     bounds: MAP_BOUNDS, // poza obszarem nie prosimy o kafelki, których nie ma
+    devicePixelRatio: tileDpr(),
   }).addTo(m);
-  L.control.attribution({ prefix: false }).addTo(m); // podpis „© OpenStreetMap, Protomaps” daje warstwa
+  // podpis „Protomaps © OpenStreetMap” (wymóg ODbL) daje warstwa; ciemny i mały, żeby nie zasłaniał mapy
+  const el = L.control.attribution({ prefix: false }).addTo(m).getContainer();
+  if (el) el.style.cssText += ';background:rgba(0,0,0,.55);color:#9aa4b2;font-size:10px;line-height:14px;';
 }
+
+// linki w podpisie: ciemny motyw zamiast domyślnego niebieskiego na białym
+const css = document.createElement('style');
+css.textContent = '.leaflet-control-attribution a{color:#9aa4b2}';
+document.head.appendChild(css);
