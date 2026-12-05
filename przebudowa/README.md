@@ -17,6 +17,7 @@ Stary plan zakładał PWA w przeglądarce, węzeł na laptopie i przekazywanie d
 
 | Plik | Co ustala | Kto czyta najpierw |
 |---|---|---|
+| [FUNKCJE.md](FUNKCJE.md) | Pełna lista funkcji aplikacji z etapami | wszyscy |
 | [SCENARIUSZE.md](SCENARIUSZE.md) | Dwa scenariusze, drabina kanałów, scenariusz demo, co mówimy jury | wszyscy |
 | [ARCHITEKTURA.md](ARCHITEKTURA.md) | Komponenty, stos, struktura repo, przepływy danych | wszyscy |
 | [MODEL_DANYCH.md](MODEL_DANYCH.md) | **Kontrakt danych:** format na łączu, typy zdarzeń, przechowywanie, migawka, potwierdzenia | wszyscy, przed kodem |
