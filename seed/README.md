@@ -6,7 +6,7 @@
 | `seed.key` | klucz prywatny „seed” (hex, 32 B). **Świadomy wyjątek, tylko na demo** (MODEL_DANYCH.md, pkt 6). Nie zmieniaj rozszerzenia na `.pem`. | tak |
 | `seed-events.cbor` | CBOR: tablica `Wire` (bstr) podpisanych zdarzeń | tak, generowany |
 | `seed-events.json` | to samo w JSON (`raw` w base64) + nazwy i krótkie id ekip, dla UI i dashboardu | tak, generowany |
-| `seed-snapshot.cbor` | pierwsza migawka do APK (W-01.5): punkty z `seed.json`, podpis klucza węzła demo, `gen` = `ts` danych startowych | tak, generowany na laptopie demo |
+| `seed-snapshot.cbor` | pierwsza migawka do APK (W-01.5): punkty z `seed.json`, podpis klucza węzła demo, `gen` = `ts` danych startowych. Do APK (`assets/iskra/`, razem z `nodes.json`) kopiuje ją zadanie `copyIskraSeed` w `app/android/app/build.gradle`; JUnit `NodeLinkTest` sprawdza ją w Kotlinie | tak, generowany na laptopie demo |
 | `nodes.json` | klucze **publiczne** zaufanych węzłów (lista wkompilowana w aplikację, O-5 v1) | tak |
 
 ```

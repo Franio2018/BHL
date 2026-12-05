@@ -26,5 +26,7 @@ dependencies {
 test {
     // wspólne wektory TS ↔ Kotlin (W-30.3)
     systemProperty 'iskra.testvectors', file('../../../testvectors').absolutePath
+    // migawka startowa i zaufane węzły (W-01.5)
+    systemProperty 'iskra.seed', file('../../../seed').absolutePath
     testLogging { events 'failed'; exceptionFormat 'full' }
 }
