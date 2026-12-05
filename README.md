@@ -16,6 +16,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 ⏱️ Audyt wykonalności planu DEMO (stan 5.12, 15:44): blokery sprzętowe, budżet godzin, lista cięć: [docs/WYKONALNOSC.md](docs/WYKONALNOSC.md)
 🤖 Zasady pracy, git (lekkie PR-y) i środowisko demo dla ludzi i agentów: [CLAUDE.md](CLAUDE.md)
 📝 Notatka: jakość danych od ludzi i jak to rozwiązują wdrożone systemy (Waze, CoT/ATAK, CAP, USGS, kod NATO): [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md)
+📄 Treść zadania i kryteria oceny (BHL 2026, Software): [docs/Zadanie-SW.pdf](docs/Zadanie-SW.pdf)
 
 ---
 
@@ -52,7 +53,7 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 - Zgłoszenie zagrożenia zajmuje 2 dotknięcia: „Zgłaszam” i kafelek kategorii (pożar, zalanie, zawalenie, wyciek gazu, blokada drogi, wypadek). Nie ma ekranu potwierdzenia, a przez 5 s można cofnąć, tak jak przy SOS.
 - **Lokalizacja bez internetu:** bieżący fix GPS albo ostatnia znana pozycja z jej wiekiem. Brak fixu nigdy nie blokuje wysłania SOS.
 - **Mapa zasobów** z datą ostatniej aktualizacji każdego punktu. Dane starsze niż 6 h mają ostrzeżenie „mogą być nieaktualne”.
-- Ta sama aplikacja ma trzy widoki: **mieszkańca**, **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
+- Ta sama aplikacja ma cztery widoki: **mieszkańca**, **operatora punktu** (zapasy i liczba osób), **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
 - Wysoki kontrast i ciemny motyw oszczędzający baterię OLED.
 - Stały pasek stanu sieci: `OFFLINE • 12 zdarzeń czeka • ostatni sync 4 min temu`.
 
@@ -60,13 +61,14 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 
 | Warstwa | Technologia |
 |---|---|
-| Aplikacja | PWA: React + Vite, Service Worker |
-| Dane lokalne | IndexedDB (Dexie), własny CRDT: G-Set podpisanych zdarzeń + PN-Counter + LWW-Register |
+| Język i repo | TypeScript, npm workspaces: `core/` (wspólna logika), `app/` (PWA), `server/` (węzeł); Node 24; testy Vitest |
+| Aplikacja | PWA: React + Vite, Service Worker (`vite-plugin-pwa`) |
+| Dane lokalne | IndexedDB (Dexie) na telefonie: skrzynka nadawcza i migawka stanu. Własny CRDT: G-Set podpisanych zdarzeń + PN-Counter + LWW-Register, liczony na węźle |
 | Mapa offline | Leaflet + kafelki jednej dzielnicy (zoom 12–17) dołączone do aplikacji |
 | Węzeł brzegowy / sztab | Node.js + WebSocket (`wss://`) na laptopie w sieci hotspotu (na demo hotspot wystawia telefon); pełny dziennik w SQLite przez `node:sqlite` (zapas: JSONL) |
 | HTTPS bez internetu | Certyfikat `mkcert` na laptopie, główny certyfikat zainstalowany na telefonach demo; awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure` |
 | Sync przez QR | `qrcode`; skanowanie przez `BarcodeDetector` z `jsQR` jako zapasem; paczka CBOR + deflate dzielona na klatki ≤ 400 B |
-| Kryptografia | `@noble/ed25519` (działa także tam, gdzie WebCrypto nie ma Ed25519) |
+| Kryptografia | `@noble/ed25519` + `@noble/hashes` (SHA-256, SHA-512), bez WebCrypto, więc działa także poza bezpiecznym kontekstem |
 | Platforma demo | Android + Chrome |
 
 ## Scenariusz demo
