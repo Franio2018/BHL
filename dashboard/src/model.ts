@@ -167,6 +167,24 @@ export function generatorText(p: PointState): string | undefined {
   return p.generator ? `⚡ prąd z agregatu: ${Math.floor(p.stock.fuel / DEFAULT_NORMS.fuelPerHour)} h` : undefined;
 }
 
+/** Wyniki symulatora A1 (`tools/sim/out/wyniki.json`, W-37.8). */
+export type SimPoint = { t: number; p10: number; median: number; p90: number };
+export type SimResult = {
+  phones: number;
+  runs: number;
+  allReachedSec: { median: number; p90: number; max: number; failed: number };
+  halfReachedSecMedian: number;
+  framesMedian: number;
+  kbMedian: number;
+  duplicatesInBags: boolean;
+  curvePct: SimPoint[];
+};
+
+/** Krzywe do wykresu: do `tMax` s (wszystkie serie dochodzą do 100% przed 60 s). */
+export function simSeries(results: readonly SimResult[], tMax: number): (SimResult & { curve: SimPoint[] })[] {
+  return [...results].sort((a, b) => a.phones - b.phones).map((r) => ({ ...r, curve: r.curvePct.filter((p) => p.t <= tMax) }));
+}
+
 export function teams(log: Log): { id8: string; name: string }[] {
   return log.events
     .filter((e) => e.type === 'TEAM')
