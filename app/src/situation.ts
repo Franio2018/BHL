@@ -1,8 +1,8 @@
 // Obraz sytuacji na telefonie z torby (DEMO). W MVP: merge(migawki, torba) (W-12.3).
 // Czyste funkcje (testowane w app/test); hooki z API są w hooks.ts.
 import { assignedFor, assignments, incidentOf, incidents, points, toHex, type Event, type EventMeta, type Incident, type PointState } from '@iskra/core';
-import type { BagItem } from './api/mesh.ts';
-import { hhmm, plural } from './labels.ts';
+import type { BagItem, MeshStatus } from './api/mesh.ts';
+import { ago, hhmm, plural } from './labels.ts';
 
 export type PhoneIncident = Incident & {
   /** Są w nim zgłoszenia z innych telefonów (nie tylko moje). */
@@ -111,6 +111,21 @@ export function statusText(r: MyReport): string {
 }
 
 /** „📡 z sieci telefonów, 1 przeskok” (W-12.2). */
+/**
+ * Pasek sieci (W-25.1, INTERFEJS.md, pkt 6), jedna linia:
+ * „🌐 połączono ze sztabem · wszystko dostarczone”,
+ * „📡 3 telefony obok · niosę 5 (1 SOS) · sztab: 14 min temu”,
+ * „📡 nikogo w pobliżu · niosę 5 · sztab: 2 h temu”, „🔋 tryb oszczędny · szukam rzadziej”.
+ */
+export function networkBar(s: Pick<MeshStatus, 'mode' | 'peersNearby' | 'carrying' | 'carryingSos' | 'node'>, now: number): string {
+  if (s.mode === 'saver') return '🔋 tryb oszczędny · szukam rzadziej';
+  if (s.node.reachable) return `🌐 połączono ze sztabem · ${s.carrying ? `wysyłam ${s.carrying}` : 'wszystko dostarczone'}`;
+  const peers = s.peersNearby ? `${s.peersNearby} ${plural(s.peersNearby, 'telefon', 'telefony', 'telefonów')} obok` : 'nikogo w pobliżu';
+  const carry = `niosę ${s.carrying}${s.carryingSos ? ` (${s.carryingSos} SOS)` : ''}`;
+  const hq = s.node.lastAckAt !== undefined ? `sztab: ${ago(now - s.node.lastAckAt)}` : 'sztab: jeszcze bez kontaktu';
+  return `📡 ${peers} · ${carry} · ${hq}`;
+}
+
 export function meshBadge(hops: number): string {
   return `📡 z sieci telefonów, ${hops} ${plural(hops, 'przeskok', 'przeskoki', 'przeskoków')}`;
 }

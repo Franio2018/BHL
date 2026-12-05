@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { HazardCategory } from '@iskra/core';
 import { mesh } from './api/index.ts';
 import { AssignAlert } from './components/AssignAlert.tsx';
+import { NetworkBar } from './components/NetworkBar.tsx';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
 import { Home } from './screens/Home.tsx';
@@ -74,6 +75,7 @@ export function App() {
 
   return (
     <>
+      {!onboarding && <NetworkBar />}
       {content}
       {!onboarding && <AssignAlert nav={setScreen} />}
     </>
