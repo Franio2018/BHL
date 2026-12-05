@@ -290,7 +290,7 @@ Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu. Poz
 | Krok demo | Historyjki |
 |---|---|
 | 1. Wyłączamy internet | T-02, US-05 |
-| 2. A i B zgłaszają zalanie | US-01, US-03, US-04, US-15, US-16 |
-| 3. A przekazuje dane C przez QR | US-09, US-10, US-11, US-12 |
+| 2. A i B zgłaszają zalanie | US-03, US-04, US-15, US-16 |
+| 3. A wysyła SOS i przekazuje dane C przez QR | US-01, US-02, US-09, US-10, US-11, US-12 |
 | 4. C łączy się z hotspotem, sztab się zapełnia | US-07, US-08, US-18, US-19, US-20 |
 | 5. Dwie osoby offline zmieniają zapasy | US-13, US-17 |

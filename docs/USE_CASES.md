@@ -274,8 +274,8 @@ UC-05 SOS (offline)                         [DEMO]
 | Krok | Co pokazujemy | UC |
 |---|---|---|
 | 1 | Trzy telefony i laptop sztabu. Internet zostaje wyłączony. | UC-01, UC-25 |
-| 2 | Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”. System łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny. | UC-05, UC-06, UC-26, UC-27 |
-| 3 | Telefon A przekazuje dane telefonowi C przez animowany QR. | UC-18, UC-21, UC-30 |
+| 2 | Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”. System łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny. | UC-06, UC-26, UC-27 |
+| 3 | Telefon A wysyła SOS, a potem przekazuje dane telefonowi C przez animowany QR. SOS idzie w paczce jako pierwsze. | UC-05, UC-18, UC-21, UC-30 |
 | 4 | Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, licznik przetrwania odlicza. | UC-17, UC-37, UC-33 |
 | 5 | Dwie osoby offline zmieniły ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu. | UC-32, UC-22 |
 | 6 *(jeśli MVP gotowe)* | Sztab przydziela incydent ekipie, ekipa go zamyka, mieszkaniec widzi status. | UC-38, UC-44, UC-45, UC-15 |
