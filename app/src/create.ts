@@ -1,0 +1,34 @@
+// Tworzenie własnych zgłoszeń. SOS i HAZARD nie czekają na GPS: bez fixu wychodzą z `noLocation` (W-05.4).
+import { fromHex, hazardData, sosData, toPos, type HazardCategory } from '@iskra/core';
+import { mesh } from './api/index.ts';
+
+async function currentPos() {
+  const fix = await mesh.lastFix();
+  return fix ? toPos(fix.lat, fix.lon, fix.accuracy, fix.ts) : undefined;
+}
+
+export async function publishSos(): Promise<string> {
+  const [pos, battery] = await Promise.all([currentPos(), mesh.battery()]);
+  const { id } = await mesh.publish({ type: 'SOS', data: sosData({ pos, battery }) });
+  return id;
+}
+
+export async function publishHazard(category: HazardCategory): Promise<string> {
+  const [pos, battery] = await Promise.all([currentPos(), mesh.battery()]);
+  const { id } = await mesh.publish({ type: 'HAZARD', data: hazardData({ category, pos, battery }) });
+  return id;
+}
+
+/** „🩹 Są ranni” (W-06.2): osobne `SURVEY`, podnosi priorytet zgłoszenia. */
+export async function publishInjured(ref: string): Promise<string> {
+  const { id } = await mesh.publish({ type: 'SURVEY', data: { ref: fromHex(ref), injured: true } });
+  return id;
+}
+
+export function vibrate(pattern: number | number[]): void {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* brak wibracji w przeglądarce: bez znaczenia */
+  }
+}
