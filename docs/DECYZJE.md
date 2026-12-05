@@ -53,7 +53,7 @@ Bez zmian (przechodzą do nowego modelu): A1, A2 (z nowym sposobem liczenia), A6
 
 | # | Pytanie | Propozycja | Decyzja |
 |---|---|---|---|
-| O-1 | Ile mamy telefonów z Androidem i Usługami Google Play? | zebrać do tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; **minimum 2** do demo i E2 (SCENARIUSZE.md, pkt 3), 4+ tylko do T-CHAIN i T-ROOM; z 1 Androidem plan awaryjny (PLAN.md, pkt 0.5) | |
+| O-1 | Ile mamy telefonów z Androidem i Usługami Google Play? | zebrać do tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; **minimum 2** do demo i E2 (SCENARIUSZE.md, pkt 3), 4+ tylko do T-CHAIN i T-ROOM; z 1 Androidem plan awaryjny (PLAN.md, pkt 0.5) | ✅ 5.12.2026: 2 Androidy (Galaxy S24, Galaxy A3), S-1 przeszło, budujemy plan A ([PRZYPADKI_UZYCIA.md](PRZYPADKI_UZYCIA.md)) |
 | O-2 | Kupujemy moduły LoRa? Ile i jakie? | 2× Heltec V3 (bramka + poszkodowany), opcjonalnie T-Beam z GPS | |
 | O-3 | **Prywatność SOS:** każdy przekaźnik może odczytać pozycję poszkodowanego. | v1: jawnie (sąsiad może pomóc szybciej niż sztab). E6: dokładna pozycja szyfrowana kluczem publicznym sztabu (X25519), w jawnej części tylko przybliżenie ~1 km i „ktoś w pobliżu potrzebuje pomocy”. | |
 | O-4 | Czy telefon mieszkańca pokazuje cudze SOS z pobliża? | tak, bez autora i z kierunkiem/odległością, z powiadomieniem „W pobliżu ktoś wzywa pomocy” | |
