@@ -127,10 +127,10 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 - [ ] Zdarzenia wysyłane są w kolejności z UC-21.
 - [ ] *(MVP, C8)* **Pozycja z połączenia:** przy połączeniu węzeł zapisuje zdarzenie `PROXIMITY_FIX` z promieniem 50 m wokół schronu, tylko dla zdarzeń, których autorem jest ten telefon.
 
-### US-08 · Węzeł rozsyła nowe zdarzenia na żywo
+### US-08 · Węzeł rozsyła aktualny stan na żywo
 `Os. 1` · `2h`
 
-**Jako** koordynator **chcę**, żeby węzeł przyjmował zdarzenia od wielu telefonów naraz i od razu rozsyłał je do wszystkich podłączonych, **aby** każdy w schronie widział aktualny stan.
+**Jako** koordynator **chcę**, żeby węzeł przyjmował zdarzenia od wielu telefonów naraz i od razu rozsyłał nowy stan (migawkę) do wszystkich podłączonych, **aby** każdy w schronie widział aktualny stan.
 - [ ] Do węzła podłączone są 3 telefony i dashboard. Po zdarzeniu z telefonu A węzeł przelicza migawkę i rozsyła ją (`snapshot`) do B, C i dashboardu w < 2 s (B22: rozsyłamy migawkę, a nie surowe zdarzenia).
 - [ ] Węzeł zapisuje zdarzenia w SQLite przez `node:sqlite` (zapas: JSONL), więc restart nie gubi danych.
 - [ ] Węzeł weryfikuje podpisy przy imporcie (UC-30).

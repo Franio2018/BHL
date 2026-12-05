@@ -27,7 +27,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
   - zapasy i liczba osób: suma zmian +/− (**PN-Counter**), więc dwie edycje offline się sumują, a nie nadpisują,
   - status punktu: wygrywa najnowszy zapis, remis rozstrzyga para `(czas, autor)` (**LWW-Register**).
 - Kanały synchronizacji:
-  - **Lokalne Wi-Fi bez internetu:** laptop w schronie działa jako węzeł brzegowy z hotspotem. Po połączeniu telefon sam wysyła zdarzenia ze swojej skrzynki nadawczej i dostaje aktualny obraz sytuacji (migawkę stanu).
+  - **Lokalne Wi-Fi bez internetu:** laptop w schronie działa jako węzeł brzegowy w sieci hotspotu. Po połączeniu telefon sam wysyła zdarzenia ze swojej skrzynki nadawczej i dostaje aktualny obraz sytuacji (migawkę stanu).
   - **Animowany kod QR:** telefon pokazuje sekwencję kodów w pętli, drugi telefon ją skanuje i zbiera brakujące klatki z kolejnych obiegów. Nie potrzeba żadnej sieci. 20 zdarzeń (~9 klatek) przechodzi w kilka sekund, nawet przy 20% zgubionych klatek.
   - *W planach rozwoju:* **SMS** ze skompresowanym pakietem tylko z danymi krytycznymi.
 - **Data mule:** telefon nosi w skrzynce nadawczej zdarzenia, których węzeł jeszcze nie ma: własne i te odebrane od innych przez QR. Wolontariusz przechodzący między strefami sam przenosi więc cudze zgłoszenia, a zdarzenie znika z jego telefonu dopiero wtedy, gdy węzeł potwierdzi jego przyjęcie. Pełna historia jest tylko na węźle, więc telefon nie zapycha się dziennikiem całego kryzysu.

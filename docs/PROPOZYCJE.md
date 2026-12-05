@@ -94,6 +94,8 @@ Dzięki temu decyzja „kogo zaopatrzyć pierwszego” jest od razu na górze li
 
 **Implementacja:** IndexedDB (Dexie) z jedną tabelą `events` (klucz = hash), podpisy przez `@noble/ed25519`, a stan liczymy jako widok z listy zdarzeń. Całość to kilkadziesiąt do stu kilkudziesięciu linii, bez nowych ciężkich zależności. W README i RESEARCH zamieniamy „Automerge” na „własny CRDT: G‑Set podpisanych zdarzeń + PN‑Counter + LWW‑Register”. Uzasadnienie z NTNU nadal pasuje, a nawet lepiej, bo to klasyczne struktury z literatury.
 
+> **Aktualizacja (DECYZJE B22 ✅):** rezygnacja z Automerge i G‑Set zostały przyjęte (A1), ale sync, kurier i magazyn wyglądają inaczej niż wyżej. Pełny dziennik jest tylko na węźle (SQLite). Telefon trzyma skrzynkę nadawczą i migawkę stanu, a sync to `push` → `ack` + migawka zamiast wymiany list `id`. Kurier niesie w skrzynce cudze zdarzenia odebrane przez QR, a nie cały zbiór. Szczegóły: [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 5 i 7.
+
 ---
 
 ## 4. ❗❗ RYZYKO: telefon na hotspocie laptopa to NIE jest bezpieczny kontekst (secure context) ❗❗
