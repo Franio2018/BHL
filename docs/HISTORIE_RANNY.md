@@ -2,7 +2,9 @@
 
 > Uzupełnienie [USER_STORIES.md](USER_STORIES.md) (5.12). Historyjki mają oznaczenia `R-xx`, żeby nie myliły się z `US-xx`. Przy każdej jest sytuacja (A–D) i priorytet. **DEMO/US** oznacza, że historyjka już istnieje.
 >
-> Powiązane: [DECYZJE.md](DECYZJE.md) (B4, B5, B14, B16, B17, B18, C9), [JAKOSC_DANYCH.md](JAKOSC_DANYCH.md).
+> Powiązane: [MODEL_DANYCH.md](MODEL_DANYCH.md) (kontrakt danych, B22), [DECYZJE.md](DECYZJE.md) (B4, B5, B14, B16, B18, B22, C9), [JAKOSC_DANYCH.md](JAKOSC_DANYCH.md).
+>
+> **Aktualizacja 5.12 (~15:30):** sekcje 4 i 5 dostosowane do MODEL_DANYCH.md (B22): telefon ma skrzynkę nadawczą i migawkę od węzła zamiast pełnego dziennika, sync to `push` → `ack` zamiast wymiany list `id`, węzeł trzyma dziennik w SQLite. Przy okazji wyszły dwie luki w drodze powrotnej (sekcja 4, „Luki”).
 
 ## Cztery sytuacje
 
@@ -57,7 +59,8 @@
 **Jako** ranny bez sieci **chcę** pokazać przechodniowi lub ratownikowi kod z moim wezwaniem, **aby** przekazał je dalej, nawet jeśli nie ma ISKRY.
 - [ ] Na ekranie SOS duży przycisk **„Pokaż mój SOS”** wyświetla kod QR.
 - [ ] **Kod jest czytelny bez naszej aplikacji:** zwykły aparat pokazuje tekst, np. `SOS ISKRA 14:32 · RANNY · 2 os. · Wołoska 12, piwnica · 52.2031,21.0012 ±25m · bateria 18%`. Jeśli przechodzień ma ISKRĘ, skanuje pełną, podpisaną paczkę (US-10).
-- [ ] Skanujący z ISKRĄ automatycznie dopisuje swoją pozycję jako `PROXIMITY_FIX` rannego. Działa także w sytuacji B.
+- [ ] Skanujący z ISKRĄ automatycznie dopisuje swoją pozycję jako `PROXIMITY_FIX` rannego (typ z poziomu MVP w MODEL_DANYCH.md). Działa także w sytuacji B.
+- [ ] To **inny kod niż paczka sync z US-09**: paczka sync to binarny CBOR + deflate, którego zwykły aparat nie odczyta. Kod „Pokaż mój SOS” to tekst czytelny dla człowieka, a na końcu podpisane zdarzenie SOS (np. base64url), które ISKRA odczyta także ze zdjęcia kodu.
 
 ### R-07 · „Jestem tutaj”: ratownicy mnie usłyszą i zobaczą
 `A, B` · rezerwa MVP · ~1 h
@@ -93,7 +96,7 @@
 `B` (także `A`) · rezerwa MVP · ~2 h razem z listą adresów
 
 **Jako** ranny w budynku **chcę** podać adres i piętro, **aby** ratownicy wiedzieli, gdzie szukać, bo GPS nie zna piętra.
-- [ ] Adres z podpowiedziami z lokalnej listy adresów dzielnicy (`src: 'address'`, zob. JAKOSC_DANYCH.md).
+- [ ] Adres z podpowiedziami z lokalnej listy adresów dzielnicy (zob. JAKOSC_DANYCH.md). Uwaga: `Pos` w MODEL_DANYCH.md ma tylko `lat/lon + acc + fixTs`, bez źródła pozycji. Adres wymaga dodania pola (np. `src` albo `addr`) w wersji `v: 2` koperty, do uzgodnienia z osobą od modelu danych.
 - [ ] **Szybkie przyciski miejsca w budynku:** [Piwnica] [Parter] [1] [2] [3+] [Klatka schodowa]. Przydatne także przy działającym GPS (A), bo GPS nigdy nie mówi, które to piętro.
 - [ ] Ewentualnie krótki opis do 30 znaków, bez polskich znaków (zgodność z SMS w P2).
 
@@ -161,6 +164,8 @@ Wykrywanie przez akcelerometr wymaga ciągłej pracy w tle, czego PWA nie potraf
 
 **Jako** ranny **chcę**, żeby moje zgłoszenie dotarło do dyspozytora w sztabie każdą dostępną drogą, bez zgubienia, podwojenia ani podrobienia, a odpowiedź wróciła do mnie, **aby** pomoc przyszła i żebym wiedział, że przyjdzie.
 
+Kroki opisują model z [MODEL_DANYCH.md](MODEL_DANYCH.md) (B22): **pełny dziennik jest tylko na węźle**, telefon ma **skrzynkę nadawczą** (zdarzenia, których węzeł jeszcze nie potwierdził) i **migawkę** (gotowy obraz sytuacji policzony przez węzeł).
+
 ### Diagram
 
 ```mermaid
@@ -171,60 +176,72 @@ sequenceDiagram
     participant W as Węzeł w schronie (laptop)
     participant S as Dashboard dyspozytora
 
-    R->>R: Przytrzymanie 2 s: zdarzenie SOS (podpis Ed25519, id = SHA-256)
-    R->>R: Zapis w IndexedDB, status „zapisane na telefonie”
-    R->>R: 5 s na „Cofnij”, zdarzenie jeszcze nie trafia do kolejki
+    R->>R: Przytrzymanie 2 s: zdarzenie SOS (v: 1, id = SHA-256, podpis Ed25519)
+    R->>R: Zapis do skrzynki nadawczej (Dexie, via: self), status „zapisane”
+    R->>R: 5 s na „Cofnij”, zdarzenie jeszcze nie wychodzi z telefonu
     alt Telefon rannego jest w sieci węzła
-        R->>W: Sync: lista znanych id, brakujące zdarzenia w kolejności UC-21
+        R->>W: hello, potem push: zawartość skrzynki w kolejności prioritize
+        W-->>R: ack: przyjęte id, telefon usuwa je ze skrzynki
     else Brak sieci
-        R->>K: QR: paczka zdarzeń, których węzeł jeszcze nie ma
-        K->>K: Weryfikacja podpisów, zapis, PROXIMITY_FIX rannego
+        R->>K: QR: zawartość skrzynki (CBOR, maks. ~8 KB)
+        K->>K: Weryfikacja każdego zdarzenia, dopisanie do własnej skrzynki (via: qr)
+        Note over R: Ranny NIE usuwa SOS, bo nie dostał ack
         Note over K: Kurier idzie do schronu, może po drodze przekazać dalej
-        K->>W: Kurier łączy się z hotspotem: sync
+        K->>W: push skrzynki po połączeniu z hotspotem
+        W-->>K: ack: kurier usuwa zdarzenia ze swojej skrzynki
     end
-    W->>W: Weryfikacja podpisu, odrzucenie duplikatów po id, zapis do JSONL
-    W->>S: Rozesłanie na żywo przez WebSocket (< 2 s)
-    S->>S: Przeliczenie incydentów: klastrowanie, wiarygodność, najlepsza pozycja
-    S->>W: Dyspozytor: „Wyślij pomoc”, zdarzenie ASSIGN
-    W-->>K: ASSIGN wraca przy kolejnym sync
-    K-->>R: …i dalej przez QR lub węzeł: „pomoc w drodze”
+    W->>W: Weryfikacja (5 reguł), INSERT do SQLite (id jako klucz odrzuca duplikat)
+    W->>W: Przeliczenie migawki funkcjami z core/
+    W->>S: snapshot (widok staff) na żywo, < 2 s
+    S->>W: Dyspozytor: „Wyślij pomoc”, push zdarzenia ASSIGN
+    W-->>R: snapshot przy następnym połączeniu rannego, status własnego SOS (zob. „Luki”)
 ```
 
 ### Kroki szczegółowo
 
 | # | Gdzie | Co się dzieje | Dane | Co widzi ranny |
 |---|---|---|---|---|
-| 1 | Telefon rannego | Przytrzymanie 2 s tworzy zdarzenie `SOS`. Pozycja według US-03 (fix ≤ 3 s, ostatnia znana albo `noLocation`). Bateria (UC-50). | `{type: 'SOS', author, ts, data: {loc, battery}}` podpisane kanonicznym JSON (B5). `id` = SHA-256. | Pierścień postępu, wibracja |
-| 2 | Telefon rannego | Zapis do IndexedDB, zanim interfejs pokaże sukces (definicja „gotowe”). `navigator.storage.persist()` chroni bazę przed usunięciem. | Wiersz w tabeli `events`, flaga `atNode: false` (B17) | „📱 SOS zapisane na telefonie” |
-| 3 | Telefon rannego | Przez 5 s zdarzenie **nie trafia do kolejki wysyłki**, więc „Cofnij” usuwa je bez śladu (B4). Potem ankieta (R-03) i dalsze zdarzenia uzupełniające z `ref` do SOS. | `SURVEY`, `LOCATION_UPDATE` (opcjonalnie) | Przycisk „Cofnij” z odliczaniem |
-| 4a | Telefon → węzeł | **Jest sieć węzła:** sync. Telefon wysyła listę znanych `id`, węzeł odsyła brakujące i prosi o swoje. Wysyłka w kolejności UC-21 (SOS pierwsze). | Zdarzenia JSON przez `wss://` | — |
-| 4b | Telefon → kurier | **Brak sieci:** QR (US-09, US-10). Nadawane są tylko zdarzenia z `atNode: false`, z limitem ~8 KB, w kolejności UC-21 (B16). Kurier weryfikuje podpisy, zapisuje i dopisuje `PROXIMITY_FIX` rannego (5 m). | Paczka CBOR + deflate w klatkach QR | „🤝 przekazane dalej” |
-| 5 | Kurier → (kolejny kurier) → węzeł | Kurier przenosi zdarzenia (UC-20). Może przekazać je dalej przez QR kolejnej osobie. Po połączeniu z hotspotem następuje sync jak w 4a. | To samo zdarzenie, ten sam `id`, ten sam podpis | — |
-| 6 | Węzeł | **Przyjęcie:** weryfikacja podpisu (zły podpis: odrzucenie i log, UC-30), duplikat po `id` jest pomijany, zapis do JSONL (restart węzła nie gubi danych). Zapis `PROXIMITY_FIX` urządzenia, które się połączyło (50 m), tylko dla zdarzeń, których jest autorem (C8). Odpowiedź do telefonu: lista przyjętych `id`, więc telefon ustawia `atNode: true`. | Linia w `events.jsonl` | Telefon, który się połączył: „czeka: 0” (UC-25) |
-| 7 | Węzeł → dashboard | Rozesłanie nowego zdarzenia do wszystkich podłączonych klientów, w tym dashboardu, w < 2 s (US-08). | WebSocket | — |
-| 8 | Dashboard | **Przeliczenie widoku** (dane się nie zmieniają, zmienia się tylko widok): SOS z tego samego telefonu łączy się w jeden incydent, z różnych telefonów nigdy (B14). Wiarygodność (US-16), najlepsza pozycja jako okrąg (US-19), etykieta jakości (JAKOSC_DANYCH.md). SOS na górze listy, pulsująca ikona. | Widok liczony z dziennika | — |
-| 9 | Dashboard → węzeł | Dyspozytor klika **„Wyślij pomoc”**, co tworzy zdarzenie `ASSIGN {ref: id SOS}` podpisane kluczem sztabu. | `ASSIGN` | — |
-| 10 | Węzeł → telefony | `ASSIGN` trafia do wszystkich przy kolejnym sync. Kurier, który wraca w teren, zabiera je ze sobą. | Ten sam mechanizm co 4a i 4b, w drugą stronę | — |
-| 11 | → telefon rannego | Gdy `ASSIGN` dotrze do telefonu rannego (sync albo QR), status się zmienia. Zamknięcie przez ekipę (`CLOSE`, R-19) wraca tą samą drogą. | `ASSIGN`, `CLOSE` | „✅ sztab przyjął · 🚑 pomoc w drodze” (R-04) |
+| 1 | Telefon rannego | Przytrzymanie 2 s tworzy zdarzenie `SOS`. Pozycja według US-03 (fix ≤ 3 s, ostatnia znana albo `noLocation`). Bateria (UC-50). | `{v: 1, id, type: 'SOS', author, ts, data: {pos: {lat, lon, acc, fixTs}, battery}, sig}`. Pozycja w mikrostopniach (liczby całkowite). `id` = SHA-256 z kanonicznego JSON `{v, type, author, ts, data}`, podpis nad tymi 32 bajtami. | Pierścień postępu, wibracja |
+| 2 | Telefon rannego | Zapis do **skrzynki nadawczej**, zanim interfejs pokaże sukces. `navigator.storage.persist()` chroni bazę przed usunięciem. SOS nie ma terminu ważności w skrzynce i nigdy nie jest z niej wypychany przez limit. | Wiersz w `outbox` z `via: 'self'` | „📱 SOS zapisane na telefonie” |
+| 3 | Telefon rannego | Przez 5 s zdarzenie **nie wychodzi z telefonu**, więc „Cofnij” po prostu usuwa je ze skrzynki (B4). Potem „Są ranni” (`SURVEY`) i `LOCATION_UPDATE` z `ref` do SOS. | `SURVEY`, `LOCATION_UPDATE` | Przycisk „Cofnij” z odliczaniem |
+| 4a | Telefon → węzeł | **Jest sieć węzła:** `hello {device, role}`, potem `push` z zawartością skrzynki w kolejności `prioritize` (SOS pierwsze). Sync co 10 s, po zdarzeniu `online` i od razu po dodaniu zdarzenia (po oknie „Cofnij”). | JSON przez `wss://` | — |
+| 4b | Telefon → kurier | **Brak sieci:** QR (US-09, US-10). Paczka to zawartość skrzynki w CBOR (bez `id`, `author` i `sig` jako surowe bajty), maks. ~8 KB w kolejności `prioritize`. Kurier przelicza `id`, weryfikuje każde zdarzenie i dopisuje je do **swojej** skrzynki z `via: 'qr'`. **Ranny niczego nie usuwa**, bo nie wie, czy zdarzenia dotrą. | Paczka CBOR + deflate w klatkach QR ≤ 400 B | „🤝 przekazane dalej” |
+| 5 | Kurier → (kolejny kurier) → węzeł | Kurier niesie zdarzenia (UC-20). Może przekazać je dalej przez QR kolejnej osobie. Po połączeniu z hotspotem robi `push` jak w 4a, dostaje `ack` i usuwa je ze swojej skrzynki. | To samo zdarzenie, ten sam `id`, ten sam podpis | — |
+| 6 | Węzeł | **Przyjęcie:** weryfikacja według 5 reguł z MODEL_DANYCH.md (wersja, `id`, podpis, `ts` nie dalej niż 5 min w przyszłości, rozmiar `data`). Dobre zdarzenia: `INSERT` do SQLite w transakcji, a `id` jako klucz główny sam odrzuca duplikaty. Odpowiedź: `ack` z przyjętymi `id` (nowymi albo już znanymi) albo `reject` z powodem. Restart węzła nie gubi danych. | Wiersz w tabeli `events` (SQLite) z lokalnymi `receivedAt` i `via` | Telefon, który się połączył: „czeka: 0” (UC-25 = liczba zdarzeń w skrzynce) |
+| 7 | Węzeł → wszyscy | Węzeł przelicza migawkę czystymi funkcjami z `core/` i rozsyła ją **w całości** do wszystkich podłączonych w < 2 s (US-08). Dashboard dostaje widok `staff` (z listą SOS), telefony mieszkańców widok `resident` (bez SOS i bez kluczy autorów). | `{t: 'snapshot', snapshot}` | — |
+| 8 | Dashboard | **Wyświetlenie migawki `staff`.** Dashboard niczego nie przelicza ani nie zapisuje (B22). SOS nigdy nie są łączone (`sosList`, B14), zgłoszenia zagrożeń są połączone w incydenty z wiarygodnością (`incidents`). Promień pozycji liczony przy wyświetlaniu z `acc` i `fixTs`, więc SOS, który godzinę czekał u kuriera, pokazuje się jako duży okrąg. | Migawka | — |
+| 9 | Dashboard → węzeł | *(MVP)* Dyspozytor klika **„Wyślij pomoc”**: dashboard wysyła `push` ze zdarzeniem `ASSIGN {ref: id SOS, team}`. Węzeł zapisuje je jak każde inne i rozsyła nową migawkę. | `ASSIGN` | — |
+| 10 | Węzeł → telefon rannego | *(MVP)* Ranny dowiaduje się o `ASSIGN` z migawki, **ale tylko gdy sam połączy się z węzłem i tylko jeśli migawka zawiera status jego SOS**. Dziś nie zawiera: zob. „Luki”, punkt 1. | `snapshot` | „✅ sztab przyjął · 🚑 pomoc w drodze” (R-04), po uzupełnieniu modelu |
+| 11 | Kurier → telefon rannego | *(MVP)* Przez kuriera status **dziś nie wraca wcale**: kurier niesie tylko swoją skrzynkę (zdarzenia, których węzeł nie ma), a `ASSIGN` powstał na węźle. Zob. „Luki”, punkt 2. | — | — |
+
+### Luki w drodze powrotnej (do decyzji, osoba od modelu danych)
+Model B22 dobrze rozwiązuje drogę **do** sztabu. Droga **z powrotem** do rannego ma dwie dziury:
+
+1. **Migawka mieszkańca nie zawiera statusu jego własnych zgłoszeń.** Widok `resident` celowo nie ma listy SOS (prywatność), więc telefon rannego nie dowie się o `ASSIGN` nawet przy połączeniu z węzłem.
+   **Propozycja:** węzeł dokłada do migawki pole tylko dla urządzenia z `hello`, np. `mine: { id, status: 'received' | 'assigned' | 'closed' }[]` dla zgłoszeń, których to urządzenie jest autorem. Bez danych innych osób, więc prywatność zostaje. To też jedyne pewne źródło statusu „✅ dotarło do sztabu” dla zgłoszeń, które wyszły przez kuriera: ranny po połączeniu zobaczy je w `mine`, choć `ack` dostał kurier.
+2. **Kurier nie niesie odpowiedzi sztabu.** Paczka QR to wyłącznie skrzynka nadawcza, a odpowiedzi sztabu nie ma w żadnej skrzynce.
+   **Propozycja:** migawka dostaje krótką listę `receipts: { id, status }[]` dla aktywnych SOS. Same `id` (hash) i status, bez pozycji, więc nie zdradza, kto i gdzie. Kurier dołącza ją do paczki QR (kilkaset bajtów), a telefon rannego szuka na niej `id` swojego SOS. Wtedy droga powrotna działa tak samo jak droga do sztabu.
+
+Bez tych zmian demo i tak działa (kroki 1–8), ale „pomoc w drodze” zobaczy tylko ranny, który sam połączy się z węzłem, i to dopiero po wdrożeniu punktu 1.
 
 ### Gwarancje i ich granice
 
 | Gwarancja | Jak zapewniona | Granica |
 |---|---|---|
-| **Nic nie ginie po drodze** | Każdy telefon i węzeł trzyma całe zdarzenie, a wysyłka jest powtarzana do skutku (flaga `atNode`). | **Jeśli telefon rannego zostanie zniszczony, zanim zdarzenie opuści go choć raz, zgłoszenie przepada.** Dlatego R-06 (QR dla przechodnia) jest tak ważne. |
-| **Nic się nie podwaja** | `id` = hash treści. To samo SOS dostarczone dwiema drogami (QR i hotspot) to jeden wiersz. | — |
-| **Nikt nie zmieni treści po drodze** | Podpis Ed25519 sprawdzany przez kuriera, węzeł i dashboard. | Podpis nie chroni przed sztucznym tłumem ani przed zmianą danych przez osobę bez uprawnień (C4, decyzje odłożone). |
-| **Najważniejsze idzie pierwsze** | Kolejność UC-21 w każdym kanale. | — |
-| **Ranny wie, co się dzieje** | Status z kroków 2, 4b, 6 i 11. | Telefon nie wie, czy SOS dotarło, dopóki nie wróci odpowiedź. Status mówi to wprost (R-04). |
-| **Przerwanie w połowie nic nie psuje** | Sync i import QR są idempotentne: powtórzenie daje ten sam wynik. | — |
+| **Nic nie ginie po drodze** | Zdarzenie jest w skrzynce każdego, kto je niesie, aż do jego własnego `ack` od węzła. SOS nie ma terminu ważności i nie jest wypychany przez limit skrzynki. | **Jeśli telefon rannego zostanie zniszczony, zanim zdarzenie opuści go choć raz, zgłoszenie przepada.** Dlatego R-06 (QR dla przechodnia) jest tak ważne. `HAZARD`, `STOCK_DELTA` i `POINT_STATUS` wygasają w skrzynce po 24 h. |
+| **Nic się nie podwaja** | `id` = hash treści. To samo SOS dostarczone dwiema drogami (QR i hotspot) to jeden wiersz w SQLite. Kolejne `push` tego samego zdarzenia dostają zwykły `ack`. | — |
+| **Nikt nie zmieni treści po drodze** | Podpis Ed25519 sprawdzany przy każdym imporcie: przez kuriera (QR) i przez węzeł. | Podpis nie chroni przed sztucznym tłumem ani przed zmianą danych przez osobę bez uprawnień (C4, decyzje odłożone). |
+| **Najważniejsze idzie pierwsze** | `prioritize` w każdym kanale (WebSocket, QR, limit skrzynki). | — |
+| **Ranny wie, co się dzieje** | „Zapisane” (krok 2), „przekazane dalej” (krok 4b), „dotarło” (`ack`, krok 6, tylko droga 1). | „Sztab przyjął” i „pomoc w drodze” wymagają uzupełnień z „Luk”. Do tego czasu status mówi wprost: „nie wiemy, czy dotarło” (R-04). |
+| **Przerwanie w połowie nic nie psuje** | `push` i import QR są idempotentne, zapis na węźle jest w transakcji. | — |
 
 ### Kryteria akceptacji
-- [ ] **Droga bezpośrednia (A, telefon w sieci węzła):** od końca okna „Cofnij” do pojawienia się SOS na dashboardzie mija < 5 s.
-- [ ] **Droga przez kuriera (B, brak sieci):** SOS z telefonu A trafia przez QR do telefonu C, a po połączeniu C z hotspotem pojawia się na dashboardzie w < 5 s od połączenia. Na dashboardzie widać źródło: „przez kuriera”.
-- [ ] To samo SOS dostarczone obiema drogami tworzy na dashboardzie **jeden** incydent.
-- [ ] Zdarzenie z naruszonym podpisem zostaje odrzucone na pierwszym urządzeniu, które je otrzyma, i nie trafia na dashboard.
+- [ ] **Droga bezpośrednia (A, telefon w sieci węzła):** od końca okna „Cofnij” do pojawienia się SOS na dashboardzie mija < 5 s, a SOS znika ze skrzynki rannego po `ack`.
+- [ ] **Droga przez kuriera (B, brak sieci):** SOS z telefonu A trafia przez QR do skrzynki telefonu C, a po połączeniu C z hotspotem pojawia się na dashboardzie w < 5 s od połączenia. Telefon A nadal ma SOS w skrzynce.
+- [ ] To samo SOS dostarczone obiema drogami tworzy w SQLite **jeden** wiersz i na dashboardzie **jeden** wpis.
+- [ ] Zdarzenie z naruszonym podpisem zostaje odrzucone na pierwszym urządzeniu, które je otrzyma (kurier albo węzeł z `reject`), i nie trafia na dashboard.
 - [ ] Restart węzła w trakcie demo nie gubi żadnego zdarzenia.
-- [ ] *(rezerwa MVP)* Po kliknięciu „Wyślij pomoc” telefon rannego po najbliższym sync pokazuje „pomoc w drodze”.
+- [ ] *(rezerwa MVP, po decyzji o „Lukach”)* Po kliknięciu „Wyślij pomoc” telefon rannego po najbliższym połączeniu z węzłem pokazuje „pomoc w drodze”.
 
 ---
 
@@ -290,7 +307,7 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 | Zmiany stanu: „jest gorzej”, „jestem bezpieczny” (R-08) | ✅ **na żywo** | tylko te sprzed skanu | tylko sprzed skanu | każda zmiana to nowy SMS | ❌ |
 | „Nadal czekam” / „brak kontaktu od 30 min” (R-09) | ✅ | ❌ ostatni sygnał to chwila skanu | ❌ | ❌ | ❌ |
 | Dane medyczne (R-15, P2) | ✅ | ✅ | ✅ | ❌ za mało miejsca | ❌ |
-| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, liczba przekazań, wiarygodność | ✅ | ✅ | ✅ / ❔ ustnie = niska | ✅ | ✅ |
+| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, wiarygodność | ✅ czas zgłoszenia i wiarygodność; droga i czas dotarcia po uzupełnieniu migawki (wniosek 1) | jak w 1 | jak w 1 / ❔ ustnie = niska | jak w 1 | jak w 1 |
 | Czy podpis jest prawidłowy | ✅ | ✅ | ✅ ze zdjęcia, ❌ ustnie | ✅ (klucz może być jeszcze nieznany) | ✅ (podpis świadka) |
 
 **Najważniejsza różnica:** droga 1 daje **obraz na żywo**: zmiany stanu, sygnał „nadal czekam”, alarm „brak kontaktu”. Wszystkie pozostałe drogi dają **zdjęcie stanu z jednej chwili**, a dashboard musi to pokazać, np. „stan sprzed 47 min, dotarł przez kuriera”.
@@ -299,8 +316,8 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 
 | Droga | Co dociera | Realność |
 |---|---|---|
-| **Wi-Fi węzła** | `ASSIGN` („pomoc w drodze”), `CLOSE`, komunikaty sztabu (P1) | Tylko gdy poszkodowany jest w zasięgu schronu. |
-| **Kurier wracający w teren** | To samo, przy skanie QR z poszkodowanym | Kurier zabiera wszystkie nowe zdarzenia, ale **nie wie, że ma iść do tej konkretnej osoby**. Kierowanie kurierów: P1. |
+| **Wi-Fi węzła** | Migawka. Status własnego SOS („pomoc w drodze”, „zamknięte”) **dopiero po dodaniu pola `mine`** (sekcja 4, „Luki”, punkt 1). Komunikaty sztabu: P1. | Tylko gdy poszkodowany jest w zasięgu schronu. |
+| **Kurier wracający w teren** | **W obecnym modelu nic:** kurier niesie tylko swoją skrzynkę nadawczą. Po dodaniu listy `receipts` do migawki i paczki QR (sekcja 4, „Luki”, punkt 2): status SOS przy skanie z poszkodowanym. | Kurier i tak **nie wie, że ma iść do tej konkretnej osoby**. Kierowanie kurierów: P1. |
 | **Ekipa, która dotarła** | Telefon ekipy synchronizuje się z telefonem poszkodowanego przez QR | Najpewniejsza droga, ale wtedy pomoc już jest na miejscu. |
 | **SMS zwrotny** (P2) | Tekst czytelny dla człowieka: „ISKRA: zgloszenie przyjete, pomoc w drodze” | Najlepsza droga powrotna, gdy działa GSM. |
 
@@ -311,16 +328,16 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 | Status | Kiedy się pojawia | Pewność |
 |---|---|---|
 | 📱 **Zapisane na telefonie** | Od razu po SOS | pewne |
-| 🤝 **Przekazane dalej:** „kurierowi o 14:32” albo „do schronu” | Po skanie QR (2, 4) albo po sync z węzłem (1) | pewne, że dane opuściły telefon |
-| ✅ **Dotarło do sztabu** | Węzeł potwierdził przyjęcie (droga 1) albo potwierdzenie wróciło przez kuriera | pewne |
-| 🚑 **Pomoc w drodze** | Dotarło `ASSIGN` | pewne, ale z opóźnieniem |
-| ✔️ **Zamknięte** | Dotarło `CLOSE` albo ekipa jest na miejscu | pewne |
+| 🤝 **Przekazane dalej:** „kurierowi o 14:32” | Po skanie QR (drogi 2, 4). SOS zostaje w skrzynce rannego. | pewne, że dane opuściły telefon |
+| ✅ **Dotarło do sztabu** | `ack` od węzła (droga 1). Dla zgłoszeń wysłanych przez kuriera: dopiero z pola `mine` albo listy `receipts` (sekcja 4, „Luki”) | pewne |
+| 🚑 **Pomoc w drodze** | Status `assigned` w `mine` albo `receipts` (po uzupełnieniu modelu) | pewne, ale z opóźnieniem |
+| ✔️ **Zamknięte** | Status `closed` w `mine` albo `receipts`, albo ekipa jest na miejscu | pewne |
 | ⏳ **„Nie wiemy, czy dotarło”** | Między „przekazane” a potwierdzeniem | komunikat zachęca: „Pokaż swój kod QR osobie obok, włącz sygnał »Jestem tutaj«” (R-06, R-07) |
 
 ### Wnioski do planu
-1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. Pasuje do etykiety jakości z JAKOSC_DANYCH.md, koszt ~0,5 h w US-20.
-2. **R-06 (QR tekstowy) powinien zawierać i tekst, i podpisaną paczkę.** Wtedy zdjęcie kodu staje się pełnoprawną drogą 4: każdy telefon może zostać kurierem.
-3. **Węzeł odsyła listę przyjętych `id`** (krok 6 w R-21). To jedyne źródło statusu „dotarło do sztabu” na drodze 1.
+1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. Węzeł zapisuje już lokalnie `receivedAt` i `via`, ale **`SosState` i `Incident` w migawce ich nie mają**. Propozycja: dodać `receivedAt` i `via` do obu typów (osoba od modelu danych), a w US-20 wyświetlić (~0,5 h).
+2. **R-06 (QR tekstowy) powinien zawierać i tekst, i podpisane zdarzenie.** Wtedy zdjęcie kodu staje się pełnoprawną drogą 4: każdy telefon może zostać kurierem.
+3. ✅ **Węzeł odsyła `ack` z przyjętymi `id`**: jest w MODEL_DANYCH.md. To źródło statusu „dotarło do sztabu” na drodze 1. Na pozostałych drogach potrzebne są `mine` i `receipts` (sekcja 4, „Luki”).
 4. **Na scenie:** „ISKRA nie zastępuje 112. Działa wtedy, gdy 112 nie działa, a każdą dostępną drogą próbuje przekazać zgłoszenie dalej”.
 
 ---
