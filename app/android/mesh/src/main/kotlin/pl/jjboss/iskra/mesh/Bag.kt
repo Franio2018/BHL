@@ -55,6 +55,15 @@ interface Bag : IngestStore {
     /** „Przekazano N telefonom”: ilu różnym telefonom wysłaliśmy to własne zdarzenie. */
     fun forwardedCount(id: String): Int
 
+    /**
+     * Migawka z węzła albo od sąsiada (W-J1.6): zaufany węzeł, podpis, tylko nowsza `gen` niż znana od tego
+     * węzła. `acked` czyści torbę jak `NODE_ACK`. Trzymamy najnowszą migawkę każdego węzła.
+     */
+    fun acceptSnapshot(raw: ByteArray, trustedNodes: Set<String>, now: Long): SnapshotResult
+
+    /** Najnowsze migawki (po jednej od węzła): do `hello.snaps`, ramek `snap` i UI. */
+    fun snapshots(): List<SnapshotInfo>
+
     /** „Niosę N (k SOS)”: niepotwierdzone, bez zdarzeń zaufanych węzłów (MODEL_DANYCH.md, pkt 4, reguła 2). */
     fun carrying(): Pair<Int, Int> {
         val list = all().filter { !it.trusted && it.deliveredAt == null }

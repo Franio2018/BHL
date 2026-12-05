@@ -10,6 +10,7 @@ class MemoryBag(
     val entries = LinkedHashMap<String, BagEntry>()
     val tombstones = LinkedHashMap<String, Long>() // id8 → until
     private val forwarded = HashMap<String, MutableSet<String>>() // id → telefony
+    private val snaps = LinkedHashMap<String, SnapshotInfo>() // węzeł → najnowsza migawka
 
     override fun hasTombstone(id8: String) = tombstones.containsKey(id8)
     override fun get(id: String) = entries[id]
@@ -110,6 +111,19 @@ class MemoryBag(
     }
 
     override fun forwardedCount(id: String) = forwarded[id]?.size ?: 0
+
+    override fun acceptSnapshot(raw: ByteArray, trustedNodes: Set<String>, now: Long): SnapshotResult {
+        val peek = SignedSnapshot.verify(raw, trustedNodes, now)
+        if (peek !is SnapshotResult.Ok) return peek
+        val s = peek.snapshot
+        val cur = snaps[s.node]
+        if (cur != null && s.gen <= cur.gen) return SnapshotResult.Rejected("stale")
+        snaps[s.node] = s
+        if (s.acked.isNotEmpty()) applyNodeAck(s.acked, now)
+        return peek
+    }
+
+    override fun snapshots(): List<SnapshotInfo> = snaps.values.sortedByDescending { it.gen }
 
     /** Zgodność z testami Ingest: kolejność bez okna „Cofnij”. */
     fun ordered(): List<BagEntry> = all()
