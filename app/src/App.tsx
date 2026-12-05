@@ -5,6 +5,7 @@ import { AssignAlert } from './components/AssignAlert.tsx';
 import { NetworkBar } from './components/NetworkBar.tsx';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
+import { Diagnostics } from './screens/Diagnostics.tsx';
 import { Home } from './screens/Home.tsx';
 import { Mine } from './screens/Mine.tsx';
 import { Nearby } from './screens/Nearby.tsx';
@@ -22,7 +23,8 @@ export type Screen =
   | { name: 'nearby' }
   | { name: 'mine' }
   | { name: 'operator' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'diagnostics' };
 export type Nav = (s: Screen) => void;
 
 export function App() {
@@ -71,11 +73,14 @@ export function App() {
     case 'settings':
       content = <Settings nav={setScreen} />;
       break;
+    case 'diagnostics':
+      content = <Diagnostics nav={setScreen} />;
+      break;
   }
 
   return (
     <>
-      {!onboarding && <NetworkBar show112={screen.name !== 'home'} />}
+      {!onboarding && <NetworkBar show112={screen.name !== 'home'} onOpen={() => setScreen({ name: 'diagnostics' })} />}
       {content}
       {!onboarding && <AssignAlert nav={setScreen} />}
     </>
