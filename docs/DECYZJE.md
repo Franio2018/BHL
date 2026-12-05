@@ -234,13 +234,13 @@ US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości
 Okno 30 min, wiek pozycji i „ostatni zapis wygrywa” zakładają poprawny czas na telefonie.
 - **Rekomendacja:** w demo akceptujemy ryzyko: telefony mają czas zsynchronizowany z sieci przed włączeniem trybu samolotowego. Na slajd: zegar Lamporta jako plan rozwoju.
 - **Propozycja:** przyjąć rekomendację.
-- **Kto:** Os. 1 · **Decyzja:** ______
+- **Kto:** Os. 1 · **Decyzja:** ✅ **przyjęte przez B24 (5.12):** zegar urządzenia, odrzucanie zdarzeń z `ts` ponad 5 min w przyszłości (MODEL_DANYCH.md, pkt 1), zegar Lamporta na slajd.
 
 #### B11. Prognoza dla leków i to, które punkty mają agregat *(Q16)*
 US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. Nie wiadomo też, które punkty mają agregat i czy pracuje bez przerwy.
 - **Rekomendacja:** leki wyłączyć z prognozy i pokazywać tylko ich stan. W `seed.json` dodać pole `generator: true` z założeniem pracy 24/7.
 - **Propozycja:** przyjąć rekomendację. Na liście „Hot” w PROPOZYCJE pkt 1 trzeba wtedy zamienić „Leki na 3 dni” na prognozę wody lub paliwa.
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte przez B24 (5.12):** `meds` bez prognozy, pole `generator` w `POINT` (MODEL_DANYCH.md, pkt 2 i 3).
 
 #### B12. Drobne decyzje techniczne *(m.in. Q17)*
 | Kwestia | Opcje | Rekomendacja | Kto | Decyzja |
@@ -258,13 +258,13 @@ US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. 
 Deduplikacja (US-15) łączy zgłoszenia tej samej kategorii, a SOS nie ma kategorii.
 - **Rekomendacja:** SOS nigdy nie jest łączony, bo każda osoba to osobne wezwanie. Łączymy tylko zgłoszenia zagrożeń.
 - **Propozycja:** przyjąć rekomendację.
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte przez B24 (5.12):** `sosList` nigdy nie łączy SOS (MODEL_DANYCH.md, pkt 6).
 
 #### B15. Stałe ID incydentu *(Q12)*
 Klastrowanie przelicza się od nowa, gdy przyjdzie dokładniejsza pozycja, więc skład incydentu może się zmieniać. Potwierdzenia (UC-07) i przydział ekipy (UC-38) muszą się do czegoś trwale odwoływać.
 - **Rekomendacja:** ID incydentu to `id` jego pierwszego zgłoszenia. Potwierdzenia i przydziały wskazują konkretne zgłoszenie (`ref`), a nie incydent.
 - **Propozycja:** przyjąć, z doprecyzowaniem: „pierwsze” to najstarsze według `(ts, id)`, żeby przy identycznym czasie wynik nie zależał od kolejności napływu (jak w C6).
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte z doprecyzowaniem przez B24 (5.12):** `Incident.id` = `id` najstarszego zgłoszenia według `(ts, id)`; `CONFIRM`, `DENY` i `ASSIGN` wskazują konkretne zgłoszenie (MODEL_DANYCH.md, pkt 3 i 5).
 
 #### B16. Co nadaje QR *(Q14)*
 Po synchronizacji z węzłem telefon ma u siebie wszystkie zdarzenia, nie tylko 20 z demo. Paczka QR może urosnąć do setek zdarzeń i K przestanie wynosić ~9.
@@ -321,7 +321,13 @@ Zebrane przy przeglądzie spójności dokumentów (PR #6). Wszystkie wymagają z
 4. **Decyzje, na których model już się opiera, a które nie mają wpisu w DECYZJE.md:** B10 (zegar urządzenia), B11 (leki bez prognozy, pole `generator`), B14 (SOS się nie łączą), B15 (ID incydentu = najstarsze zgłoszenie według `(ts, id)`), C6 (QR bez `id`, remis po `id`), C9 (zgłoszenie bez `pos` nie jest łączone). Do potwierdzenia przez osobę od modelu razem z właścicielami (Os. 3 przy B11, B14, B15, C9). Pilne są B15 i C6, bo dotyczą formatu danych.
 5. **Klucz „seed” a `.gitignore`.** MODEL_DANYCH.md, pkt 5 i CLAUDE.md: klucz prywatny „seed” leży w repo. `.gitignore` ignoruje `*.pem` i `*-key.pem`, więc klucz zapisany w tym formacie nie trafi do repo (WYKONALNOSC.md, sekcja 8, pkt 5). Trzeba ustalić format i ścieżkę klucza, np. hex w `seed.json` albo wyjątek w `.gitignore`.
 - **Powiązane:** HISTORIE_RANNY.md, sekcja 4, „Luki w drodze powrotnej” (pola `mine` i `receipts`) też czekają na tę osobę.
-- **Kto:** Os. 1 (model danych) · **Decyzja:** ______
+- **Kto:** Os. 1 (model danych) · **Decyzja:** ✅ **(5.12), wpisane do MODEL_DANYCH.md:**
+  1. **Opcja a**, z jednym doprecyzowaniem: `Incident` i `SosState` dostają `via` i `receivedAt` najnowszego zdarzenia. Węzeł rozróżnia `ws` (zdarzenie przyszło od autora) i `relay` (przez WebSocket od innego urządzenia, czyli kuriera), porównując `author` z `device` z `hello`. Bez tego zdarzenie przyniesione przez kuriera wyglądałoby na węźle jak „na żywo”. Źródło pozycji zostaje w MVP (C8). US-20 w DEMO pokazuje wiek pozycji i drogę danych.
+  2. Zgłoszenia ze starą pozycją **nie ma** w `seed-events.json`. Tworzy je `npm run demo:stale` tuż przed pokazem: klucz „seed”, `ts` = teraz, `fixTs` = teraz − 14 min, opis w `seed.json` (`staleHazard`). Stałe pozycje telefonów A, B i C są w `seed.json` (`demoPhones`) jako konfiguracja trybu demo, a nie zdarzenia.
+  3. **Tak.** `SURVEY` z `injured: true` jest „medyczny” w `prioritize`, a `HAZARD`, do którego się odnosi, idzie razem z nim, przed ankietą. Bez zgłoszenia ankieta nie ma pozycji ani kategorii.
+  4. B10, B11, B14, B15 (z doprecyzowaniem `(ts, id)`), C6 (`id` poza paczką QR, remis po `id`) i C9 (zgłoszenie bez `pos` nie jest łączone) potwierdzone. Wpisane w polach „Decyzja” tych spraw.
+  5. Klucz „seed” to `seed/seed.key`: 64 znaki hex w jednej linii, bez wyjątku w `.gitignore`.
+  - `mine` i `receipts` (HISTORIE_RANNY.md, sekcja 4) zostają otwarte: to rezerwa MVP, w DEMO droga powrotna działa tylko przez `ack`.
 
 ### Decyzje świadomie odłożone
 Nie blokują DEMO, ale jury może o nie zapytać:
@@ -370,8 +376,8 @@ W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w krok
 #### C6. Drobne poprawki
 | Kwestia | Propozycja | Decyzja |
 |---|---|---|
-| ID zdarzenia w paczce QR | Nie wysyłać `id`, odbiorca przelicza je z treści: ~32 B mniej na zdarzenie (~18% mniej klatek). | |
-| Remis w deduplikacji | Przy identycznym `ts` rozstrzygać po `id`, inaczej wynik może zależeć od kolejności napływu. | |
+| ID zdarzenia w paczce QR | Nie wysyłać `id`, odbiorca przelicza je z treści: ~32 B mniej na zdarzenie (~18% mniej klatek). | ✅ B24 (MODEL_DANYCH.md, pkt 7) |
+| Remis w deduplikacji | Przy identycznym `ts` rozstrzygać po `id`, inaczej wynik może zależeć od kolejności napływu. | ✅ B24 (MODEL_DANYCH.md, pkt 6) |
 | Rozmiar mapy | Zmierzyć wagę kafelków dzielnicy (cała paczka idzie przez hotspot przy instalacji). Jeśli to dziesiątki MB, zmniejszyć zakres zoomu. | |
 | Oszczędzanie energii (kryterium 20%) | Ciemny motyw i brak animacji wziąć do DEMO (~0,5 h), resztę UC-46 zostawić w P1. | |
 
@@ -408,7 +414,7 @@ A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka
 | Problem | Propozycja | Kiedy | Decyzja |
 |---|---|---|---|
 | Pozycja schronu w zgłoszeniu | `PROXIMITY_FIX` stosować tylko do `SOS` (gdzie jest osoba), nigdy do `HAZARD` (gdzie jest zagrożenie). | DEMO, jedna linijka | |
-| Zgłoszenie „z pamięci” | `HAZARD` bierze tylko świeży fix GPS (< 2 min). Bez niego zgłoszenie dostaje „miejsce nieznane” i nie jest łączone. Wskazanie miejsca na mapie (UC-11) zostaje w P1. | DEMO, ~0,5 h | |
+| Zgłoszenie „z pamięci” | `HAZARD` bierze tylko świeży fix GPS (< 2 min). Bez niego zgłoszenie dostaje „miejsce nieznane” i nie jest łączone. Wskazanie miejsca na mapie (UC-11) zostaje w P1. | DEMO, ~0,5 h | ✅ B24: w modelu `HAZARD` bez `pos` nie jest łączony (MODEL_DANYCH.md, pkt 3); próg 2 min ustawia Os. 2 w US-03 |
 | Plotka powtarzana w schronie | Zgłoszenia z urządzeń połączonych w chwili zgłoszenia z tym samym węzłem liczyć jako jedno źródło. | P1; na slajd jako znane ograniczenie | |
 | Trwałe zagrożenia | Okno zależne od kategorii: pożar 30 min; zalanie, zawalenie, blokada drogi np. 6 h. | DEMO, stała w kodzie | |
 

@@ -211,7 +211,7 @@ Cięcia 1–10 oddają ~15 h, więc nadal brakuje ~35 h. **Realny zakres, który
 2. CLAUDE.md wymaga `.nvmrc`, a pliku nie ma.
 3. README każe pokazywać krok 2 na trzech telefonach, a potwierdzony jest jeden.
 4. B3 (kategorie), B7–B11, B14–B19, B21, C1–C7 i C9 mają puste pole „Decyzja”, a według CLAUDE.md nie wolno ich implementować bez pytania. To blokuje Os. 2 (B3, B9, B18, B19) i Os. 3 (B11, B14, B15, C9) od pierwszej godziny.
-5. `.gitignore` ignoruje `*.pem`, a wyjątkiem ma być klucz „seed”: nie może być w formacie `.pem`, inaczej nie trafi do repo.
+5. `.gitignore` ignoruje `*.pem`, a wyjątkiem ma być klucz „seed”: nie może być w formacie `.pem`, inaczej nie trafi do repo. ✅ **B24:** klucz to `seed/seed.key` (hex).
 
 ## Najważniejsze 5 rzeczy na najbliższe 45 minut
 1. **16:00–16:15:** testy B-1, B-3 i B-4 na S24 (tryb samolotowy, certyfikat CA, profil sieci). Wynik decyduje między HTTPS a flagą.

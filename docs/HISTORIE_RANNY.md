@@ -337,7 +337,7 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 | ⏳ **„Nie wiemy, czy dotarło”** | Między „przekazane” a potwierdzeniem | komunikat zachęca: „Pokaż swój kod QR osobie obok, włącz sygnał »Jestem tutaj«” (R-06, R-07) |
 
 ### Wnioski do planu
-1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. Węzeł zapisuje już lokalnie `receivedAt` i `via`, ale **`SosState` i `Incident` w migawce ich nie mają**. Propozycja: dodać `receivedAt` i `via` do obu typów (osoba od modelu danych), a w US-20 wyświetlić (~0,5 h).
+1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. ✅ **B24:** `SosState` i `Incident` w migawce mają `via` (`ws` na żywo, `relay` lub `qr` przez kuriera) i `receivedAt`, a US-20 je wyświetla (~0,5 h).
 2. **R-06 (QR tekstowy) powinien zawierać i tekst, i podpisane zdarzenie.** Wtedy zdjęcie kodu staje się pełnoprawną drogą 4: każdy telefon może zostać kurierem.
 3. ✅ **Węzeł odsyła `ack` z przyjętymi `id`**: jest w MODEL_DANYCH.md. To źródło statusu „dotarło do sztabu” na drodze 1. Na pozostałych drogach potrzebne są `mine` i `receipts` (sekcja 4, „Luki”).
 4. **Na scenie:** „ISKRA nie zastępuje 112. Działa wtedy, gdy 112 nie działa, a każdą dostępną drogą próbuje przekazać zgłoszenie dalej”.

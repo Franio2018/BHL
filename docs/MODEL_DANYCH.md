@@ -2,7 +2,7 @@
 
 > Kontrakt dla całego zespołu: na tych typach piszemy telefon, węzeł i dashboard. Rozwija decyzje A1–A3, A6, B5, B12 i B22 z [DECYZJE.md](DECYZJE.md). Na jego podstawie powstaje `core/events.ts`.
 >
-> Ustalone 5.12: `ts` to zegar urządzenia · ID punktu to `id` zdarzenia `POINT` · żywność w racjach, leki w sztukach · pozycja jako `lat/lon + acc + fixTs` · **podział danych według B22**: pełny dziennik na węźle, a na telefonie skrzynka nadawcza i migawka stanu.
+> Ustalone 5.12: `ts` to zegar urządzenia · ID punktu to `id` zdarzenia `POINT` · żywność w racjach, leki w sztukach · pozycja jako `lat/lon + acc + fixTs` · **podział danych według B22**: pełny dziennik na węźle, a na telefonie skrzynka nadawcza i migawka stanu · **B24**: droga danych (`via`, `receivedAt`) w migawce, plik klucza „seed”, zgłoszenie ze starą pozycją poza `seed.json`, `SURVEY` z rannymi jako „medyczne”.
 
 ## Zasady
 1. **Wszystko jest zdarzeniem.** Zdarzeń nie zmieniamy ani nie usuwamy z dziennika, tylko dopisujemy nowe. Scalanie danych to suma zbiorów po `id` (G-Set).
@@ -210,10 +210,18 @@ type Incident = {
   reports: number; score: number; label: 'verified' | 'uncertain' | 'false_alarm';
   injured: boolean; firstTs: number; lastTs: number;
   reportIds: string[];   // potrzebne do „to zgłoszenie już istnieje” (C5) i do CONFIRM/DENY
+  via: Via; receivedAt: number;  // droga i czas przyjęcia najnowszego zgłoszenia (B24)
 };
 
-type SosState = { id: string; pos?: Pos; battery?: number; injured?: boolean; ts: number };
+type SosState = {
+  id: string; pos?: Pos; battery?: number; injured?: boolean; ts: number;
+  via: Via; receivedAt: number;  // droga i czas przyjęcia najnowszego zdarzenia tego SOS (B24)
+};
+
+type Via = 'ws' | 'relay' | 'qr' | 'seed';  // zob. „Węzeł”, kolumna via
 ```
+
+- **Droga danych (B24, US-20).** `Incident` i `SosState` mają `via` i `receivedAt` **najnowszego** zdarzenia, które je zmieniło (zgłoszenie, `LOCATION_UPDATE`, `SURVEY`). Dashboard pokazuje z tego „na żywo” (`ws`) albo „przez kuriera, X min temu” (`relay`, `qr`). Wiek pozycji liczymy z `pos.fixTs`. **Źródło pozycji** (GPS, potwierdzona, z QR, z hotspotu) zostaje w MVP razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX` (C8): w DEMO każda pozycja pochodzi z GPS albo z trybu demo.
 
 - **Dwa widoki** (B22, UC-52 w wersji minimalnej): mieszkaniec dostaje `resident` bez listy SOS i bez kluczy autorów; sztab i ekipy dostają `staff`. Węzeł wybiera widok według roli z `hello`.
 - **Pierwsza migawka jest dołączona do aplikacji.** Przy budowaniu PWA liczymy migawkę z `seed-events.json` (zob. „Dane startowe”) i zapisujemy ją jako plik w cache. Bez tego telefon, który nigdy nie połączył się z węzłem, miałby pustą mapę zasobów.
@@ -224,12 +232,13 @@ type SosState = { id: string; pos?: Pos; battery?: number; injured?: boolean; ts
 CREATE TABLE events (
   id TEXT PRIMARY KEY, v INTEGER, type TEXT, author TEXT, ts INTEGER,
   ref TEXT, data TEXT, sig TEXT,          -- data jako JSON
-  receivedAt INTEGER, via TEXT            -- lokalne: 'ws' | 'qr' | 'seed'
+  receivedAt INTEGER, via TEXT            -- lokalne: 'ws' | 'relay' | 'qr' | 'seed' (B24)
 );
 CREATE INDEX events_type_ts ON events(type, ts);
 CREATE INDEX events_ref ON events(ref);
 ```
 
+- **`via` ustala węzeł przy przyjęciu (B24):** `ws`, gdy zdarzenie przyszło przez WebSocket od swojego autora (`author` = `device` z `hello`); `relay`, gdy przez WebSocket od innego urządzenia, czyli kuriera; `qr`, gdy węzeł sam odebrał paczkę QR; `seed` dla danych startowych i zdarzeń z `npm run demo:stale`. Drugie przyjęcie znanego `id` nie zmienia `via` ani `receivedAt`.
 - Dziennik tylko rośnie (`remove` nie jest używane). `id` jako klucz główny sam odrzuca duplikaty, a transakcja chroni przed uciętym zapisem.
 - Węzeł weryfikuje każde zdarzenie przed zapisem (punkt 1).
 - Jeśli `node:sqlite` nie zadziała w wersji Node z `.nvmrc`, zapas to `JsonlStore`: jedno zdarzenie na linię w `events.jsonl` (B12).
@@ -237,14 +246,15 @@ CREATE INDEX events_ref ON events(ref);
 ### Dashboard sztabu: bez własnego magazynu (B22)
 Widok w tej samej PWA. Pokazuje migawkę `staff` od węzła i dostaje zmiany na żywo. Swoje akcje (np. przydział ekipy) wysyła do węzła jako zdarzenia. Nie zapisuje niczego w IndexedDB, żeby nie powstała druga kopia danych obok bazy węzła.
 
-### Dane startowe: `seed.json`
-- Lista punktów i ekip **bez podpisów**. Skrypt `npm run seed` **przy budowaniu** zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, ze **stałym `ts`** zapisanym w `seed.json`, i zapisuje gotowy plik `seed-events.json`. Węzeł importuje ten plik przy starcie (duplikaty są pomijane), a build PWA liczy z niego pierwszą migawkę. Zdarzenia przechodzą tę samą ścieżkę importu co reszta (T-03).
+### Dane startowe: `seed/seed.json`
+- Lista punktów i ekip **bez podpisów**, a obok niej stałe pozycje telefonów A, B i C dla trybu demo (`demoPhones`, nie są zdarzeniami: telefon w trybie demo bierze z nich `pos` z `fixTs` = chwila zgłoszenia) oraz opis zgłoszenia ze starą pozycją (`staleHazard`, zob. niżej). Skrypt `npm run seed` **przy budowaniu** zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, ze **stałym `ts`** zapisanym w `seed.json`, i zapisuje gotowy plik `seed-events.json`. Węzeł importuje ten plik przy starcie (duplikaty są pomijane), a build PWA liczy z niego pierwszą migawkę. Zdarzenia przechodzą tę samą ścieżkę importu co reszta (T-03).
 - **Dlaczego nie podpisywać przy starcie węzła:** `ts` byłby czasem startu, więc `id` punktów w migawce dołączonej do aplikacji różniłyby się od `id` w bazie węzła. ID punktu to `id` zdarzenia `POINT`, więc `STOCK_DELTA` wysłany z telefonu przed pierwszym sync wskazywałby punkt, którego węzeł nie zna, a po restarcie węzła z pustą bazą każdy schron istniałby podwójnie. Podpis Ed25519 jest deterministyczny, więc z tych samych danych i stałego `ts` wszędzie powstaje identyczne zdarzenie.
-- Klucz prywatny „seed” leży w repo. Na demo to w porządku. W prawdziwym wdrożeniu dane punktów podpisuje klucz sztabu (UC-55).
+- **Klucz „seed” (B24):** plik `seed/seed.key`, jedna linia: 64 znaki hex (32 bajty klucza prywatnego Ed25519). Nie jest `.pem`, więc `.gitignore` go nie pomija i plik leży w repo. Klucz publiczny skrypt liczy z prywatnego. Na demo to w porządku. W prawdziwym wdrożeniu dane punktów podpisuje klucz sztabu (UC-55).
+- **Zgłoszenie ze starą pozycją (C8, T-03, B24) nie jest w `seed-events.json`.** Przy stałym `ts` promień `acc + (teraz − fixTs) × 1,4 m/s` rośnie z prawdziwym czasem, więc kilka godzin po buildzie okrąg miałby dziesiątki kilometrów. Zamiast tego `npm run demo:stale` tuż przed pokazem podpisuje kluczem „seed” jedno zdarzenie `HAZARD` z `staleHazard` w `seed.json`, z `ts` = teraz i `fixTs` = teraz − `ageMin` (14 min), i zapisuje je do bazy węzła tą samą ścieżką importu (`via: 'seed'`). Skrypt pomija zapis, jeśli w bazie jest już `HAZARD` autora „seed” młodszy niż 1 h, więc ponowne uruchomienie nie mnoży okręgów. Krok wchodzi do listy kontrolnej przed demo (`docs/DEMO_SETUP.md`). Okrąg i tak rośnie w trakcie pokazu (~85 m na minutę), co jest zamierzone.
 
 ## 6. Stan liczony z dziennika (`core/`)
 
-Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. **Węzeł** liczy nimi migawkę z całego dziennika po każdej zmianie. **Telefon** używa tych samych funkcji, żeby nałożyć własną skrzynkę na migawkę: wynik to `merge(snapshot, outbox)`.
+Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. Na węźle zdarzenia mają dołączone lokalne kolumny `via` i `receivedAt` (typ `StoredEvent = Event & { via?: Via; receivedAt?: number }`), z których `incidents` i `sosList` wypełniają pola drogi danych. Bez tych kolumn (telefon, testy) przyjmujemy `via: 'ws'` i `receivedAt: ts`. **Węzeł** liczy nimi migawkę z całego dziennika po każdej zmianie. **Telefon** używa tych samych funkcji, żeby nałożyć własną skrzynkę na migawkę: wynik to `merge(snapshot, outbox)`.
 
 | Funkcja | Zwraca | Gdzie |
 |---|---|---|
@@ -254,7 +264,7 @@ Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. **Wę
 | `sosList(events)` | `SosState[]`: SOS (nigdy nie łączone, B14) + najnowsza pozycja + `SURVEY` | węzeł (widok `staff`) |
 | `merge(snapshot, outbox)` | migawka z naniesionymi zdarzeniami ze skrzynki: własne zgłoszenia na mapie, zmiany zapasów operatora, „to zgłoszenie już istnieje” | telefon |
 | `snapshot(events, view)` | `Snapshot` dla danego widoku | węzeł, build PWA (pierwsza migawka) |
-| `prioritize(events, budgetBytes?)` | kolejność wysyłki: SOS → medyczne (`HAZARD` z `SURVEY.injured`) → zasoby → reszta (UC-21) | telefon (WebSocket, QR, limit skrzynki) |
+| `prioritize(events, budgetBytes?)` | kolejność wysyłki: SOS (z jego `LOCATION_UPDATE` i `SURVEY`) → medyczne: `SURVEY` z `injured: true` i `HAZARD`, do którego się odnosi, zgłoszenie przed ankietą (B6, B24) → zasoby (`STOCK_DELTA`, `POINT_STATUS`) → reszta (UC-21). W obrębie grupy starsze najpierw według `(ts, id)` | telefon (WebSocket, QR, limit skrzynki) |
 | `radius(pos, now)` | promień niepewności w metrach | mapy |
 
 ## 7. Na łączach

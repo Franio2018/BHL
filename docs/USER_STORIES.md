@@ -41,9 +41,9 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `1h` · UC-12, UC-26, UC-32, UC-33, UC-37
 - [ ] `seed.json`: 8–10 punktów w wybranej dzielnicy (woda, ładowanie, schron, apteka) z zapasami i liczbą osób.
 - [ ] Normy zużycia: woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h na agregat.
-- [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo.
-- [ ] Dane wczytywane jako zdarzenia podpisane kluczem „seed”, żeby przechodziły tę samą ścieżkę co reszta.
-- [ ] Jedno zgłoszenie `HAZARD` ze starą pozycją (np. fix sprzed 14 min), żeby na mapie sztabu było widać okrąg niepewności (C8).
+- [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo (`demoPhones` w `seed.json`, konfiguracja, a nie zdarzenia; B24).
+- [ ] Dane wczytywane jako zdarzenia podpisane kluczem „seed” (`seed/seed.key`, hex, B24), żeby przechodziły tę samą ścieżkę co reszta.
+- [ ] Jedno zgłoszenie `HAZARD` ze starą pozycją (fix sprzed 14 min), żeby na mapie sztabu było widać okrąg niepewności (C8). Opis w `seed.json` (`staleHazard`), a zdarzenie tworzy `npm run demo:stale` tuż przed pokazem, z `ts` = teraz (B24). Nie trafia do pierwszej migawki, bo przy stałym `ts` okrąg rósłby z każdą godziną od buildu.
 - [ ] Z tych samych zdarzeń przy budowaniu PWA liczona jest pierwsza migawka dołączona do aplikacji (B22).
 
 ---
@@ -171,7 +171,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 1` · `1,5h`
 
 **Jako** osoba wzywająca pomocy **chcę**, żeby przy słabym kanale moje SOS szło przed mniej ważnymi danymi, **aby** dotarło nawet wtedy, gdy przejdzie tylko część danych.
-- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne (`HAZARD` z `SURVEY.injured` oraz sam `SURVEY`, B6), potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze.
+- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne (`SURVEY` z `injured: true` i `HAZARD`, do którego się odnosi, zgłoszenie przed ankietą; B6, B24), potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze według `(ts, id)`.
 - [ ] Z budżetem bajtów funkcja zwraca najdłuższy prefiks, który się mieści.
 - [ ] Testy jednostkowe:
   - przy 1 KB wychodzą wszystkie SOS przed czymkolwiek innym,
@@ -263,7 +263,8 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `1h`
 
 **Jako** koordynator **chcę** kliknąć incydent i zobaczyć jego szczegóły, **aby** podjąć decyzję bez szukania informacji.
-- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem; US-03) oraz źródło danych: WebSocket albo QR przez kuriera.
+- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, wiek pozycji (z `pos.fixTs`) oraz drogę danych z `via` i `receivedAt` w migawce (B24): „na żywo” (`ws`) albo „przez kuriera, X min temu” (`relay`, `qr`).
+- [ ] Źródło pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem) dopiero w MVP, razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX` (C8, B24).
 - [ ] Miejsce na odpowiedzi z ankiety (UC-49) i poziom baterii (UC-50), które wypełnią się po zrobieniu MVP.
 
 ---

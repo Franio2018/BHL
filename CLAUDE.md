@@ -38,7 +38,7 @@ Polecenia (`npm install`, `npm run dev`, `npm test`) uzupełniamy po postawieniu
 - **Offline-first:** każda funkcja telefonu działa w trybie samolotowym. Zapis do IndexedDB przed pokazaniem sukcesu.
 - **Kody po angielsku, etykiety po polsku** (w danych `flood`, w interfejsie „Zalanie”).
 - **Interfejs:** wysoki kontrast, ciemne tło, elementy dotykowe ≥ 48 px, tekst ≥ 16 px, bez zbędnych animacji.
-- **Nigdy nie commituj** certyfikatów ani kluczy prywatnych (`certs/`, `*.pem`, `*-key.pem`). Wyjątek: klucz „seed” dla danych startowych (MODEL_DANYCH.md, sekcja 5).
+- **Nigdy nie commituj** certyfikatów ani kluczy prywatnych (`certs/`, `*.pem`, `*-key.pem`). Wyjątek: klucz „seed” dla danych startowych, `seed/seed.key` w hex, nie `.pem` (MODEL_DANYCH.md, sekcja 5).
 - Zmiana kontraktu danych (`core/events.ts`, MODEL_DANYCH.md) tylko po uzgodnieniu z osobą odpowiedzialną za model danych.
 
 ## Podział pracy (3 osoby)
