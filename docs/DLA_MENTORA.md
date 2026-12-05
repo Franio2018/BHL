@@ -14,7 +14,7 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 |---|---|---|
 | Telefon ↔ telefon | **Google Nearby Connections** (`P2P_CLUSTER`): wykrywanie przez **BLE**, przesył przez Bluetooth / Wi-Fi Direct / hotspot, wybiera samo | główny kanał, 10–100 m, bez internetu i bez parowania |
 | Protokół | **plotka (gossip)**: telefony wymieniają listy krótkich id (8 B) i dosyłają brakujące | w pokoju 30 osób zgłoszenie dociera do wszystkich w ~5 rundach |
-| Gdy nikogo nie ma obok | **latarnia BLE** (ogłoszenia rozszerzone, Coded PHY), **LoRa** (Meshtastic 868 MHz, 2–10 km), **SMS** (także przez satelitę u operatorów z „direct-to-cell”), podpowiedź 112 | „drabina kanałów”: próbujemy wszystkiego naraz, aż sztab potwierdzi |
+| Gdy nikogo nie ma obok | **latarnia BLE** (ogłoszenia rozszerzone, Coded PHY), **LoRa** (Meshtastic 868 MHz, 2–10 km), **SMS** (także przez satelitę u operatorów z „direct-to-cell”), podpowiedź 112 | „drabina kanałów”: kolejne kanały włączają się według harmonogramu i działają równolegle, aż sztab potwierdzi |
 | Format | **CBOR + podpis Ed25519**, `id` = SHA-256 treści | pośrednik może przekazać, ale nie zmienić; duplikaty znikają same |
 | Aplikacja | **Capacitor** (React w WebView) + **Kotlin** dla radia | jeden kod UI, natywne radio |
 | Węzeł sztabu | laptop: **Node 24 + SQLite**, HTTP w sieci lokalnej, WebSocket do dashboardu | przyjmuje zgłoszenia, potwierdza (`NODE_ACK`), wysyła ekipy (`ASSIGN`) |
@@ -29,7 +29,7 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 
 ## Bezpieczeństwo i jakość danych
 - Każde zdarzenie podpisane kluczem urządzenia; zmienione bajty = odrzucone.
-- Potwierdzenia, przydziały ekip i zamknięcia zgłoszeń liczą się tylko od **zaufanego węzła** (nikt obcy nie „uciszy” cudzego SOS).
+- Potwierdzenia i przydziały ekip liczą się tylko od **zaufanego węzła**, a zamknięcie zgłoszenia tylko od jego autora („Jestem bezpieczny”) albo od sztabu (nikt obcy nie „uciszy” cudzego SOS).
 - Limity na autora i na torbę (500 zdarzeń / 1 MB), SOS nigdy nie wypada.
 - Wiarygodność liczymy po **niezależnych autorach**, a nie po liczbie kopii w sieci.
 
@@ -40,15 +40,15 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 - Pozycja w SOS jest jawna dla przekaźników (w planach: szyfrowanie kluczem sztabu).
 
 ## Stan na teraz
-- Dokumentacja 2.0 gotowa, problemy krytyczne z przeglądu spójności rozwiązane.
+- Dokumentacja 2.0 gotowa, problemy krytyczne z przeglądu spójności rozwiązane w dokumentach (decyzje P16–P21 czekają na zatwierdzenie przez zespół).
 - Spike S-1 (Nearby między dwoma telefonami) jest w repo, testujemy go na sprzęcie.
-- Sprzęt: 1 Android (Galaxy S24) + 2 iPhone'y. **Do demo potrzebujemy drugiego Androida.**
+- Sprzęt: 1 Android (Galaxy S24) + 2 iPhone'y. **Do demo potrzebujemy drugiego Androida** (z Usługami Google Play, Android ≥ 8, zalecany ≥ 10).
 - Plan awaryjny (1 Android): ten sam kod bez radia, iPhone'y przez stronę z węzła + **symulator** 30 telefonów na mapie, który pokazuje rozchodzenie się plotki.
 - Na hackathon budujemy wersję minimalną: logika w TypeScripcie, cienka wtyczka Kotlin, aplikacja na ekranie. Praca w tle, latarnia, LoRa i SMS idą na slajdy.
 
 ## Pytania do mentora
 1. Czy pętla „zgłoszenie → sieć telefonów → sztab → Ekipa w drodze” na 2 telefonach wystarczy jako demo, czy lepiej mocniej postawić na symulator?
 2. Czy tylko Android to dla jury duży minus?
-3. Warto pokazać LoRa (2 moduły Meshtastic), czy zostawić na slajd?
+3. Czy warto kupić lub pożyczyć 2 moduły Meshtastic i pokazać LoRa, czy zostawić to na slajd?
 4. Prywatność pozycji w SOS: jawnie na start czy od razu szyfrować?
 5. Skąd najszybciej pożyczyć drugi telefon z Androidem na dziś?
