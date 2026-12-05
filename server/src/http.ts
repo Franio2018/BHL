@@ -1,7 +1,8 @@
 // HTTP i WebSocket węzła. Zwykłe HTTP w sieci lokalnej (bez certyfikatów), port 5080.
-//   POST /api/sync   CBOR  {events: [[raw, hops, via?], …]} → {node, now, acks, out, rejected}
+//   POST /api/sync   CBOR  {events: [[raw, hops, via?], …]} → {node, now, acks, out, rejected, snap}
 //   POST /api/assign JSON  {ref, team, also?} → {id}
 //   GET  /api/status | /api/events | /api/rejects | /api/teams   JSON
+//   GET  /api/snapshot?view=resident|staff   CBOR: podpisana migawka
 //   WS   /ws         dashboard sztabu (zob. server/README.md)
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -89,7 +90,7 @@ export function createNodeServer(node: IskraNode, o: { staticDir?: string } = {}
       if (req.method === 'POST' && url.pathname === '/api/sync') {
         const items = parseSyncRequest(await readBody(req));
         const r = await node.sync(items);
-        send(res, 200, encode({ node: node.key.publicKey, now: Date.now(), acks: r.acks, out: r.out, rejected: r.rejected }), 'application/cbor');
+        send(res, 200, encode({ node: node.key.publicKey, now: Date.now(), acks: r.acks, out: r.out, rejected: r.rejected, snap: r.snap }), 'application/cbor');
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/assign') {
@@ -103,6 +104,10 @@ export function createNodeServer(node: IskraNode, o: { staticDir?: string } = {}
         if (url.pathname === '/api/events') return json(res, 200, node.eventsJson());
         if (url.pathname === '/api/rejects') return json(res, 200, node.rejectsJson());
         if (url.pathname === '/api/teams') return json(res, 200, node.teams());
+        if (url.pathname === '/api/snapshot') {
+          const view = url.searchParams.get('view') === 'staff' ? 'staff' : 'resident';
+          return send(res, 200, node.snapshot(view), 'application/cbor');
+        }
         if (o.staticDir && serveStatic(o.staticDir, url.pathname, res)) return;
         if (url.pathname === '/') return send(res, 200, `ISKRA: węzeł ${node.publicKey}\n`, 'text/plain; charset=utf-8');
       }
