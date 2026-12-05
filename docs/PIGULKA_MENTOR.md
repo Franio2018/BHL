@@ -1,39 +1,52 @@
-# ISKRA: sieć kryzysowa, która działa bez internetu
+# ISKRA w pigułce (dla mentora)
 
 **Drużyna jjBOSS · BHL 2026 · Software: „Cyfrowa Tarcza”**
 
-## Problem
-W blackoucie albo przy powodzi pada internet i chmura. Mieszkańcy nie mają jak wezwać pomocy ani zgłosić zagrożenia. Sztab nie wie, co się dzieje, a schron nie wie, na ile starczy mu zapasów.
+## 1. Sytuacja, od której zaczynamy
+Miasto zalewa powódź. Nie ma prądu, maszty komórkowe padły, internetu nie ma. Ludzie mają jednak naładowane telefony, a w schronie stoi laptop z agregatem.
 
-## Rozwiązanie w jednym zdaniu
-Każdy telefon jest węzłem sieci. Zgłoszenia, SOS i stan zapasów przechodzą z ręki do ręki: przez animowany kod QR albo lokalne Wi-Fi z laptopa w schronie. Tak docierają do sztabu, nawet jeśli żaden telefon nie ma internetu.
+Trzy osoby mają wtedy problem:
+- **Mieszkaniec** widzi zalaną ulicę albo jest ranny i nie ma jak dać znać.
+- **Sztab kryzysowy** nie wie, gdzie jest najgorzej, a pojedyncze zgłoszenia mogą być zdublowane albo fałszywe.
+- **Schron** nie wie, na ile godzin starczy mu wody i paliwa.
 
-## Jak to działa
-1. **Offline-first PWA.** Każda funkcja telefonu działa w trybie samolotowym, a dane zapisują się lokalnie.
-2. **Dziennik zdarzeń.** Dane to podpisane (Ed25519), niezmienne zdarzenia. Scalanie to suma zbiorów (CRDT), więc po odzyskaniu łącza nie ma konfliktów. Dwie osoby offline zmieniają ten sam stan zapasów i obie zmiany się sumują.
-3. **Data mule.** Wolontariusz przenosi na telefonie cudze zgłoszenia między strefami. Usuwa je dopiero wtedy, gdy węzeł potwierdzi odbiór.
-4. **Priorytety przy wąskim łączu.** Kolejność: SOS → medyczne → zasoby → reszta.
-5. **Weryfikacja zgłoszeń.** Zgłoszenia bliskie w czasie i miejscu łączą się w jeden incydent. Incydent dostaje wskaźnik wiarygodności: zweryfikowany, niepewny albo fałszywy alarm.
-6. **Licznik przetrwania schronu.** Np. „woda na 14 h, paliwo na 6 h”. Poniżej 12 h punkt robi się czerwony.
+## 2. Nasz pomysł w jednym zdaniu
+Skoro nie ma internetu, **informację niosą same telefony i ludzie**: zgłoszenie przechodzi z telefonu na telefon, aż trafi do laptopa w schronie, który pełni rolę lokalnego centrum.
 
-**Pokrywamy 3 z 4 wyzwań z treści zadania:** lokalną koordynację zasobów, weryfikację zagrożeń i czas przetrwania obiektu.
+## 3. Droga jednego zgłoszenia (tu widać, jak wszystko się łączy)
+1. **Zgłoszenie.** Pani Anna widzi zalaną ulicę. Otwiera ISKRĘ, dotyka „Zgłaszam”, potem „Zalanie”. To dwa dotknięcia. Telefon zapisuje zgłoszenie u siebie, z pozycją GPS. Internet nie jest potrzebny.
+2. **Przekazanie z ręki do ręki.** Telefon Anny nie ma zasięgu. Obok przechodzi wolontariusz Bartek. Anna pokazuje mu na ekranie animowany kod QR, Bartek skanuje go swoim telefonem i od tej chwili nosi jej zgłoszenie w kieszeni.
+3. **Dotarcie do schronu.** Bartek wchodzi do schronu. Jego telefon sam łączy się z Wi-Fi laptopa (lokalna sieć, bez internetu) i oddaje wszystkie zgłoszenia, które niesie: swoje i cudze. Kasuje je dopiero, gdy laptop potwierdzi, że je ma.
+4. **Porządkowanie w sztabie.** Laptop widzi, że trzy osoby zgłosiły zalanie w tym samym miejscu w ciągu kilku minut. Łączy je w **jeden incydent** zamiast trzech kropek na mapie. Im więcej niezależnych osób to zgłosiło, tym bardziej incydent jest wiarygodny. Mapa pokazuje: *pewne / niepewne / prawdopodobnie fałszywy alarm*.
+5. **Najpierw to, co ratuje życie.** Jeśli ktoś dodał „Są ranni”, incydent staje się medyczny. Gdy kanał jest wąski (np. kilka klatek QR), telefon wysyła najpierw SOS, potem sprawy medyczne, a dopiero na końcu resztę.
+6. **Schron liczy, ile wytrzyma.** Obsługa schronu wpisuje zapasy i liczbę osób. Sztab widzi np. „woda na 14 h, paliwo na 6 h”. Gdy zostaje mniej niż 12 h, punkt robi się czerwony i wiadomo, dokąd wysłać dostawę.
 
-## Interfejs pod stres
-Trzy duże przyciski: SOS, Zgłaszam, Gdzie woda/prąd/schron. SOS wysyła się przytrzymaniem przez 2 s, a zgłoszenie zagrożenia to 2 dotknięcia. Zamiast okienka „czy na pewno?” przez 5 s widać przycisk „Cofnij”. Ciemne tło i wysoki kontrast.
+## 4. Dlaczego nic się nie gubi ani nie nadpisuje
+Każde zgłoszenie to osobny wpis, którego nikt nie edytuje. Można tylko dopisać nowy. Gdy dwa telefony się spotykają, po prostu wymieniają brakujące wpisy. Dzięki temu:
+- kolejność i powtórki nie mają znaczenia: to samo zgłoszenie dostarczone dwa razy liczy się raz,
+- dwie osoby, które offline zmieniły stan zapasów (jedna „+10 butelek”, druga „−5”), po połączeniu dostają poprawny wynik **+5**, a nie wersję tego, kto zsynchronizował się ostatni,
+- każdy wpis jest podpisany cyfrowo przez telefon autora, więc nikt po drodze nie podrobi ani nie zmieni cudzego zgłoszenia.
 
-## Demo (3 telefony + laptop, internet wyłączony)
-1. Telefony A i B zgłaszają „Zalanie”, B dodaje „Są ranni”. Powstaje jeden incydent medyczny o wyższej wiarygodności.
-2. A przekazuje dane do C animowanym QR, bez żadnej sieci.
-3. C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, a licznik przetrwania zaczyna odliczać.
-4. Dwie zmiany zapasów zrobione offline scalają się bez konfliktu.
+## 5. Interfejs dla kogoś w stresie
+Na ekranie głównym są tylko trzy duże przyciski: **POTRZEBUJĘ POMOCY**, **ZGŁASZAM**, **GDZIE JEST WODA / PRĄD / SCHRONIENIE**. SOS wysyła się przytrzymaniem przez 2 sekundy, żeby nie zadziałał przypadkiem. Nie ma pytań „czy na pewno?”, zamiast tego przez 5 sekund można nacisnąć „Cofnij”. Ciemne tło, duży kontrast, duże przyciski.
 
-## Technologie
-TypeScript, React + Vite (PWA), IndexedDB (Dexie), Leaflet z mapą offline, Node + WebSocket po HTTPS (mkcert) na laptopie, SQLite, `@noble/ed25519`.
+## 6. Co pokażemy na demo
+Trzy telefony i laptop, internet wyłączony na oczach jury:
+1. Telefony A i B zgłaszają zalanie, B dodaje „Są ranni”. Sztab dostanie z tego **jeden** incydent medyczny, a nie dwa.
+2. Telefon A przekazuje swoje dane telefonowi C kodem QR, bez żadnej sieci.
+3. C wchodzi do zasięgu Wi-Fi schronu. Mapa sztabu się zapełnia, a licznik przetrwania schronu zaczyna odliczać.
+4. Dwie osoby zmieniły offline ten sam stan zapasów. Po połączeniu wynik jest poprawny i nikt nic nie stracił.
 
-## Zakres
-Robimy poziom DEMO (12 przypadków użycia) plus pracę offline i pasek stanu sieci. Przydział zadań ekipom i ankieta SOS to rezerwa, jeśli starczy czasu. SMS, sync między schronami i nawigację z omijaniem blokad zostawiamy na plany rozwoju.
+## 7. Jak to się ma do zadania
+Zadanie podsuwa cztery wyzwania. Nasz jeden przepływ obejmuje trzy z nich: **mapę zasobów** (gdzie woda, prąd, schron), **weryfikację zgłoszeń** (łączenie duplikatów, odsiew fałszywych alarmów) i **czas przetrwania schronu**. Wszystko działa offline, z naciskiem na mały transfer i priorytety.
 
-## Pytania do mentora
-- Czy QR + Wi-Fi z laptopa przekonuje jako „brak internetu”, czy jury będzie oczekiwać czegoś więcej (np. SMS)?
-- Czy wskaźnik wiarygodności bez reputacji użytkowników wystarczy? Wiemy, że nie chroni przed sztucznym tłumem (Sybil).
+## 8. Czego świadomie nie robimy w 24 h
+SMS-ów, synchronizacji między kilkoma schronami, nawigacji z omijaniem zalanych ulic i reputacji użytkowników. To są plany rozwoju.
+
+## 9. Technologie (w skrócie)
+Aplikacja webowa instalowana na telefonie (PWA: React, TypeScript) z lokalną bazą w przeglądarce i mapą offline. Na laptopie: serwer Node.js z bazą SQLite, połączony z telefonami przez Wi-Fi. Podpisy cyfrowe Ed25519.
+
+## 10. O co chcemy zapytać
+- Czy przekazywanie przez QR i Wi-Fi schronu przekonuje jako „działa bez internetu”, czy jury będzie oczekiwać czegoś więcej (np. SMS)?
+- Czy liczenie wiarygodności po liczbie niezależnych zgłoszeń wystarczy? Wiemy, że ktoś z wieloma telefonami mógłby to oszukać.
 - Czy zakres jest realny na 24 h, czy coś wyciąć wcześniej?
