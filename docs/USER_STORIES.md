@@ -17,6 +17,11 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ### T-01 · Wspólny model zdarzeń i magazyn lokalny
 `Os. 1` · `2h` · wszystkie UC
 - [ ] Typ `Event {id, type, author, ts, data, sig}`. `id` = hash treści, więc to samo zdarzenie ma zawsze ten sam `id`.
+- [ ] Treść do podpisu i hasha to `{type, author, ts, data}` zserializowane jako **JSON z posortowanymi kluczami**. `id` = SHA-256 tej treści (`@noble/hashes`), `sig` = podpis Ed25519 tej samej treści. CBOR tylko w paczce QR (US-09).
+- [ ] Typy zdarzeń:
+  - **DEMO:** `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `LOCATION_UPDATE`, `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `STOCK_DELTA {pointId, resource, delta}` (także liczba osób jako `resource: people`), `POINT_STATUS`.
+  - **MVP:** `CONFIRM` i `DENY` (UC-07), `SURVEY` (ankieta SOS, UC-49), `CLOSE` („jestem bezpieczny”, UC-10), `TEAM` (ekipa z danych startowych), `ASSIGN` (UC-38), `TASK_STATUS` (przyjęte / w drodze / zamknięte, UC-44, UC-45, UC-15).
+  - Poziom baterii (UC-50) to pole w `data` zdarzeń `SOS` i `HAZARD`, a nie osobny typ.
 - [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia), `verifyEvent(e)` i `addEvents(list)`. `addEvents` pomija duplikaty i zdarzenia ze złym podpisem, a zwraca liczbę dodanych i odrzuconych.
 - [ ] Dexie: tabela `events` z indeksami `type`, `ts`, `author`.
 - [ ] Subskrypcja zmian (`liveQuery`), żeby UI odświeżał się po każdym imporcie.
@@ -55,7 +60,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 **Jako** mieszkaniec **chcę** móc cofnąć SOS w ciągu 5 sekund, **aby** przypadkowe wezwanie nie angażowało służb.
 - [ ] Po wysłaniu przez 5 s widać duży przycisk „Cofnij” z odliczaniem.
-- [ ] „Cofnij” usuwa zdarzenie z bazy lokalnej, zanim trafi do kolejki synchronizacji.
+- [ ] Nowe zdarzenie trafia do kolejki synchronizacji (WebSocket i QR) dopiero po 5 s. „Cofnij” usuwa je z bazy lokalnej, więc nigdy nie opuszcza telefonu. Ta sama zasada dotyczy zgłoszenia zagrożenia (US-04).
 - [ ] Po 5 s przycisk znika, a zdarzenie można już tylko zamknąć (UC-10, MVP).
 
 ### US-03 · SOS bez fixu GPS
@@ -80,8 +85,8 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 **Jako** świadek zdarzenia **chcę** zgłosić zagrożenie dwoma dotknięciami, **aby** szybko przekazać informację i wrócić do własnego bezpieczeństwa.
 - [ ] Ekran główny ma przycisk „Zgłaszam”, który otwiera siatkę 5 kategorii z dużymi ikonami: pożar, zalanie, zawalenie, gaz, blokada drogi.
-- [ ] Dotknięcie kategorii otwiera ekran potwierdzenia z pozycją (jak w US-03) i przyciskiem „Zgłoś”. Drugie dotknięcie tworzy zdarzenie `HAZARD`.
-- [ ] Na każdym etapie można wrócić bez tworzenia zdarzenia.
+- [ ] Dotknięcie kategorii od razu tworzy zdarzenie `HAZARD {category}` z pozycją (jak w US-03). Nie ma ekranu potwierdzenia.
+- [ ] Po zapisie przez 5 s widać duży przycisk „Cofnij” z odliczaniem (jak w US-02). Z siatki kategorii można wrócić bez tworzenia zdarzenia.
 - [ ] Zgłoszenie pojawia się na mapie telefonu (US-05) od razu, przed synchronizacją.
 
 ## UC-12 · Mapa zasobów

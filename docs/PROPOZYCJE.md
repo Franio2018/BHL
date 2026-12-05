@@ -32,8 +32,8 @@ Rozwinięcie wiersza pokazuje szczegóły: z ilu zgłoszeń powstał incydent (n
 | Ikona | Tekst | Warunek |
 |---|---|---|
 | 🔥 / ↑ | „Rośnie: +N zgłoszeń w 10 min” | co najmniej 3 nowe niezależne urządzenia w ostatnich 10 min |
-| ✅ | „Potwierdzone przez N osób” | wynik wiarygodności ≥ 3 (UC‑27) |
-| ❔ | „Niepewne” | wynik 1–2,5 |
+| ✅ | „Potwierdzone przez N osób” | wynik wiarygodności ≥ 2 (UC‑27) |
+| ❔ | „Niepewne” | 0 < wynik < 2 |
 | ⚠️ (wyszarzone, na dole) | „Możliwy fałszywy alarm” | wynik ≤ 0 |
 
 Te same znaczki pojawiają się na mapie sztabu (UC‑37) i na mapie mieszkańca, więc deduplikacja i weryfikacja są widoczne wszędzie.

@@ -43,7 +43,7 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 - Ekran główny ma 3 duże przyciski: 🆘 **POTRZEBUJĘ POMOCY** / 📍 **ZGŁASZAM** / 🗺️ **GDZIE JEST WODA / PRĄD / SCHRONIENIE**.
 - **SOS:** przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem), a przez 5 s można cofnąć. Zamiast okienka „czy na pewno?” jest przycisk „Cofnij”.
 - **Ankieta SOS** (wzór: Apple SOS przez satelitę): po wysłaniu pojawiają się 3 duże pytania do klikania: *Co się stało? / Ile osób? / Czy ktoś jest ranny?* Idą jako osobne zdarzenie, więc SOS na nie nie czeka. Do zgłoszenia dołącza się też poziom baterii.
-- Zgłoszenie zagrożenia zajmuje maksymalnie 2 dotknięcia: kategoria (pożar, zalanie, zawalenie, gaz, blokada drogi) i potwierdzenie.
+- Zgłoszenie zagrożenia zajmuje 2 dotknięcia: „Zgłaszam” i kafelek kategorii (pożar, zalanie, zawalenie, gaz, blokada drogi). Nie ma ekranu potwierdzenia, a przez 5 s można cofnąć, tak jak przy SOS.
 - **Lokalizacja bez internetu:** bieżący fix GPS albo ostatnia znana pozycja z jej wiekiem. Brak fixu nigdy nie blokuje wysłania SOS.
 - **Mapa zasobów** z datą ostatniej aktualizacji każdego punktu. Dane starsze niż 6 h mają ostrzeżenie „mogą być nieaktualne”.
 - Ta sama aplikacja ma trzy widoki: **mieszkańca**, **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
