@@ -1,0 +1,13 @@
+{
+  "source": "Protomaps 20261203",
+  "attribution": "© OpenStreetMap",
+  "bbox": {
+    "south": 52.195,
+    "west": 20.955,
+    "north": 52.245,
+    "east": 21.055
+  },
+  "minZoom": 10,
+  "maxDataZoom": 14,
+  "tiles": 48
+}

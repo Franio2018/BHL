@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { addOfflineBasemap } from './basemap.ts';
 import type { PointState, Pos } from '@iskra/core';
 import { CATEGORY, POINT_KIND } from '../labels.ts';
 import { forecastText, uncertainty } from '../mapview.ts';
@@ -25,6 +26,7 @@ export function PhoneMap({ points, incidents, now, onPoint }: { points: PointSta
 
   useEffect(() => {
     const m = L.map(el.current!, { attributionControl: false, zoomControl: true }).setView([52.2165, 20.988], 14);
+    addOfflineBasemap(m);
     L.control.scale({ imperial: false }).addTo(m);
     // tylko gesty użytkownika (fitBounds nie ma `originalEvent`)
     m.on('dragstart', () => (userMoved.current = true));
