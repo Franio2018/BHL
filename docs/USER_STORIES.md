@@ -5,7 +5,7 @@ Historyjki realizują 12 przypadków użycia z poziomu **DEMO** z [USE_CASES.md]
 Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akceptacji do odhaczania. `Os.` i `h` są zgodne z budżetem w USE_CASES.md.
 
 ## Definicja „gotowe” (dotyczy każdej historyjki)
-- Działa na telefonie z Androidem w Chrome, **w trybie samolotowym** (tam, gdzie historyjka dotyczy telefonu).
+- Działa na telefonie z Androidem w Chrome, **w trybie samolotowym** (tam, gdzie historyjka dotyczy telefonu). Wyjątek: telefon, który wystawia hotspot (S24), ma tylko wyłączone dane komórkowe, bo tryb samolotowy wyłącza hotspot ([WYKONALNOSC.md](WYKONALNOSC.md), B-1).
 - Każde tworzone zdarzenie jest podpisane i zapisane w IndexedDB, zanim UI pokaże sukces.
 - Interfejs: wysoki kontrast, elementy dotykowe co najmniej 48 px, bez tekstu poniżej 16 px.
 - Kod jest w `main`, a historyjka sprawdzona na drugim urządzeniu przez inną osobę z zespołu.

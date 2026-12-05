@@ -33,7 +33,7 @@ Polecenia (`npm install`, `npm run dev`, `npm test`) uzupełniamy po postawieniu
 
 ## Zasady techniczne, których nie łamiemy
 - **Wszystko jest zdarzeniem.** Zdarzeń nie edytujemy, tylko dopisujemy nowe. Stan liczą czyste funkcje w `core/`. Szczegóły: MODEL_DANYCH.md.
-- **Nie używaj `crypto.subtle` ani WebCrypto.** Telefon może działać poza bezpiecznym kontekstem. Podpisy i skróty tylko przez `@noble/*` w wersji synchronicznej (podpięty `sha512` z `@noble/hashes`).
+- **Nie używaj `crypto.subtle` ani WebCrypto.** Telefon może działać poza bezpiecznym kontekstem. Podpisy i skróty tylko przez `@noble/*` w wersji synchronicznej. W `@noble/ed25519` 3.x: `ed.hashes.sha512 = sha512` (import z `@noble/hashes/sha2.js`); stare `ed.etc.sha512Sync` dotyczy v2 (sprawdzone spike'iem, [WYKONALNOSC.md](docs/WYKONALNOSC.md) S-2).
 - **`core/` nie importuje niczego z przeglądarki ani z Node.** Ma działać w `app/`, `server/` i testach.
 - **Offline-first:** każda funkcja telefonu działa w trybie samolotowym. Zapis do IndexedDB przed pokazaniem sukcesu.
 - **Kody po angielsku, etykiety po polsku** (w danych `flood`, w interfejsie „Zalanie”).
@@ -65,7 +65,10 @@ Pracuj w swoim zakresie. Zmiana w cudzym katalogu tylko w porozumieniu z właśc
 
 ## Środowisko demo (DECYZJE B13)
 - Hotspot: **Galaxy S24** Franka. Laptop: `10.197.44.29` (z DHCP). **Nie wyłączaj hotspotu**, bo po restarcie Android zmienia pulę adresów.
-- Sieć hotspotu w Windowsie ma być **prywatna**, inaczej zapora zablokuje telefony.
+- **S24 nie wchodzi w tryb samolotowy**, bo to wyłącza hotspot, a po ponownym włączeniu Android może zmienić pulę adresów. Brak internetu na S24 = wyłączone dane komórkowe. Utratę łączności z węzłem pokazujemy, rozłączając Wi-Fi na laptopie albo zatrzymując serwer. Tryb samolotowy dotyczy tylko telefonów, które nie wystawiają hotspotu.
+- Zapora: sieć hotspotu ma w Windowsie profil **publiczny**, a istniejące reguły przychodzące dla `node.exe` obowiązują właśnie w profilu publicznym. **Nie przełączaj profilu na prywatny bez testu z telefonu**, bo reguły mogą przestać działać. Jeśli telefon nie łączy się z węzłem: reguła przychodząca dla portu węzła z profilem „Dowolny” (wymaga administratora).
+- **Port 8443 na laptopie zajmuje Docker.** Węzeł ma używać innego portu.
+- **Offline na telefonie testujemy tylko po `vite build`** (serwowanym przez `server/`). W `vite dev` `vite-plugin-pwa` nie rejestruje pełnej PWA.
 - Certyfikat: `mkcert` dla `10.197.44.29` i `localhost`, pliki w `certs/` (poza repo). Główny certyfikat `rootCA.pem` z `mkcert -CAROOT` instalujemy na telefonach. **`rootCA-key.pem` nigdy nie opuszcza laptopa.**
 - Przy zmianie IP: `mkcert <nowy-ip> localhost` do `certs/` i restart serwera. Telefony nie wymagają ponownej instalacji certyfikatu, ale PWA trzeba otworzyć pod nowym adresem.
 - PWA i WebSocket serwuje ten sam serwer i port, żeby uniknąć problemów z CORS i mixed content.
