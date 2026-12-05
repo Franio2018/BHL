@@ -199,7 +199,12 @@ class NearbyPlugin : Plugin() {
     private fun scheduleConnect(id: String, delayMs: Long) {
         val table = peers
         main.postDelayed({
-            if (running && table === peers && peers.shouldConnect(id)) connectTo(id)
+            if (!running || table !== peers) return@postDelayed
+            when (val d = peers.decide(id)) {
+                PeerTable.ConnectDecision.Connect -> connectTo(id)
+                is PeerTable.ConnectDecision.Later -> scheduleConnect(id, d.delayMs)
+                PeerTable.ConnectDecision.Skip -> Unit
+            }
         }, delayMs)
     }
 
@@ -208,12 +213,19 @@ class NearbyPlugin : Plugin() {
         log("ŁĄCZĘ z ${peers.name(id)}")
         client.requestConnection(peers.myName, id, lifecycle)
             .addOnFailureListener { e ->
-                val already = (e as? ApiException)?.statusCode == ConnectionsStatusCodes.STATUS_ALREADY_CONNECTED_TO_ENDPOINT
-                val retry = peers.onRequestFailed(id, already)
-                if (retry == null) log("Już połączono z ${peers.name(id)}")
-                else {
-                    log("requestConnection BŁĄD ${err(e)}, ponowię za ${retry / 1000} s")
-                    scheduleConnect(id, retry)
+                val failure = when ((e as? ApiException)?.statusCode) {
+                    ConnectionsStatusCodes.STATUS_ALREADY_CONNECTED_TO_ENDPOINT -> PeerTable.Failure.ALREADY_CONNECTED
+                    ConnectionsStatusCodes.STATUS_ENDPOINT_UNKNOWN -> PeerTable.Failure.UNKNOWN_ENDPOINT
+                    else -> PeerTable.Failure.OTHER
+                }
+                val retry = peers.onRequestFailed(id, failure)
+                when {
+                    failure == PeerTable.Failure.ALREADY_CONNECTED -> log("Już połączono z ${peers.name(id)}")
+                    retry == null -> log("requestConnection BŁĄD ${err(e)}, zapominam ${peers.name(id)} (znajdzie się przy szukaniu)")
+                    else -> {
+                        log("requestConnection BŁĄD ${err(e)}, ponowię za ${retry / 1000} s")
+                        scheduleConnect(id, retry)
+                    }
                 }
                 emitState()
             }
@@ -252,9 +264,12 @@ class NearbyPlugin : Plugin() {
                 log("POŁĄCZONO z ${peers.name(id)}${since?.let { ", $it ms od znalezienia" } ?: ""}")
                 emit("connected", id)
             } else {
-                val retry = peers.onResult(id, false, now()) ?: PeerTable.RETRY_MS
-                log("Połączenie z ${peers.name(id)} nieudane: ${res.status.statusCode}, ponowię za ${retry / 1000} s")
-                scheduleConnect(id, retry)
+                val retry = peers.onResult(id, false, now())
+                if (retry == null) log("Połączenie z ${peers.name(id)} nieudane: ${res.status.statusCode}, zapominam (znajdzie się przy szukaniu)")
+                else {
+                    log("Połączenie z ${peers.name(id)} nieudane: ${res.status.statusCode}, ponowię za ${retry / 1000} s")
+                    scheduleConnect(id, retry)
+                }
             }
             emitState()
         }

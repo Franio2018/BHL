@@ -3,7 +3,13 @@
 import { decodeWire, fromBase64, verify, type Event } from '@iskra/core';
 import seedFile from '../../../seed/seed-events.json';
 
-export const seedEvents: Event[] = (seedFile as { events: { raw: string }[] }).events
+const file = seedFile as { author: string; events: { raw: string }[] };
+
+/** Klucz „seed”: tylko od niego przyjmujemy `POINT` i `TEAM`. */
+export const seedAuthors: ReadonlySet<string> = new Set([file.author.toLowerCase()]);
+
+export const seedEvents: Event[] = file.events
   .map((e) => fromBase64(e.raw))
   .filter((raw) => verify(raw, Date.now(), { strict: true }).ok)
-  .map((raw) => decodeWire(raw));
+  .map((raw) => decodeWire(raw))
+  .filter((e) => seedAuthors.has(e.author));

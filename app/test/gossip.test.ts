@@ -79,7 +79,7 @@ describe('sesja plotki', () => {
       expect(all.map((e) => e.id).sort()).toEqual(want);
       expect(new Set(all.map((e) => e.id)).size).toBe(all.length);
     }
-  });
+  }, 20_000); // 10 torb w fake-indexeddb: pod obciążeniem całego `npm test` bywa > 5 s
 
   it('plotka gorliwa: nowe zdarzenie idzie do już połączonego sąsiada bez nowej sesji', async () => {
     const c = clock();

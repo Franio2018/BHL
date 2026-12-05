@@ -1,0 +1,134 @@
+// Widok operatora punktu (W-32.1, INTERFEJS.md, pkt 7): wybór punktu, zapasy −10 / −1 / +1 / +10,
+// liczba osób → `STOCK_DELTA`. Zmiana w ≤ 3 dotknięciach. Kolejne dotknięcia tego samego zasobu
+// w ciągu 1,5 s idą jako jedno zdarzenie (mniej zdarzeń w sieci, limit 60 / h na autora).
+import { useEffect, useRef, useState } from 'react';
+import { fromHex, type Resource } from '@iskra/core';
+import type { Nav } from '../App.tsx';
+import { mesh } from '../api/index.ts';
+import { PointCard } from '../components/PointCard.tsx';
+import { useMesh, usePoints } from '../hooks.ts';
+import { POINT_KIND, RESOURCE } from '../labels.ts';
+import { prefs } from '../prefs.ts';
+
+export const BATCH_MS = 1_500;
+const ROWS: Resource[] = ['water', 'food', 'fuel', 'meds', 'people'];
+const STEPS = [-10, -1, 1, 10];
+
+export function Operator({ nav }: { nav: Nav }) {
+  const { bag } = useMesh();
+  const pts = usePoints(bag);
+  const [pointId, setPointId] = useState<string | null>(() => prefs.get('operatorPoint'));
+  const [pending, setPending] = useState<Partial<Record<Resource, number>>>({});
+  const [saving, setSaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+
+  const flush = async () => {
+    const id = pointId;
+    const todo = Object.entries(pendingRef.current).filter(([, d]) => d) as [Resource, number][];
+    if (!id || !todo.length) return;
+    setSaving(true);
+    try {
+      for (const [resource, delta] of todo) await mesh.publish({ type: 'STOCK_DELTA', data: { ref: fromHex(id), resource, delta } });
+      setPending({});
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // zapisz przed wyjściem z ekranu
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    void flush();
+  }, [pointId]);
+
+  const p = pts.find((x) => x.id === pointId);
+
+  if (!p) {
+    return (
+      <main className="screen">
+        <h1>📦 Wybierz swój punkt</h1>
+        <ul className="list">
+          {pts.map((x) => (
+            <li key={x.id}>
+              <button
+                className="card card-btn"
+                onClick={() => {
+                  prefs.set('operatorPoint', x.id);
+                  setPointId(x.id);
+                }}
+              >
+                <strong>
+                  {POINT_KIND[x.kind].icon} {x.name}
+                </strong>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="spacer" />
+        <button className="btn wide" onClick={() => nav({ name: 'home' })}>
+          ← Ekran główny
+        </button>
+      </main>
+    );
+  }
+
+  const tap = (r: Resource, d: number) => {
+    setPending((x) => ({ ...x, [r]: (x[r] ?? 0) + d }));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), BATCH_MS);
+  };
+
+  const value = (r: Resource) => (r === 'people' ? p.people : p.stock[r]);
+
+  return (
+    <main className="screen">
+      <PointCard p={p} />
+      <ul className="list">
+        {ROWS.map((r) => {
+          const d = pending[r] ?? 0;
+          return (
+            <li key={r} className="card stock-row">
+              <div className="row">
+                <strong>{RESOURCE[r].label}</strong>
+                <span className="count">
+                  {Math.max(0, value(r) + d)} <small>{RESOURCE[r].unit}</small>
+                </span>
+              </div>
+              <div className="steps">
+                {STEPS.map((s) => (
+                  <button key={s} className="btn" onClick={() => tap(r, s)} aria-label={`${RESOURCE[r].label} ${s > 0 ? '+' : ''}${s}`}>
+                    {s > 0 ? `+${s}` : `−${-s}`}
+                  </button>
+                ))}
+              </div>
+              {d !== 0 && <div className="muted">{saving ? 'zapisuję…' : `zmiana ${d > 0 ? '+' : ''}${d}, zapis za chwilę`}</div>}
+            </li>
+          );
+        })}
+      </ul>
+      <button
+        className="btn wide"
+        onClick={async () => {
+          clearTimeout(timer.current);
+          await flush();
+          prefs.set('operatorPoint', '');
+          setPointId(null);
+        }}
+      >
+        Zmień punkt
+      </button>
+      <button
+        className="btn wide"
+        onClick={async () => {
+          clearTimeout(timer.current);
+          await flush();
+          nav({ name: 'home' });
+        }}
+      >
+        ← Ekran główny
+      </button>
+    </main>
+  );
+}

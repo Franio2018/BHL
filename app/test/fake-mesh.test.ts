@@ -54,3 +54,19 @@ describe('FakeMesh (atrapa torby)', () => {
     expect((await m.status()).carryingSos).toBe(1);
   });
 });
+
+describe('kontakt ze sztabem (W-25.1)', () => {
+  it('udana synchronizacja ustawia lastAckAt, który przetrwa restart; nieudana go nie zmienia', async () => {
+    let now = 1_800_000_000_000;
+    const kv = memoryKV();
+    const p = new FakeMesh({ kv, trustedNodes: trusted, clock: () => now });
+    expect((await p.status()).node.lastAckAt).toBeUndefined();
+    await p.syncWith(async () => ({ acks: [], out: [] }));
+    const at = now;
+    now += 60_000;
+    await p.syncWith(async () => Promise.reject(new Error('brak sieci')));
+    expect((await p.status()).node).toEqual({ reachable: false, lastAckAt: at });
+    const again = new FakeMesh({ kv, trustedNodes: trusted, clock: () => now });
+    expect((await again.status()).node.lastAckAt).toBe(at);
+  });
+});

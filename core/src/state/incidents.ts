@@ -29,6 +29,7 @@ export type Incident = {
   uncertain: boolean; // bez pozycji albo rZ > 200 m: nie łączymy
   reports: number; // liczba zgłoszeń (kopii od różnych autorów i od tego samego)
   authors: number; // niezależni autorzy
+  denies: number; // unikalni autorzy „Już nieaktualne” (DENY), −1 każdy
   score: number;
   label: CredibilityLabel;
   injured: boolean;
@@ -95,6 +96,11 @@ export function incidents(events: Iterable<Event>, o: StateOptions & { includeCl
     const r = refHex(e);
     if (r) injuredRefs.add(r);
   }
+  const denyBy = new Map<string, Set<string>>(); // ref → autorzy DENY
+  for (const e of all) if (e.type === 'DENY') {
+    const r = refHex(e);
+    if (r) denyBy.set(r, (denyBy.get(r) ?? new Set<string>()).add(e.author));
+  }
   const closes = validCloses(all, o.trustedNodes);
   const assigns: Map<string, Assignment> = assignments(all, o.trustedNodes);
 
@@ -102,7 +108,11 @@ export function incidents(events: Iterable<Event>, o: StateOptions & { includeCl
   for (const d of drafts) {
     const ids = d.members.map((m) => m.id);
     const authors = new Set(d.members.map((m) => m.author));
-    const score = authors.size; // +1 za niezależnego autora; przeskoki nie podnoszą wyniku
+    // +1 za niezależnego autora (przeskoki nie podnoszą wyniku), −1 za unikalnego autora DENY do dowolnego
+    // zgłoszenia incydentu. DENY od autora zgłoszenia też się liczy: LOGIKA.md, pkt 4, tego nie wyklucza
+    // (pytanie otwarte w W-07.2); przycisk na telefonie jest tylko przy cudzych zgłoszeniach.
+    const deniers = new Set(ids.flatMap((id) => [...(denyBy.get(id) ?? [])]));
+    const score = authors.size - deniers.size;
     const resolved = ids.some((id) => closes.get(id)?.by === 'node');
     const allAuthorsClosed = d.members.every((m) => closes.get(m.id)?.by === 'author');
     const closed = resolved ? 'resolved' : allAuthorsClosed ? 'authors' : undefined;
@@ -120,6 +130,7 @@ export function incidents(events: Iterable<Event>, o: StateOptions & { includeCl
       uncertain: d.uncertain,
       reports: d.members.length,
       authors: authors.size,
+      denies: deniers.size,
       score,
       label: labelFor(score),
       injured: ids.some((id) => injuredRefs.has(id)),
@@ -136,10 +147,12 @@ export function incidents(events: Iterable<Event>, o: StateOptions & { includeCl
 }
 
 /** Jednozdaniowy powód wiarygodności dla sztabu i telefonu. */
-export function credibilityText(i: Pick<Incident, 'label' | 'authors'>): string {
-  if (i.label === 'verified') return `zweryfikowany (${i.authors} ${i.authors < 5 ? 'niezależne zgłoszenia' : 'niezależnych zgłoszeń'})`;
-  if (i.label === 'false_alarm') return 'fałszywy alarm';
-  return 'niepewne (1 zgłoszenie)';
+export function credibilityText(i: Pick<Incident, 'label' | 'authors'> & { denies?: number }): string {
+  const d = i.denies ?? 0;
+  const denied = d ? `, ${d} × „już nieaktualne”` : '';
+  if (i.label === 'verified') return `zweryfikowany (${i.authors} ${i.authors < 5 ? 'niezależne zgłoszenia' : 'niezależnych zgłoszeń'}${denied})`;
+  if (i.label === 'false_alarm') return d ? `fałszywy alarm (${d} × „już nieaktualne”)` : 'fałszywy alarm';
+  return d ? `niepewne (${i.authors} ${i.authors === 1 ? 'zgłoszenie' : i.authors < 5 ? 'zgłoszenia' : 'zgłoszeń'}${denied})` : 'niepewne (1 zgłoszenie)';
 }
 
 /** Incydent, do którego należy zgłoszenie (po pełnym albo krótkim id). */
