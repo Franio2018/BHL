@@ -1,0 +1,75 @@
+// Mapa sytuacji (W-37.1). Bez podkładu z internetu: ciemne tło z siatką i skalą (INTERFEJS.md, pkt 5).
+// Okrąg niepewności = radius(pos, teraz) (LOGIKA.md, pkt 2).
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { radius, type Event, type Pos } from '@iskra/core';
+import type { UrgentItem } from './model.ts';
+
+const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
+const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.lon / 1e6];
+
+export function MapView({ items, points, selected, onSelect, now }: { items: UrgentItem[]; points: Event[]; selected?: string; onSelect: (id: string) => void; now: number }) {
+  const el = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
+  const fitted = useRef(false);
+
+  useEffect(() => {
+    const m = L.map(el.current!, { zoomControl: true, attributionControl: false }).setView([52.2165, 20.988], 15);
+    L.control.scale({ imperial: false }).addTo(m);
+    layer.current = L.layerGroup().addTo(m);
+    map.current = m;
+    return () => {
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const g = layer.current;
+    const m = map.current;
+    if (!g || !m) return;
+    g.clearLayers();
+    const all: L.LatLngExpression[] = [];
+
+    for (const p of points) {
+      const pos = p.data.pos as Pos | undefined;
+      if (!pos) continue;
+      all.push(ll(pos));
+      L.circleMarker(ll(pos), { radius: 7, color: '#58a6ff', weight: 2, fillColor: '#1f6feb', fillOpacity: 0.8 })
+        .bindTooltip(String(p.data.name))
+        .addTo(g);
+    }
+
+    for (const it of items) {
+      if (!it.pos) continue;
+      all.push(ll(it.pos));
+      const color = it.kind === 'sos' ? '#ff3b4f' : LABEL_COLOR[it.incident!.label];
+      const r = radius(it.pos, now);
+      L.circle(ll(it.pos), { radius: r, color, weight: 1, opacity: 0.6, fillOpacity: 0.08, interactive: false }).addTo(g);
+      L.circleMarker(ll(it.pos), {
+        radius: it.kind === 'sos' ? 11 : 9,
+        color: it.id === selected ? '#ffffff' : color,
+        weight: it.id === selected ? 4 : 2,
+        fillColor: color,
+        fillOpacity: 0.9,
+      })
+        .bindTooltip(`${it.title}${it.assigned ? ` · 🚑 ${it.assigned.teamName}` : ''}`)
+        .on('click', () => onSelect(it.id))
+        .addTo(g);
+    }
+
+    if (!fitted.current && all.length) {
+      m.fitBounds(L.latLngBounds(all), { padding: [40, 40], maxZoom: 16 });
+      fitted.current = true;
+    }
+  }, [items, points, selected, now, onSelect]);
+
+  useEffect(() => {
+    const it = items.find((x) => x.id === selected);
+    if (it?.pos && map.current) map.current.panTo(ll(it.pos));
+  }, [selected]);
+
+  return <div ref={el} className="map" />;
+}
