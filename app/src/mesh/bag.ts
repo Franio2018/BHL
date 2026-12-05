@@ -99,18 +99,24 @@ export class DexieBag implements IngestStore {
     this.changed();
   }
 
+  /**
+   * `NODE_ACK` (albo `acked` z migawki): własne dostają `deliveredAt`, cudze znikają z torby (W-20.2).
+   * Nagrobek 48 h dostaje każde potwierdzone krótkie id, także zdarzenia, którego ten telefon jeszcze
+   * nie miał: potwierdzenie przyszło przez mesh przed samym zgłoszeniem, a zgłoszenie dotrze później
+   * od telefonu, który potwierdzenia nie widział (T-ACK: przez 48 h nikt go ponownie nie przyjmuje).
+   * Bez nagrobka zostają własne i zdarzenia zaufanych węzłów (MODEL_DANYCH.md, pkt 4, reguła 5).
+   */
   async applyNodeAck(ids8: string[], _ack: Event | undefined, now: number): Promise<void> {
     await this.db.transaction('rw', this.db.events, this.db.tombstones, async () => {
       for (const id8 of ids8) {
-        for (const s of await this.db.events.where('id8').equals(id8).toArray()) {
-          if (s.trusted) continue;
-          if (s.own) {
-            if (s.deliveredAt === undefined) await this.db.events.update(s.id, { deliveredAt: now });
-          } else {
-            await this.db.events.delete(s.id);
-            await this.db.tombstones.put({ id8: s.id8, until: now + TOMBSTONE_MS });
-          }
+        const found = await this.db.events.where('id8').equals(id8).toArray();
+        if (found.some((s) => s.own || s.trusted)) {
+          for (const s of found)
+            if (s.own && !s.trusted && s.deliveredAt === undefined) await this.db.events.update(s.id, { deliveredAt: now });
+          continue;
         }
+        for (const s of found) await this.db.events.delete(s.id);
+        await this.db.tombstones.put({ id8, until: now + TOMBSTONE_MS });
       }
     });
     this.changed();
@@ -130,6 +136,15 @@ export class DexieBag implements IngestStore {
     if (peek.snapshot.acked?.length) await this.applyNodeAck(peek.snapshot.acked.map((x) => toHex(x)), undefined, o.now);
     else this.changed();
     return peek;
+  }
+
+  /** Do ramki `hello` i sesji plotki (W-J1.6): najnowsza migawka każdego węzła z `gen`. */
+  async snapshotGens(): Promise<{ node: string; gen: number; raw: Uint8Array }[]> {
+    const rows = await this.db.meta.where('key').startsWith('snap:').toArray();
+    return rows.map((r) => {
+      const v = r.value as { gen: number; raw: Uint8Array };
+      return { node: r.key.slice(5), gen: v.gen, raw: v.raw };
+    });
   }
 
   /** Najnowsza migawka od każdego węzła (Wire migawki). */
