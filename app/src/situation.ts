@@ -1,6 +1,9 @@
-// Obraz sytuacji na telefonie z torby (DEMO). W MVP: merge(migawki, torba) (W-12.3).
+// Obraz sytuacji na telefonie: merge(migawki, torba) (W-12.3, LOGIKA.md, pkt 7).
 // Czyste funkcje (testowane w app/test); hooki z API są w hooks.ts.
-import { assignedFor, assignments, incidentOf, incidents, points, toHex, type Event, type EventMeta, type Incident, type PointState } from '@iskra/core';
+import {
+  assignedFor, assignments, decodeSnapshot, incidentOf, merge, toHex,
+  type Event, type EventMeta, type Incident, type PointState, type SignedSnapshot, type Situation,
+} from '@iskra/core';
 import type { BagItem, MeshStatus } from './api/mesh.ts';
 import { ago, hhmm, plural } from './labels.ts';
 
@@ -14,23 +17,51 @@ export type PhoneIncident = Incident & {
   deniedByMe: boolean;
 };
 
-/**
- * `seed`: zdarzenia startowe (`POINT`, `TEAM`) z buildu aplikacji. Nie trafiają do torby (W-31.1),
- * a są potrzebne do nazw ekip i punktów.
- */
-export function phoneIncidents(bag: readonly BagItem[], trustedNodes: ReadonlySet<string>, seed: readonly Event[] = []): PhoneIncident[] {
+/** Migawki z wtyczki (już zweryfikowane przy przyjęciu); nieczytelne pomijamy. */
+export function decodeSnapshots(raws: readonly Uint8Array[]): SignedSnapshot[] {
+  const out: SignedSnapshot[] = [];
+  for (const raw of raws) {
+    try {
+      out.push(decodeSnapshot(raw));
+    } catch {
+      /* uszkodzona migawka: mapa liczy się z torby */
+    }
+  }
+  return out;
+}
+
+/** Obraz sytuacji: `merge(migawki, torba)` (W-12.3, LOGIKA.md, pkt 7). Bez migawek = sama torba. */
+export function phoneSituation(
+  bag: readonly BagItem[],
+  trustedNodes: ReadonlySet<string>,
+  seed: readonly Event[] = [],
+  snapshots: readonly Uint8Array[] = [],
+  seedAuthors?: ReadonlySet<string>,
+): Situation {
   const meta = new Map<string, EventMeta>();
   for (const b of bag) meta.set(b.event.id, { hops: b.hops, via: b.via });
+  return merge(decodeSnapshots(snapshots), [...seed, ...bag.map((b) => b.event)], {
+    trustedNodes, meta, ...(seedAuthors ? { seedAuthors } : {}),
+  });
+}
+
+/**
+ * `seed`: zdarzenia startowe (`POINT`, `TEAM`) z buildu aplikacji. Nie trafiają do torby (W-31.1),
+ * a są potrzebne do nazw ekip i punktów. `snapshots`: migawki węzłów z wtyczki.
+ */
+export function phoneIncidents(
+  bag: readonly BagItem[],
+  trustedNodes: ReadonlySet<string>,
+  seed: readonly Event[] = [],
+  snapshots: readonly Uint8Array[] = [],
+): PhoneIncident[] {
   const own = new Set(bag.filter((b) => b.own).map((b) => b.event.id.slice(0, 16)));
   const foreignHops = new Map(bag.filter((b) => !b.own).map((b) => [b.event.id.slice(0, 16), b.hops]));
   const myDenies = new Set(
     bag.filter((b) => b.own && b.event.type === 'DENY' && b.event.data.ref instanceof Uint8Array)
       .map((b) => toHex(b.event.data.ref as Uint8Array).slice(0, 16)),
   );
-  return incidents(
-    [...seed, ...bag.map((b) => b.event)],
-    { trustedNodes, meta },
-  ).map((i) => {
+  return phoneSituation(bag, trustedNodes, seed, snapshots).incidents.map((i) => {
     const hops = i.reportIds.map((id) => foreignHops.get(id)).filter((h): h is number => h !== undefined);
     return {
       ...i,
@@ -51,9 +82,15 @@ export function confirmsExisting(list: readonly PhoneIncident[], myReportId: str
   return i && i.authors >= 2 ? i.authors : undefined;
 }
 
-/** Punkty z danymi startowymi + zmiany zapasów i statusu z torby (W-12.1). W MVP także z migawki. */
-export function phonePoints(bag: readonly BagItem[], seed: readonly Event[], seedAuthors: ReadonlySet<string>): PointState[] {
-  return points([...seed, ...bag.map((b) => b.event)], { seedAuthors });
+/** Punkty: stan z migawki (albo z danych startowych) + zmiany zapasów i statusu z torby (W-12.1, W-12.3). */
+export function phonePoints(
+  bag: readonly BagItem[],
+  seed: readonly Event[],
+  seedAuthors: ReadonlySet<string>,
+  snapshots: readonly Uint8Array[] = [],
+  trustedNodes: ReadonlySet<string> = new Set(),
+): PointState[] {
+  return phoneSituation(bag, trustedNodes, seed, snapshots, seedAuthors).points;
 }
 
 export type MyReport = {
@@ -74,6 +111,8 @@ export function myReports(
   now: number,
   seed: readonly Event[] = [],
   list = phoneIncidents(bag, trustedNodes, seed),
+  /** Z `phoneSituation`: zgłoszenia objęte migawką dotarły do węzła, choćby NODE_ACK nie doszedł. */
+  reached?: { covered: ReadonlySet<string>; snapshotGen?: number },
 ): MyReport[] {
   const assigns = assignments(
     [...seed, ...bag.map((b) => b.event)],
@@ -84,12 +123,14 @@ export function myReports(
     const t = item.event.type;
     if (!item.own || (t !== 'SOS' && t !== 'HAZARD')) continue;
     const a = t === 'HAZARD' ? incidentOf(list, item.event.id)?.assigned : assignedFor([item.event.id], assigns);
-    const status = a ? 'assigned' : item.deliveredAt ? 'delivered' : item.holdUntil && item.holdUntil > now ? 'held' : 'waiting';
+    const deliveredAt =
+      item.deliveredAt ?? (reached?.snapshotGen !== undefined && reached.covered.has(item.event.id.slice(0, 16)) ? reached.snapshotGen : undefined);
+    const status = a ? 'assigned' : deliveredAt ? 'delivered' : item.holdUntil && item.holdUntil > now ? 'held' : 'waiting';
     out.push({
       item,
       kind: t,
       status,
-      ...(item.deliveredAt ? { deliveredAt: item.deliveredAt } : {}),
+      ...(deliveredAt ? { deliveredAt } : {}),
       ...(a ? { assigned: { teamName: a.teamName, at: a.at, id: a.id } } : {}),
     });
   }
@@ -110,7 +151,6 @@ export function statusText(r: MyReport): string {
   }
 }
 
-/** „📡 z sieci telefonów, 1 przeskok” (W-12.2). */
 /**
  * Pasek sieci (W-25.1, INTERFEJS.md, pkt 6), jedna linia:
  * „🌐 połączono ze sztabem · wszystko dostarczone”,
@@ -126,6 +166,7 @@ export function networkBar(s: Pick<MeshStatus, 'mode' | 'peersNearby' | 'carryin
   return `📡 ${peers} · ${carry} · ${hq}`;
 }
 
+/** „📡 z sieci telefonów, 1 przeskok” (W-12.2). */
 export function meshBadge(hops: number): string {
   return `📡 z sieci telefonów, ${hops} ${plural(hops, 'przeskok', 'przeskoki', 'przeskoków')}`;
 }

@@ -9,9 +9,9 @@ import { prefs } from '../prefs.ts';
 import type { MyReport } from '../situation.ts';
 
 export function AssignAlert({ nav }: { nav: Nav }) {
-  const { bag } = useMesh();
+  const { bag, snapshots } = useMesh();
   const now = useNow(5_000);
-  const mine = useMyReports(bag, now);
+  const mine = useMyReports(bag, now, snapshots);
   const [shown, setShown] = useState<MyReport>();
 
   useEffect(() => {

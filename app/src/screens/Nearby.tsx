@@ -13,9 +13,9 @@ import { meshBadge, type PhoneIncident } from '../situation.ts';
 const LABEL_ICON = { verified: '✅', uncertain: '❔', false_alarm: '⚠️' } as const;
 
 export function Nearby({ nav }: { nav: Nav }) {
-  const { bag } = useMesh();
-  const list = useIncidents(bag);
-  const pts = usePoints(bag);
+  const { bag, snapshots } = useMesh();
+  const list = useIncidents(bag, snapshots);
+  const pts = usePoints(bag, snapshots);
   const now = useNow(30_000);
   const sorted = [...list].sort((a, b) => b.lastTs - a.lastTs);
 

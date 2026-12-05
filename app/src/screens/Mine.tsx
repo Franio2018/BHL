@@ -6,9 +6,9 @@ import { statusText } from '../situation.ts';
 import type { HazardCategory } from '@iskra/core';
 
 export function Mine({ nav }: { nav: Nav }) {
-  const { bag } = useMesh();
+  const { bag, snapshots } = useMesh();
   const now = useNow(1000);
-  const list = useMyReports(bag, now);
+  const list = useMyReports(bag, now, snapshots);
   return (
     <main className="screen">
       <h1>📋 Moje zgłoszenia</h1>

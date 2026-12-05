@@ -7,3 +7,4 @@ export * from './sos.ts';
 export * from './points.ts';
 export * from './forecast.ts';
 export * from './snapshot.ts';
+export * from './merge.ts';

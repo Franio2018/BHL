@@ -6,7 +6,7 @@ import {
 } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
 import { FakeMesh, memoryKV, type SyncTransport } from '../src/api/fake-mesh.ts';
-import { myReports, phoneIncidents, phonePoints, statusText } from '../src/situation.ts';
+import { myReports, phoneIncidents, phonePoints, phoneSituation, statusText } from '../src/situation.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -136,6 +136,30 @@ describe('od zgłoszenia do reakcji (atrapa + węzeł A1)', () => {
     expect(snap.view).toBe('resident');
     expect((snap.incidents as SnapshotIncident[]).map((i) => i.category)).toEqual(['collapse']);
     expect(snap.sos).toBeUndefined(); // SOS tylko w widoku staff
+  });
+
+  it('merge na telefonie: incydent z migawki + zgłoszenie świadka z torby; moje zgłoszenie „dotarło” po migawce (W-12.3)', async () => {
+    const s = await setup();
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const b = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const atNode = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    await atNode.publish({ type: 'HAZARD', data: hazardData({ category: 'collapse', pos: pos(0, T0) }) });
+    const mine = await a.publish({ type: 'HAZARD', data: hazardData({ category: 'fire', pos: pos(3000, T0) }) });
+    s.tick(6_000);
+    await atNode.syncWith(s.send);
+    // przed migawką: A widzi tylko swoje
+    expect(phoneIncidents(await a.bag(), s.trusted, [s.team], await a.snapshots()).map((i) => i.category)).toEqual(['fire']);
+    // B niesie zgłoszenie A do węzła i wraca z migawką (A nie dostał NODE_ACK)
+    await b.receive((await a.bag())[0]!.event.raw, 'mesh', 1);
+    await b.syncWith(s.send);
+    a.receiveSnapshot((await b.snapshots())[0]!);
+    const snaps = await a.snapshots();
+    const list = phoneIncidents(await a.bag(), s.trusted, [s.team], snaps);
+    expect(list.map((i) => i.category).sort()).toEqual(['collapse', 'fire']);
+    expect(list.find((i) => i.category === 'fire')!.reports).toBe(1); // moje z torby i z migawki to jedno zgłoszenie
+    const situation = phoneSituation(await a.bag(), s.trusted, [s.team], snaps);
+    const r = myReports(await a.bag(), s.trusted, s.clock(), [s.team], list, situation).find((x) => x.item.event.id === mine.id)!;
+    expect(r.status).toBe('delivered'); // migawka ma moje id8 w `acked` (jak NODE_ACK)
   });
 
   it('węzeł nieosiągalny: status zostaje „czeka”, a stan pokazuje brak węzła', async () => {

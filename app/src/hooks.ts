@@ -2,19 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { mesh, trustedNodes } from './api/index.ts';
 import { seedAuthors, seedEvents } from './api/seed.ts';
 import type { BagItem, MeshStatus } from './api/mesh.ts';
-import { myReports, phoneIncidents, phonePoints, type MyReport, type PhoneIncident } from './situation.ts';
+import { myReports, phoneIncidents, phonePoints, phoneSituation, type MyReport, type PhoneIncident } from './situation.ts';
 import type { PointState } from '@iskra/core';
 
-export function usePoints(bag: readonly BagItem[]): PointState[] {
-  return useMemo(() => phonePoints(bag, seedEvents, seedAuthors), [bag]);
+// Obraz sytuacji = merge(migawki, torba) (W-12.3). `snapshots` z useMesh().
+const NO_SNAPS: Uint8Array[] = [];
+
+export function usePoints(bag: readonly BagItem[], snapshots: readonly Uint8Array[] = NO_SNAPS): PointState[] {
+  return useMemo(() => phonePoints(bag, seedEvents, seedAuthors, snapshots, trustedNodes), [bag, snapshots]);
 }
 
-export function useIncidents(bag: readonly BagItem[]): PhoneIncident[] {
-  return useMemo(() => phoneIncidents(bag, trustedNodes, seedEvents), [bag]);
+export function useIncidents(bag: readonly BagItem[], snapshots: readonly Uint8Array[] = NO_SNAPS): PhoneIncident[] {
+  return useMemo(() => phoneIncidents(bag, trustedNodes, seedEvents, snapshots), [bag, snapshots]);
 }
 
-export function useMyReports(bag: readonly BagItem[], now: number): MyReport[] {
-  return useMemo(() => myReports(bag, trustedNodes, now, seedEvents), [bag, now]);
+export function useMyReports(bag: readonly BagItem[], now: number, snapshots: readonly Uint8Array[] = NO_SNAPS): MyReport[] {
+  const situation = useMemo(() => phoneSituation(bag, trustedNodes, seedEvents, snapshots), [bag, snapshots]);
+  const list = useIncidents(bag, snapshots);
+  return useMemo(() => myReports(bag, trustedNodes, now, seedEvents, list, situation), [bag, now, list, situation]);
 }
 
 /** Torba i stan mesh, odświeżane po każdym zdarzeniu z warstwy mesh. */

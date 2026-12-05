@@ -15,8 +15,8 @@ const ROWS: Resource[] = ['water', 'food', 'fuel', 'meds', 'people'];
 const STEPS = [-10, -1, 1, 10];
 
 export function Operator({ nav }: { nav: Nav }) {
-  const { bag } = useMesh();
-  const pts = usePoints(bag);
+  const { bag, snapshots } = useMesh();
+  const pts = usePoints(bag, snapshots);
   const [pointId, setPointId] = useState<string | null>(() => prefs.get('operatorPoint'));
   const [pending, setPending] = useState<Partial<Record<Resource, number>>>({});
   const [saving, setSaving] = useState(false);
