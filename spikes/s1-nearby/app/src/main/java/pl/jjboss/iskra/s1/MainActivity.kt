@@ -58,6 +58,7 @@ class MainActivity : Activity() {
         const val PING_EVERY_MS = 5_000L
         const val RETRY_MS = 3_000L
         const val FALLBACK_MS = 8_000L // po tym czasie inicjuje także strona o większej nazwie
+        const val REDISCOVER_MS = 15_000L // bez połączenia: co tyle restartujemy szukanie
         const val PERM_REQ = 1
     }
 
@@ -129,11 +130,39 @@ class MainActivity : Activity() {
             AdvertisingOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
             .addOnSuccessListener { log("Ogłaszanie: OK") }
             .addOnFailureListener { log("Ogłaszanie: BŁĄD ${err(it)}") }
+        beginDiscovery()
+        handler.postDelayed(watchdog, REDISCOVER_MS)
+        updateUi()
+    }
+
+    private fun beginDiscovery() {
         client.startDiscovery(SERVICE_ID, discovery,
             DiscoveryOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
             .addOnSuccessListener { log("Szukanie: OK") }
             .addOnFailureListener { log("Szukanie: BŁĄD ${err(it)}") }
+    }
+
+    /**
+     * Nearby nie zgłasza drugi raz telefonu, który zniknął w trakcie trwającego szukania.
+     * Po rozłączeniu (i co REDISCOVER_MS bez połączenia) zaczynamy szukanie od nowa.
+     */
+    private fun restartDiscovery(why: String) {
+        if (!running) return
+        log("Szukam od nowa: $why")
+        client.stopDiscovery()
+        foundAt.keys.retainAll(connected + pending)
+        beginDiscovery()
         updateUi()
+    }
+
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (!running) return
+            if (connected.isEmpty() && pending.isEmpty() && foundAt.isEmpty()) {
+                restartDiscovery("nikogo nie widać od ${REDISCOVER_MS / 1000} s")
+            }
+            handler.postDelayed(this, REDISCOVER_MS)
+        }
     }
 
     private fun stop() {
@@ -220,7 +249,8 @@ class MainActivity : Activity() {
         override fun onDisconnected(id: String) {
             connected -= id
             log("ROZŁĄCZONO z ${nm(id)}")
-            scheduleConnect(id, RETRY_MS)
+            if (foundAt.containsKey(id)) scheduleConnect(id, RETRY_MS)
+            else restartDiscovery("rozłączono z telefonem, którego już nie widać")
             updateUi()
         }
     }
