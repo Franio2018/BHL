@@ -22,7 +22,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await new Promise((r) => server.close(r));
-  node.close();
+  node.shutdown();
 });
 
 const sync = async (events: unknown[]) => {

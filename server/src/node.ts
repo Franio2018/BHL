@@ -1,7 +1,7 @@
 // Logika węzła bez HTTP: przyjmowanie torby, NODE_ACK, ASSIGN, rejestr fałszywek, powiadomienia dla /ws.
 import {
   createEvent, ingest, fromHex, toHex, shortId, shortIdHex, eventToJson, jsonSafe, REJECT_LABELS, decodeWire,
-  NODE_ACK_MAX_IDS, ASSIGN_MAX_ALSO, SNAPSHOT_MAX_ACKED, SnapshotTooLarge, signSnapshot,
+  NODE_ACK_MAX_IDS, ASSIGN_MAX_ALSO, SNAPSHOT_MAX_ACKED, SnapshotTooLarge, signSnapshot, findAuthorKey,
   type SnapshotView, type KeyPair, type Via, type IngestLimits, type RejectReason, type Event,
 } from '@iskra/core';
 import { Store, type StoredEvent } from './store.ts';
@@ -11,10 +11,10 @@ export const OUT_WINDOW_MS = 24 * 3_600_000;
 export type SyncItem = { raw: Uint8Array; hops?: number; via?: Via };
 export type SyncResult = {
   acks: Uint8Array[]; // NODE_ACK (istniejące albo nowe) dla zdarzeń z tej torby
-  out: Uint8Array[]; // ASSIGN z ostatnich 24 h
+  out: Uint8Array[]; // ASSIGN i CLOSE węzła z ostatnich 24 h
   rejected: [index: number, reason: RejectReason][];
   newAcks: number;
-  snap: Uint8Array; // podpisana migawka `resident`
+  snap?: Uint8Array; // podpisana migawka `resident` (brak, gdy nie dało się jej policzyć)
 };
 
 /** Treść migawki: `snapshot()` z core/src/state (A3). Domyślnie pusta (zostaje `acked`). */
@@ -151,12 +151,45 @@ export class IskraNode {
     }
 
     if (fresh.length) this.emit({ kind: 'events', items: fresh.map(storedToJson) });
-    return { acks: [...acks.values()], out: this.out(now), rejected, newAcks, snap: this.snapshot('resident') };
+    let snap: Uint8Array | undefined;
+    try {
+      snap = this.snapshot('resident');
+    } catch (e) {
+      console.error(`migawka: ${(e as Error).message}`); // potwierdzenia ważniejsze niż migawka
+    }
+    return { acks: [...acks.values()], out: this.out(now), rejected, newAcks, snap };
   }
 
-  /** ASSIGN z ostatnich 24 h (pole `out` odpowiedzi /api/sync). */
+  /** Zdarzenia węzła dla telefonów (pole `out`): ASSIGN i CLOSE {resolved} z ostatnich 24 h. */
   out(now = this.clock()): Uint8Array[] {
-    return this.store.byType('ASSIGN', now - OUT_WINDOW_MS).map((s) => s.raw);
+    const since = now - OUT_WINDOW_MS;
+    const assigns = this.store.byType('ASSIGN', since);
+    const closes = this.store.byType('CLOSE', since).filter((s) => s.author === this.publicKey);
+    return [...assigns, ...closes].sort((a, b) => a.ts - b.ts).map((s) => s.raw);
+  }
+
+  /** Szuka zgłoszenia po id (hex 64) albo krótkim id (hex 16). */
+  private findReport(id: string): StoredEvent {
+    const ref = id.length === 64 ? this.store.getEvent(id.toLowerCase()) : this.store.findById8(id.toLowerCase());
+    if (!ref) throw new Error(`nieznane zgłoszenie ${id}`);
+    if (!['SOS', 'HAZARD', 'SURVEY'].includes(ref.type)) throw new Error(`zgłoszenie ${id} to ${ref.type}, nie SOS/HAZARD`);
+    return ref;
+  }
+
+  /**
+   * „Zamknij” na dashboardzie: węzeł tworzy CLOSE {ref, reason: resolved} swoim kluczem (W-37.6).
+   * `ref` = zgłoszenie (dla incydentu: jego id, czyli najstarsze zgłoszenie). Powtórne zamknięcie zwraca istniejące CLOSE.
+   */
+  async close(o: { ref: string }): Promise<Event> {
+    const ref = this.findReport(o.ref);
+    const existing = this.store
+      .byType('CLOSE')
+      .find((s) => s.author === this.publicKey && s.ref === ref.id);
+    if (existing) return decodeWire(existing.raw);
+    const e = this.sign('CLOSE', { ref: fromHex(ref.id), reason: 'resolved' });
+    await this.putOwn(e);
+    this.emit({ kind: 'events', items: [storedToJson(this.store.getEvent(e.id)!)] });
+    return e;
   }
 
   /**
@@ -165,9 +198,7 @@ export class IskraNode {
    * `also` = najwyżej 2 krótkie id innych zgłoszeń z incydentu.
    */
   async assign(o: { ref: string; team: string; also?: string[] }): Promise<Event> {
-    const ref = o.ref.length === 64 ? this.store.getEvent(o.ref.toLowerCase()) : this.store.findById8(o.ref.toLowerCase());
-    if (!ref) throw new Error(`nieznane zgłoszenie ${o.ref}`);
-    if (!['SOS', 'HAZARD', 'SURVEY'].includes(ref.type)) throw new Error(`zgłoszenie ${o.ref} to ${ref.type}, nie SOS/HAZARD`);
+    const ref = this.findReport(o.ref);
     const team = o.team.length === 64 ? this.store.getEvent(o.team.toLowerCase()) : this.store.findById8(o.team.toLowerCase(), 'TEAM');
     if (!team || team.type !== 'TEAM') throw new Error(`nieznana ekipa ${o.team}`);
     const also = [...new Set((o.also ?? []).map((x) => x.toLowerCase().slice(0, 16)))]
@@ -190,6 +221,11 @@ export class IskraNode {
     if (cached) return cached;
     const events = this.store.all().map((s) => decodeWire(s.raw));
     const content = this.snapshotContent(events, view);
+    if (view === 'resident') {
+      const sosAuthors = new Set(events.filter((e) => e.type === 'SOS').map((e) => e.author));
+      const leak = findAuthorKey(content, sosAuthors);
+      if (leak) throw new Error(`migawka resident zawiera klucz autora SOS (${leak}); W-17.6`);
+    }
     const gen = this.now();
     for (let n = SNAPSHOT_MAX_ACKED; ; n = Math.floor(n / 2)) {
       try {
@@ -232,7 +268,8 @@ export class IskraNode {
     return this.store.all().map(storedToJson);
   }
 
-  close(): void {
+  /** Zamyka dziennik (koniec pracy węzła). */
+  shutdown(): void {
     this.store.close();
   }
 }
