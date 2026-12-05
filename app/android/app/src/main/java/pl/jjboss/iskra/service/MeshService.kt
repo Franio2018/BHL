@@ -78,7 +78,9 @@ class MeshService : Service() {
         super.onCreate()
         nm = getSystemService(NotificationManager::class.java)
         channels()
-        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+        // `location`: fix w tle dla LOCATION_UPDATE (W-05.8); Android 14 wymaga zgody na lokalizację przy starcie
+        val loc = if (FixSource.granted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or loc else 0
         ServiceCompat.startForeground(this, ID_STATUS, statusNotification("Uruchamiam…"), type)
         ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         MeshRuntime.addListener(listener)

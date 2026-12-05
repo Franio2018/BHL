@@ -36,6 +36,7 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 | `LinkPolicy.kt` | kiedy łączyć: równe skróty → nie, inicjuje mniejsza sesja (druga po 3 s), limit 4, ochłonięcie 60 s, 15 s ciszy → rozłączenie, „duchy” | `PeerTable.kt` (DEMO) | N-08, W-J1.7 |
 | `SignedSnapshot.kt` | weryfikacja migawki: zaufany węzeł, podpis, `gen` ≤ now + 5 min, tylko nowsza | `core/src/signed-snapshot.ts` | W-J1.6 |
 | `MeshCore.kt` | rdzeń usługi bez API Androida: `publish` (podpis, okno „Cofnij” 5 s dla SOS i HAZARD), `cancel`, sesje z sąsiadami (`connected` / `frame` / `disconnected`, plotka gorliwa po zmianie torby), sync z węzłem, `ASSIGN` dla mnie → powiadomienie | `app/src/mesh/mesh.ts` (DEMO) | N-08, W-J2.2, W-05.2, W-15.4 |
+| `LocationPolicy.kt` | `Fix` (mikrostopnie, m, ms) i kiedy dosłać `LOCATION_UPDATE`: fix lepszy o połowę albo o ≥ 50 m promienia na mapie, raz na minutę, najwyżej 10 na zgłoszenie, nie w oknie „Cofnij”; `wanted` = czy włączać GPS | `core/src/state` (`radius`) | W-05.8 |
 | `Identity.kt` | klucz telefonu: tworzony raz, prywatny zaszyfrowany AES-GCM (`AesGcmKeyWrapper`) | `app/src/mesh/identity.ts` (DEMO) | W-02.2 |
 
 ## Zasady
@@ -55,7 +56,8 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 |---|---|
 | `service/MeshRuntime.kt` | jeden `MeshCore` na proces, wątek rdzenia `iskra-mesh`, pętla co 1 s (`Scheduler` → radio), pętla węzła, ustawienia (`role`, `nodeUrl`, włączona) |
 | `service/NearbyLink.kt` | Nearby Connections: `endpointInfo` w ogłoszeniu, decyzje z `LinkPolicy`, bajty do `MeshCore.frame` |
-| `service/MeshService.kt` | usługa pierwszoplanowa `connectedDevice`, stałe powiadomienie („Tryb · obok · niosę N”), bateria, `PARTIAL_WAKE_LOCK` tylko w trybie aktywnym i latarni, „🚑 Ekipa w drodze”; `BootReceiver` (start po restarcie i aktualizacji) |
+| `service/FixSource.kt` | LocationManager (GPS, sieć) bez Usług Google; nasłuch tylko, gdy UI na wierzchu albo jest własne otwarte zgłoszenie. Fix → `MeshCore.onFix` |
+| `service/MeshService.kt` | usługa pierwszoplanowa `connectedDevice`, stałe powiadomienie („Tryb · obok · niosę N”), bateria, `PARTIAL_WAKE_LOCK` tylko w trybie aktywnym i latarni, bateria do `battery` w SOS i HAZARD (W-50.1), typ `location` przy zgodzie na lokalizację, „🚑 Ekipa w drodze”; `BootReceiver` (start po restarcie i aktualizacji) |
 | `plugin/MeshPlugin.kt`, `plugin/JsData.kt` | wtyczka Capacitora `Mesh` dla UI; bstr z JS jako `{"$bytes": hex}`, tylko liczby całkowite |
 
 Strona TS: `app/src/mesh/kotlin-mesh-api.ts` (`KotlinMeshApi implements MeshApi`). Przełączenie UI z `TsMeshApi` na `KotlinMeshApi` w `app/src/api/index.ts` należy do A3.

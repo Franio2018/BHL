@@ -193,8 +193,13 @@ class MeshPlugin : Plugin() {
     @PluginMethod
     fun battery(call: PluginCall) = call.resolve(JSObject().apply { MeshRuntime.battery?.let { put("level", it) } })
 
+    /** Ostatni fix z MeshService w stopniach (`Fix` w app/src/api/mesh.ts); `{}`, gdy jeszcze go nie ma. */
     @PluginMethod
-    fun lastFix(call: PluginCall) = call.resolve(JSObject())
+    fun lastFix(call: PluginCall) = onCore(call, { it.lastFix }) { f ->
+        JSObject().apply {
+            if (f != null) put("lat", f.lat / 1e6).put("lon", f.lon / 1e6).put("accuracy", f.acc).put("ts", f.fixTs)
+        }
+    }
 
     // ── zgody (W-01.4) ──
 
