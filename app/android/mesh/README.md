@@ -15,7 +15,7 @@ npm run dev -w server                                          # w korzeniu repo
 ISKRA_NODE_URL=http://127.0.0.1:5080 ./gradlew :mesh:test --tests '*prawdziwy węzeł*'
 ```
 
-Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`: `NodeDiscovery` (NsdManager, `_iskra._tcp`) i `SeedAssets` (`assets/iskra/` kopiowane z `seed/` zadaniem `copyIskraSeed`). Podpięcie do `MeshService` (start, `tick` po zmianie sieci i po nowym adresie z mDNS, `SeedSnapshot.install` przy pierwszym starcie) zostaje dla A2.
+Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`: `NodeDiscovery` (NsdManager, `_iskra._tcp`) i `SeedAssets` (`assets/iskra/` kopiowane z `seed/` zadaniem `copyIskraSeed`). Podpięcie do usługi: `MeshRuntime` w `:app` (`pl.jjboss.iskra.service`) robi `SeedSnapshot.install` przy starcie, a `NodeLink.prepare` / `handle` woła na wątku rdzenia, samo HTTP na osobnym wątku.
 
 | Plik | Co | Odpowiednik w TS | Wymagania |
 |---|---|---|---|
@@ -35,6 +35,7 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 | `EndpointInfo.kt` | 10 B w ogłoszeniu Nearby: wersja, flagi, skrót torby, sesja zmieniana co godzinę | — | W-J1.9 |
 | `LinkPolicy.kt` | kiedy łączyć: równe skróty → nie, inicjuje mniejsza sesja (druga po 3 s), limit 4, ochłonięcie 60 s, 15 s ciszy → rozłączenie, „duchy” | `PeerTable.kt` (DEMO) | N-08, W-J1.7 |
 | `SignedSnapshot.kt` | weryfikacja migawki: zaufany węzeł, podpis, `gen` ≤ now + 5 min, tylko nowsza | `core/src/signed-snapshot.ts` | W-J1.6 |
+| `MeshCore.kt` | rdzeń usługi bez API Androida: `publish` (podpis, okno „Cofnij” 5 s dla SOS i HAZARD), `cancel`, sesje z sąsiadami (`connected` / `frame` / `disconnected`, plotka gorliwa po zmianie torby), sync z węzłem, `ASSIGN` dla mnie → powiadomienie | `app/src/mesh/mesh.ts` (DEMO) | N-08, W-J2.2, W-05.2, W-15.4 |
 | `Identity.kt` | klucz telefonu: tworzony raz, prywatny zaszyfrowany AES-GCM (`AesGcmKeyWrapper`) | `app/src/mesh/identity.ts` (DEMO) | W-02.2 |
 
 ## Zasady
@@ -47,3 +48,16 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 ## Kontrakt torby
 
 `BagContractTest` (test) to zestaw reguł torby. Każda implementacja `Bag` dziedziczy go i podaje `newBag(...)`: `MemoryBagContractTest`, `PersistentBagContractTest` i `ReloadingBagContractTest` (każdy odczyt ze świeżo wczytanej torby). Room w `:app` tylko zapisuje różnice (`RoomBagStore`); że oddaje ten sam stan, sprawdza test na telefonie `StoreInstrumentedTest` (`./gradlew connectedDebugAndroidTest`). Klucz telefonu: `KeystoreIdentity` (AES-GCM z Android Keystore, blob w `noBackupFilesDir`).
+
+## Usługa w `:app` (A2, MVP)
+
+| Plik (`app/src/main/java/pl/jjboss/iskra/`) | Co |
+|---|---|
+| `service/MeshRuntime.kt` | jeden `MeshCore` na proces, wątek rdzenia `iskra-mesh`, pętla co 1 s (`Scheduler` → radio), pętla węzła, ustawienia (`role`, `nodeUrl`, włączona) |
+| `service/NearbyLink.kt` | Nearby Connections: `endpointInfo` w ogłoszeniu, decyzje z `LinkPolicy`, bajty do `MeshCore.frame` |
+| `service/MeshService.kt` | usługa pierwszoplanowa `connectedDevice`, stałe powiadomienie („Tryb · obok · niosę N”), bateria, `PARTIAL_WAKE_LOCK` tylko w trybie aktywnym i latarni, „🚑 Ekipa w drodze”; `BootReceiver` (start po restarcie i aktualizacji) |
+| `plugin/MeshPlugin.kt`, `plugin/JsData.kt` | wtyczka Capacitora `Mesh` dla UI; bstr z JS jako `{"$bytes": hex}`, tylko liczby całkowite |
+
+Strona TS: `app/src/mesh/kotlin-mesh-api.ts` (`KotlinMeshApi implements MeshApi`). Przełączenie UI z `TsMeshApi` na `KotlinMeshApi` w `app/src/api/index.ts` należy do A3.
+
+Do sprawdzenia na telefonach (emulator nie ma Bluetooth): T-ROOM (zgłoszenie przeżywa restart), T-CHAIN (A → B → węzeł → `NODE_ACK` wraca do A), T-REACT (zgaszony ekran), start po restarcie telefonu, `./gradlew connectedDebugAndroidTest`.

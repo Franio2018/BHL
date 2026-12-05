@@ -252,9 +252,19 @@ class NodeLink(
      * albo [UntrustedNodeException] (odpowiedział węzeł spoza listy zaufanych: nic z odpowiedzi nie przyjmujemy).
      */
     fun syncOnce(address: NodeAddress): NodeSyncReport {
-        val now = clock()
-        val (body, sent) = NodeProtocol.request(bag.forNode(now))
-        val res = NodeProtocol.parseResponse(http.post(address.syncUrl, body, timeoutMs))
+        val (body, sent) = prepare()
+        return handle(address, http.post(address.syncUrl, body, timeoutMs), sent)
+    }
+
+    /**
+     * Prośba do węzła z torby (wątek torby). Na telefonie HTTP idzie potem na osobnym wątku, żeby nie
+     * wstrzymywać plotki, a odpowiedź wraca do [handle] znów na wątek torby. Zwraca bajty i liczbę wpisów.
+     */
+    fun prepare(): Pair<ByteArray, Int> = NodeProtocol.request(bag.forNode(clock()))
+
+    /** Odpowiedź węzła z adresu `address` (wątek torby). */
+    fun handle(address: NodeAddress, response: ByteArray, sent: Int): NodeSyncReport {
+        val res = NodeProtocol.parseResponse(response)
         if (res.node != null && res.node !in ingest.trustedNodes)
             throw UntrustedNodeException("węzeł ${res.node.take(16)} nie jest na liście zaufanych")
 
@@ -272,6 +282,12 @@ class NodeLink(
         lastAttemptOk = true
         current = address
         return report
+    }
+
+    /** Żaden adres nie odpowiedział (wątek torby). */
+    fun failed(error: String) {
+        lastAttemptOk = false
+        lastError = error
     }
 
     /** Ile czekać do następnej próby (DALEKI_ZASIEG.md, pkt 1). */
