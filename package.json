@@ -8,10 +8,11 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p core && tsc -p server",
+    "typecheck": "tsc -p core && tsc -p server && tsc -p tools",
     "seed": "node seed/sign.ts",
     "vectors": "node tools/gen-vectors.ts",
-    "keygen": "node server/src/keygen.ts"
+    "keygen": "node server/src/keygen.ts",
+    "sim": "node tools/sim/run.ts"
   },
   "engines": {
     "node": ">=24"

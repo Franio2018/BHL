@@ -21,7 +21,8 @@ odpowiedź  { "node": bstr32,            // klucz publiczny węzła
              "now": uint,               // zegar węzła (ms)
              "acks": [bstr, …],         // NODE_ACK (Wire) dla zdarzeń z tej prośby: nowe albo istniejące
              "out":  [bstr, …],         // ASSIGN (Wire) z ostatnich 24 h
-             "rejected": [[index, reason], …] }
+             "rejected": [[index, reason], …],
+             "snap": bstr }             // podpisana migawka `resident` (MODEL_DANYCH.md, pkt 5)
 ```
 
 - `hops`: liczba przeskoków telefon → telefon, z jaką zdarzenie przyszło (własne: 0). `via` opcjonalne; domyślnie `mesh` gdy `hops > 0`, inaczej `node`.
@@ -29,7 +30,7 @@ odpowiedź  { "node": bstr32,            // klucz publiczny węzła
 - Ponowne oddanie potwierdzonego zdarzenia zwraca **ten sam** `raw` `NODE_ACK` (`testvectors/ack.json`).
 - `acks` i `out` przyjmuj przez `ingest()` z `@iskra/core` z listą z `seed/nodes.json`.
 - Powody odrzucenia: `too_large`, `malformed`, `unknown_version`, `bad_signature`, `future_ts`, `untrusted_node`, `rate_limit`, `bad_schema` (etykiety: `REJECT_LABELS`). Odrzucone trafiają do tabeli `rejects`.
-- Migawki w odpowiedzi jeszcze nie ma: `snapshot()` liczy A3 w `core/src/state/`. Gdy powstanie, dojdzie pole `snap` (podpisana migawka).
+- `snap`: podpisana migawka. Telefon sprawdza ją przez `verifySnapshot()` albo `MemoryBag.acceptSnapshot()` z `@iskra/core` (zaufany węzeł, podpis, tylko nowsza `gen`), czyści torbę według `acked` i niesie ją dalej ramką `snap`. Treść (`points`, `incidents`, `sos`) liczy `snapshot()` z `core/src/state/` (A3); do tego czasu węzeł wysyła puste listy i samo `acked` (ostatnie 500 potwierdzonych krótkich id). Podłączenie: opcja `snapshotContent` w `IskraNode.create()`.
 
 ## Kontrakt A1 ↔ A3: WebSocket `/ws` (JSON)
 
@@ -50,4 +51,4 @@ Dashboard → serwer: `{t:'assign', req?, ref, team, also?}`. `ref` = id zgłosz
 
 ## Pomocnicze (JSON)
 
-`GET /api/status`, `GET /api/events`, `GET /api/rejects` (ostatnie 100, z etykietą po polsku), `GET /api/teams`, `POST /api/assign {ref, team, also?}`. Jeśli istnieje `dashboard/dist/`, węzeł serwuje go pod `/`.
+`GET /api/snapshot?view=resident|staff` (CBOR, podpisana migawka), `GET /api/status`, `GET /api/events`, `GET /api/rejects` (ostatnie 100, z etykietą po polsku), `GET /api/teams`, `POST /api/assign {ref, team, also?}`. Jeśli istnieje `dashboard/dist/`, węzeł serwuje go pod `/`.

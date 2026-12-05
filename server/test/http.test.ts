@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import { decode, encode } from 'cborg';
 import WebSocket from 'ws';
 import keys from '../../testvectors/keys.json' with { type: 'json' };
-import { ackedIds, createEvent, decodeWire, fromHex, keyPairFromSecret, shortIdHex, sosData, toHex } from '@iskra/core';
+import { ackedIds, decodeSnapshot, createEvent, decodeWire, fromHex, keyPairFromSecret, shortIdHex, sosData, toHex } from '@iskra/core';
 import { IskraNode } from '../src/node.ts';
 import { createNodeServer } from '../src/http.ts';
 
@@ -30,7 +30,7 @@ const sync = async (events: unknown[]) => {
   expect(res.status).toBe(200);
   expect(res.headers.get('content-type')).toBe('application/cbor');
   expect(res.headers.get('access-control-allow-origin')).toBe('*');
-  return decode(new Uint8Array(await res.arrayBuffer())) as { node: Uint8Array; acks: Uint8Array[]; out: Uint8Array[]; rejected: [number, string][] };
+  return decode(new Uint8Array(await res.arrayBuffer())) as { node: Uint8Array; snap: Uint8Array; acks: Uint8Array[]; out: Uint8Array[]; rejected: [number, string][] };
 };
 
 describe('HTTP /api/sync (W-17.2, W-17.3)', () => {
@@ -41,6 +41,15 @@ describe('HTTP /api/sync (W-17.2, W-17.3)', () => {
     expect(r.acks.flatMap((a) => ackedIds(decodeWire(a)))).toEqual([shortIdHex(sos.id)]);
     expect(r.rejected).toEqual([[1, 'malformed']]);
     expect(Array.isArray(r.out)).toBe(true);
+    expect(decodeSnapshot(r.snap).acked!.map(toHex)).toContain(shortIdHex(sos.id));
+  });
+
+  it('GET /api/snapshot: podpisana migawka w CBOR', async () => {
+    const res = await fetch(`http://${base}/api/snapshot?view=staff`);
+    expect(res.headers.get('content-type')).toBe('application/cbor');
+    const s = decodeSnapshot(new Uint8Array(await res.arrayBuffer()));
+    expect(s.view).toBe('staff');
+    expect(s.node).toBe(node.publicKey);
   });
 
   it('preflight CORS dla WebView', async () => {

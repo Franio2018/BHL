@@ -1,8 +1,8 @@
 // Logika węzła bez HTTP: przyjmowanie torby, NODE_ACK, ASSIGN, rejestr fałszywek, powiadomienia dla /ws.
 import {
   createEvent, ingest, fromHex, toHex, shortId, shortIdHex, eventToJson, jsonSafe, REJECT_LABELS, decodeWire,
-  NODE_ACK_MAX_IDS, ASSIGN_MAX_ALSO,
-  type KeyPair, type Via, type IngestLimits, type RejectReason, type Event,
+  NODE_ACK_MAX_IDS, ASSIGN_MAX_ALSO, SNAPSHOT_MAX_ACKED, SnapshotTooLarge, signSnapshot,
+  type SnapshotView, type KeyPair, type Via, type IngestLimits, type RejectReason, type Event,
 } from '@iskra/core';
 import { Store, type StoredEvent } from './store.ts';
 
@@ -14,7 +14,13 @@ export type SyncResult = {
   out: Uint8Array[]; // ASSIGN z ostatnich 24 h
   rejected: [index: number, reason: RejectReason][];
   newAcks: number;
+  snap: Uint8Array; // podpisana migawka `resident`
 };
+
+/** Treść migawki: `snapshot()` z core/src/state (A3). Domyślnie pusta (zostaje `acked`). */
+export type SnapshotContentFn = (events: Event[], view: SnapshotView) => { points: unknown[]; incidents: unknown[]; sos?: unknown[] };
+export const emptySnapshotContent: SnapshotContentFn = (_events, view) =>
+  view === 'staff' ? { points: [], incidents: [], sos: [] } : { points: [], incidents: [] };
 
 export type NodeEventJson = Record<string, unknown> & { via: Via; hops: number; receivedAt: number };
 export type NodeListener =
@@ -29,6 +35,7 @@ export type NodeOptions = {
   seed?: Uint8Array[];
   clock?: () => number;
   limits?: IngestLimits | false;
+  snapshotContent?: SnapshotContentFn;
 };
 
 export function storedToJson(s: StoredEvent): NodeEventJson {
@@ -44,6 +51,8 @@ export class IskraNode {
   private readonly limits: IngestLimits | false | undefined;
   private listeners = new Set<(m: NodeListener) => void>();
   private lastTs = 0;
+  private readonly snapshotContent: SnapshotContentFn;
+  private snapCache = new Map<SnapshotView, Uint8Array>();
 
   constructor(o: NodeOptions) {
     this.store = new Store(o.dbPath);
@@ -53,6 +62,7 @@ export class IskraNode {
     this.trusted.add(this.publicKey);
     this.clock = o.clock ?? Date.now;
     this.limits = o.limits;
+    this.snapshotContent = o.snapshotContent ?? emptySnapshotContent;
   }
 
   /** Otwiera dziennik i wczytuje dane startowe. */
@@ -76,6 +86,7 @@ export class IskraNode {
   }
 
   private emit(m: NodeListener): void {
+    if (m.kind === 'events') this.snapCache.clear();
     for (const fn of this.listeners) fn(m);
   }
 
@@ -140,7 +151,7 @@ export class IskraNode {
     }
 
     if (fresh.length) this.emit({ kind: 'events', items: fresh.map(storedToJson) });
-    return { acks: [...acks.values()], out: this.out(now), rejected, newAcks };
+    return { acks: [...acks.values()], out: this.out(now), rejected, newAcks, snap: this.snapshot('resident') };
   }
 
   /** ASSIGN z ostatnich 24 h (pole `out` odpowiedzi /api/sync). */
@@ -168,6 +179,27 @@ export class IskraNode {
     await this.putOwn(e);
     this.emit({ kind: 'events', items: [storedToJson(this.store.getEvent(e.id)!)] });
     return e;
+  }
+
+  /**
+   * Podpisana migawka (W-J1.6). Przeliczana po każdej zmianie dziennika, `gen` rośnie.
+   * Gdy przekracza 24 KB, skracamy `acked`.
+   */
+  snapshot(view: SnapshotView): Uint8Array {
+    const cached = this.snapCache.get(view);
+    if (cached) return cached;
+    const events = this.store.all().map((s) => decodeWire(s.raw));
+    const content = this.snapshotContent(events, view);
+    const gen = this.now();
+    for (let n = SNAPSHOT_MAX_ACKED; ; n = Math.floor(n / 2)) {
+      try {
+        const raw = signSnapshot({ view, ...content, acked: this.store.recentAcked(n) }, this.key, gen);
+        this.snapCache.set(view, raw);
+        return raw;
+      } catch (e) {
+        if (!(e instanceof SnapshotTooLarge) || n === 0) throw e;
+      }
+    }
   }
 
   teams(): { id: string; id8: string; name: string }[] {

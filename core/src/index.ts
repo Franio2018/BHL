@@ -8,3 +8,4 @@ export * from './ingest.ts';
 export * from './memory-bag.ts';
 export * from './trust.ts';
 export * from './vectors.ts';
+export * from './signed-snapshot.ts';
