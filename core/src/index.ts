@@ -9,3 +9,4 @@ export * from './memory-bag.ts';
 export * from './trust.ts';
 export * from './vectors.ts';
 export * from './signed-snapshot.ts';
+export * from './state/index.ts';
