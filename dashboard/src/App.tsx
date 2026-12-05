@@ -2,9 +2,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { trustedSet, type NodesFile } from '@iskra/core';
 import nodes from '../../seed/nodes.json';
+import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
-import { hhmm, teams, urgentList, type UrgentItem } from './model.ts';
+import { hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
 import { useNode } from './ws.ts';
+
+const seedAuthors: ReadonlySet<string> = new Set([String((seedFile as { author: string }).author).toLowerCase()]);
+const STATUS = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as const;
 
 export function App() {
   const { log, node, stats, online, error, assign } = useNode();
@@ -23,7 +27,7 @@ export function App() {
   }, [node]);
   const items = useMemo(() => urgentList(log, trusted), [log, trusted]);
   const teamList = useMemo(() => teams(log), [log]);
-  const points = useMemo(() => log.events.filter((e) => e.type === 'POINT'), [log]);
+  const points = useMemo(() => pointList(log, seedAuthors), [log]);
   const onSelect = useCallback((id: string) => setSelected(id), []);
 
   return (
@@ -46,6 +50,25 @@ export function App() {
             <UrgentRow key={it.id} it={it} teams={teamList} selected={it.id === selected} onSelect={() => setSelected(it.id)} onAssign={(team) => assign(it.id, team, it.also)} />
           ))}
         </ol>
+        <h2>Punkty ({points.length})</h2>
+        <ul className="points">
+          {points.map((p) => (
+            <li key={p.id} className="item point">
+              <div className="item-head">
+                <strong>{p.name}</strong>
+                <span className={`status-${p.status}`}>{STATUS[p.status]}</span>
+              </div>
+              <div className="details">{stockLine(p)}</div>
+              {(p.capacity > 0 || p.people > 0) && (
+                <div className="details">
+                  osoby: {p.people}
+                  {p.capacity > 0 ? ` / ${p.capacity}` : ''}
+                </div>
+              )}
+              <div className="details">zmiana: {hhmm(p.updatedAt)}</div>
+            </li>
+          ))}
+        </ul>
       </aside>
     </div>
   );

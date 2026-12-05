@@ -3,13 +3,13 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { radius, type Event, type Pos } from '@iskra/core';
-import type { UrgentItem } from './model.ts';
+import { radius, type PointState, type Pos } from '@iskra/core';
+import { stockLine, type UrgentItem } from './model.ts';
 
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
 const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.lon / 1e6];
 
-export function MapView({ items, points, selected, onSelect, now }: { items: UrgentItem[]; points: Event[]; selected?: string; onSelect: (id: string) => void; now: number }) {
+export function MapView({ items, points, selected, onSelect, now }: { items: UrgentItem[]; points: PointState[]; selected?: string; onSelect: (id: string) => void; now: number }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -34,11 +34,10 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
     const all: L.LatLngExpression[] = [];
 
     for (const p of points) {
-      const pos = p.data.pos as Pos | undefined;
-      if (!pos) continue;
-      all.push(ll(pos));
-      L.circleMarker(ll(pos), { radius: 7, color: '#58a6ff', weight: 2, fillColor: '#1f6feb', fillOpacity: 0.8 })
-        .bindTooltip(String(p.data.name))
+      all.push(ll(p.pos));
+      const off = p.status !== 'open';
+      L.circleMarker(ll(p.pos), { radius: 7, color: off ? '#8b949e' : '#58a6ff', weight: 2, fillColor: off ? '#484f58' : '#1f6feb', fillOpacity: 0.8 })
+        .bindTooltip(`${p.name}<br>${stockLine(p)}`)
         .addTo(g);
     }
 

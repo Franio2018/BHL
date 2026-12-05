@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { mesh, trustedNodes } from './api/index.ts';
-import { seedEvents } from './api/seed.ts';
+import { seedAuthors, seedEvents } from './api/seed.ts';
 import type { BagItem, MeshStatus } from './api/mesh.ts';
-import { myReports, phoneIncidents, type MyReport, type PhoneIncident } from './situation.ts';
+import { myReports, phoneIncidents, phonePoints, type MyReport, type PhoneIncident } from './situation.ts';
+import type { PointState } from '@iskra/core';
+
+export function usePoints(bag: readonly BagItem[]): PointState[] {
+  return useMemo(() => phonePoints(bag, seedEvents, seedAuthors), [bag]);
+}
 
 export function useIncidents(bag: readonly BagItem[]): PhoneIncident[] {
   return useMemo(() => phoneIncidents(bag, trustedNodes, seedEvents), [bag]);

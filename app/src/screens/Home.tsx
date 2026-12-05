@@ -3,6 +3,7 @@
 import type { Nav } from '../App.tsx';
 import { HoldButton } from '../components/HoldButton.tsx';
 import { publishSos, vibrate } from '../create.ts';
+import { currentRole } from './Settings.tsx';
 
 export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
   return (
@@ -29,6 +30,11 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
       <button className="big map" onClick={() => nav({ name: 'nearby' })}>
         <span className="big-label">🗺️ WODA / PRĄD / SCHRONIENIE</span>
       </button>
+      {currentRole() === 'operator' && (
+        <button className="btn wide" onClick={() => nav({ name: 'operator' })}>
+          📦 Mój punkt: zapasy i osoby
+        </button>
+      )}
       <nav className="bottom">
         <button className="btn" onClick={() => nav({ name: 'mine' })}>
           📋 Moje
@@ -36,6 +42,9 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
         <a className="btn call" href="tel:112">
           📞 112
         </a>
+        <button className="btn gear" onClick={() => nav({ name: 'settings' })} aria-label="Ustawienia">
+          ⚙
+        </button>
       </nav>
     </main>
   );
