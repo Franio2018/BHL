@@ -1,17 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// UI telefonu. Build trafia do app/dist, skąd Capacitor (A2) kopiuje go do APK:
+// wszystko z zasobów aplikacji, bez CDN i bez internetu (W-01.2).
 export default defineConfig({
   plugins: [react()],
   base: './',
-  build: {
-    // Galaxy A3 (Android 7.0): WebView najwyżej Chrome 119; zostawiamy zapas.
-    target: ['es2020', 'chrome87'],
-    outDir: 'dist',
-    emptyOutDir: true,
-  },
-  server: {
-    host: true,
-    fs: { allow: ['..'] },
-  },
+  build: { outDir: 'dist', target: 'es2019' },
+  server: { host: true, port: 5173 },
 });

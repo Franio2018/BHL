@@ -1,9 +1,8 @@
 // Wysyłka torby do węzła (W-17.1): `POST http://<IP>:5080/api/sync` w CBOR, bez kliknięcia,
 // ponawiane co kilka sekund. Kontrakt A1 ↔ A2: server/README.md.
 //   prośba     { events: [[raw, hops, via?], …] }
-//   odpowiedź  { node, now, acks: [Wire…], out: [Wire…], rejected: [[index, reason], …], snap?: bstr }
-// `acks` (NODE_ACK) i `out` (ASSIGN) przyjmujemy przez ten sam Ingest co z meshu. `snap` (podpisana
-// migawka `resident`) zapisujemy w torbie; plotka zaniesie ją telefonom, które nie były przy węźle (W-J1.6).
+//   odpowiedź  { node, now, acks: [Wire…], out: [Wire…], rejected: [[index, reason], …] }
+// `acks` (NODE_ACK) i `out` (ASSIGN) przyjmujemy przez ten sam Ingest co z meshu.
 import { decode, encode } from 'cborg';
 import { ingest, type IngestOptions, type IngestResult } from '@iskra/core';
 import type { DexieBag } from './bag.ts';
@@ -19,11 +18,11 @@ export type SyncReport = {
   sent: number;
   acks: number;
   out: number;
+  /** Przyjęta nowa migawka węzła. */
+  snap: boolean;
   /** Nowe zdarzenia z odpowiedzi przyjęte do torby (NODE_ACK, ASSIGN). */
   accepted: number;
   rejected: [index: number, reason: string][];
-  /** Migawka z odpowiedzi: `accepted`, powód odrzucenia (`stale` = już mamy tę albo nowszą) albo brak. */
-  snap?: 'accepted' | string;
 };
 
 export type NodeSyncState = {
@@ -60,7 +59,10 @@ export class NodeSync {
   private inFlight: Promise<SyncReport> | undefined;
   readonly state: NodeSyncState;
 
-  constructor(private readonly o: NodeSyncOptions) {
+  private readonly o: NodeSyncOptions;
+
+  constructor(o: NodeSyncOptions) {
+    this.o = o;
     this.state = { url: o.url() };
   }
 
@@ -105,19 +107,19 @@ export class NodeSync {
         if (r.status === 'accepted') accepted++;
         this.o.onIngest?.(r);
       }
-      let snap: string | undefined;
+      let snap = false;
       if (m.snap instanceof Uint8Array) {
-        const s = await this.o.bag.acceptSnapshot(m.snap, { trustedNodes: this.o.ingestOptions.trustedNodes, now: this.now() });
-        snap = s.ok ? 'accepted' : s.reason;
+        const r = await this.o.bag.acceptSnapshot(m.snap, { trustedNodes: this.o.ingestOptions.trustedNodes, now: this.now() });
+        snap = r.ok;
       }
       const report: SyncReport = {
+        snap,
         at: this.now(),
         sent: events.length,
         acks: acks.length,
         out: out.length,
         accepted,
         rejected: Array.isArray(m.rejected) ? m.rejected : [],
-        snap,
       };
       this.state.lastOkAt = report.at;
       this.state.lastError = undefined;

@@ -5,15 +5,18 @@
   "workspaces": [
     "core",
     "server",
-    "app"
+    "app",
+    "dashboard"
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p core && tsc -p server && tsc -p tools && tsc -p app",
+    "typecheck": "tsc -p core && tsc -p server && tsc -p tools && tsc -p app && tsc -p dashboard",
     "seed": "node seed/sign.ts",
     "vectors": "node tools/gen-vectors.ts",
     "keygen": "node server/src/keygen.ts",
-    "sim": "node tools/sim/run.ts"
+    "sim": "node tools/sim/run.ts",
+    "find-node": "node server/src/find.ts",
+    "seed:snapshot": "node seed/snapshot.ts"
   },
   "engines": {
     "node": ">=24"

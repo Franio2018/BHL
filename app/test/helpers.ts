@@ -44,7 +44,11 @@ export class MemNet {
   readonly links: { a: Phone; b: Phone; sa: GossipSession; sb: GossipSession }[] = [];
   frames = 0;
 
-  constructor(private readonly now: () => number) {}
+  private readonly now: () => number;
+
+  constructor(now: () => number) {
+    this.now = now;
+  }
 
   private deliver(to: () => GossipSession | undefined, bytes: Uint8Array): void {
     this.frames++;

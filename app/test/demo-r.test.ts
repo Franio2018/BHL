@@ -4,7 +4,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TOMBSTONE_MS, createEvent, generateKeyPair, signSnapshot, toHex } from '@iskra/core';
+import { TOMBSTONE_MS, createEvent, decodeSnapshot, generateKeyPair, signSnapshot, toHex } from '@iskra/core';
 import { IskraNode, type SnapshotContentFn } from '../../server/src/node.ts';
 import { createNodeServer } from '../../server/src/http.ts';
 import { decodeFrame, encodeFrame } from '../src/mesh/frames.ts';
@@ -28,9 +28,9 @@ async function startNode(snapshotContent?: SnapshotContentFn) {
   const team = createEvent({ secretKey: seedKey.secretKey, type: 'TEAM', ts: T0 - 1e6, data: { name: 'OSP Ekipa 1' } });
   const node = await IskraNode.create({ dbPath: ':memory:', key: nodeKey, seed: [team.raw], clock: () => (t += 10), snapshotContent });
   const server: Server = createNodeServer(node);
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  cleanup.push(() => server.close(), () => node.close());
+  cleanup.push(() => server.close(), () => node.shutdown());
   return { node, url, team };
 }
 
@@ -171,13 +171,13 @@ describe('W-J1.6: podpisana migawka przez mesh (ramka snap)', () => {
     const a = await phone('A', [NODE]);
     const b = await phone('B', [NODE]);
     const r = await sync(b, url, c);
-    expect(r.snap).toBe('accepted');
+    expect(r.snap).toBe(true);
     expect(await a.bag.snapshots()).toEqual([]);
 
     const link = await meet(c, b, a);
     expect(link.sa.stats.sentSnaps).toBe(1);
     expect(link.sb.stats.acceptedSnaps).toBe(1);
-    const [snap] = await a.bag.snapshots();
+    const [snap] = (await a.bag.snapshots()).map((x) => decodeSnapshot(x));
     expect(snap.node).toBe(NODE);
     expect(snap.view).toBe('resident');
     expect(snap.points).toEqual([POINT]);
@@ -213,13 +213,13 @@ describe('W-J1.6: podpisana migawka przez mesh (ramka snap)', () => {
     expect(again.sa.stats.sentSnaps + again.sb.stats.sentSnaps).toBe(0);
 
     // nowe zdarzenie na węźle → nowa migawka (większe gen)
-    const old = (await a.bag.snapshots())[0].gen;
+    const old = (await a.bag.snapshotGens())[0].gen;
     await own(b, c.now());
     await sync(b, url, c);
     expect(node.status().events).toBeGreaterThan(0);
     const third = await meet(c, b, a);
     expect(third.sa.stats.sentSnaps).toBe(1);
-    const list = await a.bag.snapshots();
+    const list = await a.bag.snapshotGens();
     expect(list).toHaveLength(1);
     expect(list[0].gen).toBeGreaterThan(old);
   });

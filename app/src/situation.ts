@@ -1,0 +1,109 @@
+// Obraz sytuacji na telefonie z torby (DEMO). W MVP: merge(migawki, torba) (W-12.3).
+// Czyste funkcje (testowane w app/test); hooki z API są w hooks.ts.
+import { assignedFor, assignments, incidentOf, incidents, type Event, type EventMeta, type Incident } from '@iskra/core';
+import type { BagItem } from './api/mesh.ts';
+import { hhmm, plural } from './labels.ts';
+
+export type PhoneIncident = Incident & {
+  /** Są w nim zgłoszenia z innych telefonów (nie tylko moje). */
+  fromMesh: boolean;
+  /** Najmniejsza liczba przeskoków spośród cudzych zgłoszeń. */
+  foreignHops?: number;
+  mine: boolean;
+};
+
+/**
+ * `seed`: zdarzenia startowe (`POINT`, `TEAM`) z buildu aplikacji. Nie trafiają do torby (W-31.1),
+ * a są potrzebne do nazw ekip i punktów.
+ */
+export function phoneIncidents(bag: readonly BagItem[], trustedNodes: ReadonlySet<string>, seed: readonly Event[] = []): PhoneIncident[] {
+  const meta = new Map<string, EventMeta>();
+  for (const b of bag) meta.set(b.event.id, { hops: b.hops, via: b.via });
+  const own = new Set(bag.filter((b) => b.own).map((b) => b.event.id.slice(0, 16)));
+  const foreignHops = new Map(bag.filter((b) => !b.own).map((b) => [b.event.id.slice(0, 16), b.hops]));
+  return incidents(
+    [...seed, ...bag.map((b) => b.event)],
+    { trustedNodes, meta },
+  ).map((i) => {
+    const hops = i.reportIds.map((id) => foreignHops.get(id)).filter((h): h is number => h !== undefined);
+    return {
+      ...i,
+      fromMesh: hops.length > 0,
+      ...(hops.length ? { foreignHops: Math.min(...hops) } : {}),
+      mine: i.reportIds.some((id) => own.has(id)),
+    };
+  });
+}
+
+/**
+ * Potwierdzenie drugim zgłoszeniem (W-07.1): moje zgłoszenie trafiło do incydentu, który ktoś
+ * już zgłosił. Zwraca liczbę osób (niezależnych autorów) albo nic.
+ */
+export function confirmsExisting(list: readonly PhoneIncident[], myReportId: string): number | undefined {
+  const i = list.find((x) => x.reportIds.includes(myReportId.slice(0, 16)));
+  return i && i.authors >= 2 ? i.authors : undefined;
+}
+
+export type MyReport = {
+  item: BagItem;
+  kind: 'SOS' | 'HAZARD';
+  status: 'held' | 'waiting' | 'delivered' | 'assigned';
+  deliveredAt?: number;
+  assigned?: { teamName: string; at: number; id: string };
+};
+
+/**
+ * Status moich zgłoszeń (W-06.6, W-15.1, W-15.2): „czeka” → „✓ dotarło do sztabu” (NODE_ACK)
+ * → „🚑 ekipa w drodze” (ASSIGN z moim id w ref/also albo przydział incydentu z moim zgłoszeniem).
+ */
+export function myReports(
+  bag: readonly BagItem[],
+  trustedNodes: ReadonlySet<string>,
+  now: number,
+  seed: readonly Event[] = [],
+  list = phoneIncidents(bag, trustedNodes, seed),
+): MyReport[] {
+  const assigns = assignments(
+    [...seed, ...bag.map((b) => b.event)],
+    trustedNodes,
+  );
+  const out: MyReport[] = [];
+  for (const item of bag) {
+    const t = item.event.type;
+    if (!item.own || (t !== 'SOS' && t !== 'HAZARD')) continue;
+    const a = t === 'HAZARD' ? incidentOf(list, item.event.id)?.assigned : assignedFor([item.event.id], assigns);
+    const status = a ? 'assigned' : item.deliveredAt ? 'delivered' : item.holdUntil && item.holdUntil > now ? 'held' : 'waiting';
+    out.push({
+      item,
+      kind: t,
+      status,
+      ...(item.deliveredAt ? { deliveredAt: item.deliveredAt } : {}),
+      ...(a ? { assigned: { teamName: a.teamName, at: a.at, id: a.id } } : {}),
+    });
+  }
+  return out.sort((x, y) => y.item.event.ts - x.item.event.ts);
+}
+
+/** Tekst statusu na liście „Moje”. */
+export function statusText(r: MyReport): string {
+  switch (r.status) {
+    case 'held':
+      return 'zapisane · można cofnąć';
+    case 'waiting':
+      return 'czeka na kontakt ze sztabem';
+    case 'delivered':
+      return `✓ dotarło do sztabu ${hhmm(r.deliveredAt!)}`;
+    case 'assigned':
+      return `🚑 ekipa w drodze: ${r.assigned!.teamName} (${hhmm(r.assigned!.at)})`;
+  }
+}
+
+/** „📡 z sieci telefonów, 1 przeskok” (W-12.2). */
+export function meshBadge(hops: number): string {
+  return `📡 z sieci telefonów, ${hops} ${plural(hops, 'przeskok', 'przeskoki', 'przeskoków')}`;
+}
+
+/** „2 osoby”, „5 osób”. */
+export function persons(n: number): string {
+  return `${n} ${plural(n, 'osoba', 'osoby', 'osób')}`;
+}

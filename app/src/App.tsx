@@ -1,7 +1,69 @@
-// Szkielet od A2: na razie tylko ekran diagnostyczny mesh (test radia, W-K11).
-// Ekrany telefonu (SOS, Zgłaszam, Moje, zgody) robi A3 i podmienia ten plik.
-import { MeshDevPanel } from './mesh/MeshDevPanel.tsx';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { HazardCategory } from '@iskra/core';
+import { mesh } from './api/index.ts';
+import { AssignAlert } from './components/AssignAlert.tsx';
+import { prefs } from './prefs.ts';
+import { Consent } from './screens/Consent.tsx';
+import { Home } from './screens/Home.tsx';
+import { Mine } from './screens/Mine.tsx';
+import { Nearby } from './screens/Nearby.tsx';
+import { Report, Reported } from './screens/Report.tsx';
+import { Sos } from './screens/Sos.tsx';
+
+export type Screen =
+  | { name: 'consent' }
+  | { name: 'home'; notice?: string }
+  | { name: 'sos'; id: string }
+  | { name: 'report' }
+  | { name: 'reported'; id: string; category: HazardCategory }
+  | { name: 'nearby' }
+  | { name: 'mine' };
+export type Nav = (s: Screen) => void;
 
 export function App() {
-  return <MeshDevPanel />;
+  const [screen, setScreen] = useState<Screen>(() => (prefs.get('onboarded') ? { name: 'home' } : { name: 'consent' }));
+  const onboarding = screen.name === 'consent';
+
+  useEffect(() => {
+    if (!onboarding) void mesh.start();
+  }, [onboarding]);
+
+  let content: ReactNode;
+  switch (screen.name) {
+    case 'consent':
+      content = (
+        <Consent
+          onDone={() => {
+            prefs.set('onboarded', '1');
+            setScreen({ name: 'home' });
+          }}
+        />
+      );
+      break;
+    case 'home':
+      content = <Home nav={setScreen} notice={screen.notice} />;
+      break;
+    case 'sos':
+      content = <Sos id={screen.id} nav={setScreen} />;
+      break;
+    case 'report':
+      content = <Report nav={setScreen} />;
+      break;
+    case 'reported':
+      content = <Reported id={screen.id} category={screen.category} nav={setScreen} />;
+      break;
+    case 'nearby':
+      content = <Nearby nav={setScreen} />;
+      break;
+    case 'mine':
+      content = <Mine nav={setScreen} />;
+      break;
+  }
+
+  return (
+    <>
+      {content}
+      {!onboarding && <AssignAlert nav={setScreen} />}
+    </>
+  );
 }

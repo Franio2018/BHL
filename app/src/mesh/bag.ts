@@ -4,21 +4,17 @@
 // „Cofnij (5)” (W-05.2, W-06.3), przechowujemy i wysyłamy `raw` bez ponownego kodowania (W-20.1).
 import Dexie, { type Table } from 'dexie';
 import {
-  BAG_MAX_BYTES, BAG_MAX_EVENTS, TOMBSTONE_MS, decodeSnapshot, decodeWire, prioritize, toHex, verifySnapshot,
-  type BagEntry, type Event, type IngestStore, type PrioClass, type SignedSnapshot, type SnapshotVerifyResult,
+  BAG_MAX_BYTES, BAG_MAX_EVENTS, TOMBSTONE_MS, decodeWire, prioritize, toHex, verifySnapshot,
+  type BagEntry, type Event, type IngestStore, type PrioClass, type SnapshotVerifyResult,
 } from '@iskra/core';
 
 /** Wpis w IndexedDB: `BagEntry` bez widoku `event` (odtwarzamy go z `raw`). */
 export type StoredEntry = Omit<BagEntry, 'event'>;
 
-/** Najnowsza migawka od zaufanego węzła (MODEL_DANYCH.md, pkt 5): jedna na węzeł, po `gen`. */
-export type StoredSnapshot = { node: string; gen: number; raw: Uint8Array; receivedAt: number };
-
 export class IskraDb extends Dexie {
   events!: Table<StoredEntry, string>;
   tombstones!: Table<{ id8: string; until: number }, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
-  snapshots!: Table<StoredSnapshot, string>;
 
   constructor(name = 'iskra') {
     super(name);
@@ -27,8 +23,6 @@ export class IskraDb extends Dexie {
       tombstones: 'id8, until',
       meta: 'key',
     });
-    // DEMO-R (W-J1.6): migawki węzłów niesione przez mesh
-    this.version(2).stores({ snapshots: 'node' });
   }
 }
 
@@ -48,7 +42,10 @@ export class DexieBag implements IngestStore {
   private readonly maxEvents: number;
   private readonly maxBytes: number;
 
-  constructor(readonly db: IskraDb, o: { maxEvents?: number; maxBytes?: number } = {}) {
+  readonly db: IskraDb;
+
+  constructor(db: IskraDb, o: { maxEvents?: number; maxBytes?: number } = {}) {
+    this.db = db;
     this.maxEvents = o.maxEvents ?? BAG_MAX_EVENTS;
     this.maxBytes = o.maxBytes ?? BAG_MAX_BYTES;
   }
@@ -125,48 +122,35 @@ export class DexieBag implements IngestStore {
     this.changed();
   }
 
-  // ── migawki (W-J1.6) ───────────────────────────────────────────────────────
   /**
-   * Podpisana migawka z węzła albo od sąsiada: zaufany węzeł, podpis, tylko nowsza `gen` niż ta, którą
-   * już mamy od tego węzła (jak `MemoryBag.acceptSnapshot`). `acked` czyści torbę jak `NODE_ACK`.
+   * Migawka od węzła (pole `snap` w /api/sync) albo z meshu: tylko od zaufanego węzła i tylko nowsza
+   * od znanej. Czyści torbę według `acked` jak `NODE_ACK` (MODEL_DANYCH.md, pkt 5; jak `MemoryBag`).
    */
   async acceptSnapshot(raw: Uint8Array, o: { trustedNodes: ReadonlySet<string>; now: number }): Promise<SnapshotVerifyResult> {
-    let node: string | undefined;
-    try {
-      node = decodeSnapshot(raw).node;
-    } catch {
-      /* verifySnapshot poda powód */
-    }
-    const current = node ? await this.db.snapshots.get(node) : undefined;
-    const r = verifySnapshot(raw, { ...o, currentGen: current?.gen });
-    if (!r.ok) return r;
-    const s = r.snapshot;
-    const ok = await this.db.transaction('rw', this.db.snapshots, async () => {
-      const cur = await this.db.snapshots.get(s.node);
-      if (cur && cur.gen >= s.gen) return false;
-      await this.db.snapshots.put({ node: s.node, gen: s.gen, raw, receivedAt: o.now });
-      return true;
-    });
-    if (!ok) return { ok: false, reason: 'stale' };
-    if (s.acked?.length) await this.applyNodeAck(s.acked.map((x) => toHex(x)), undefined, o.now);
+    const peek = verifySnapshot(raw, { ...o });
+    if (!peek.ok) return peek;
+    const key = `snap:${peek.snapshot.node}`;
+    const cur = (await this.db.meta.get(key))?.value as { gen: number; raw: Uint8Array } | undefined;
+    if (cur && peek.snapshot.gen <= cur.gen) return { ok: false, reason: 'stale' };
+    await this.db.meta.put({ key, value: { gen: peek.snapshot.gen, raw } });
+    if (peek.snapshot.acked?.length) await this.applyNodeAck(peek.snapshot.acked.map((x) => toHex(x)), undefined, o.now);
     else this.changed();
-    return r;
+    return peek;
   }
 
-  /** Najnowsze migawki (po jednej od węzła), zdekodowane; najnowsza `gen` pierwsza. */
-  async snapshots(): Promise<(SignedSnapshot & { receivedAt: number })[]> {
-    const list = await this.db.snapshots.toArray();
-    return list
-      .map((x) => {
-        const { sig: _sig, body: _body, ...s } = decodeSnapshot(x.raw);
-        return { ...s, receivedAt: x.receivedAt };
-      })
-      .sort((a, b) => b.gen - a.gen);
+  /** Do ramki `hello` i sesji plotki (W-J1.6): najnowsza migawka każdego węzła z `gen`. */
+  async snapshotGens(): Promise<{ node: string; gen: number; raw: Uint8Array }[]> {
+    const rows = await this.db.meta.where('key').startsWith('snap:').toArray();
+    return rows.map((r) => {
+      const v = r.value as { gen: number; raw: Uint8Array };
+      return { node: r.key.slice(5), gen: v.gen, raw: v.raw };
+    });
   }
 
-  /** Do ramki `hello` i do decyzji, co wysłać sąsiadowi: węzeł → (gen, raw). */
-  async snapshotGens(): Promise<StoredSnapshot[]> {
-    return this.db.snapshots.toArray();
+  /** Najnowsza migawka od każdego węzła (Wire migawki). */
+  async snapshots(): Promise<Uint8Array[]> {
+    const rows = await this.db.meta.where('key').startsWith('snap:').toArray();
+    return rows.map((r) => (r.value as { raw: Uint8Array }).raw);
   }
 
   /** Limity torby: najpierw cudze o najniższym priorytecie, potem najstarsze. SOS i własne zostają. */

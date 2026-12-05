@@ -1,5 +1,5 @@
 {
-  "description": "Potwierdzenia (MODEL_DANYCH.md, pkt 4). `phone`: torba startowa (self = residentA) + kolejne zdarzenia przez Ingest → wyniki i torba po przyjęciu. `node`: kroki /api/sync na węźle z kluczem `node` (sprawdza server/test).",
+  "description": "Potwierdzenia (MODEL_DANYCH.md, pkt 4). `phone`: torba startowa (self = residentA) + kolejne zdarzenia przez Ingest → wyniki, torba po przyjęciu i `forNode` (co telefon oddałby węzłowi: bez zdarzeń zaufanych węzłów, w kolejności prioritize). `node`: kroki /api/sync na węźle z kluczem `node` (sprawdza server/test).",
   "trustedNodes": [
     "17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce"
   ],
@@ -58,6 +58,10 @@
         ],
         "tombstones": [
           "a6a9b502b16b367b"
+        ],
+        "forNode": [
+          "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+          "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725"
         ]
       }
     },
@@ -91,7 +95,12 @@
             "delivered": false
           }
         ],
-        "tombstones": []
+        "tombstones": [],
+        "forNode": [
+          "a6a9b502b16b367be7806fb0285979f86c701cb3f49b075142db2ce5def65f4d",
+          "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+          "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725"
+        ]
       }
     },
     {
@@ -132,6 +141,10 @@
         ],
         "tombstones": [
           "a6a9b502b16b367b"
+        ],
+        "forNode": [
+          "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+          "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725"
         ]
       }
     },
@@ -170,7 +183,12 @@
             "delivered": false
           }
         ],
-        "tombstones": []
+        "tombstones": [],
+        "forNode": [
+          "a6a9b502b16b367be7806fb0285979f86c701cb3f49b075142db2ce5def65f4d",
+          "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+          "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725"
+        ]
       }
     },
     {
@@ -203,7 +221,12 @@
             "delivered": false
           }
         ],
-        "tombstones": []
+        "tombstones": [],
+        "forNode": [
+          "a6a9b502b16b367be7806fb0285979f86c701cb3f49b075142db2ce5def65f4d",
+          "f2c916611b26b37727761034a4841ccd6c1a05cc679ead0fb83ad34ddac46b9a",
+          "bfbd04b3ec59ac8bf41bc8bb9c0fbae153fce9ee5e49f78c305ccb80aab81725"
+        ]
       }
     }
   ],

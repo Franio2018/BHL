@@ -12,7 +12,10 @@ class FakeNearby implements NearbyPlugin {
   peers = new Map<string, FakeNearby>(); // endpointId → druga strona
   keepAwake = false;
   started = false;
-  constructor(readonly id: string) {}
+  readonly id: string;
+  constructor(id: string) {
+    this.id = id;
+  }
   emit(e: string, ev: unknown) {
     for (const fn of this.listeners.get(e) ?? []) fn(ev);
   }

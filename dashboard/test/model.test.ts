@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { createEvent, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
+import { IskraNode } from '../../server/src/node.ts';
+import { addItems, channelText, emptyLog, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+
+const T0 = 1_800_000_000_000;
+const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
+
+async function setup() {
+  let now = T0;
+  const nodeKey = generateKeyPair();
+  const seedKey = generateKeyPair();
+  const team = createEvent({ secretKey: seedKey.secretKey, publicKey: seedKey.publicKey, type: 'TEAM', ts: T0 - 3_600_000, data: { name: 'OSP Ekipa 1' } });
+  const node = await IskraNode.create({ dbPath: ':memory:', key: nodeKey, seed: [team.raw], clock: () => now, limits: false });
+  const trusted = new Set([toHex(nodeKey.publicKey)]);
+  const ev = (k: KeyPair, type: 'SOS' | 'HAZARD' | 'SURVEY', data: Record<string, unknown>) =>
+    createEvent({ secretKey: k.secretKey, publicKey: k.publicKey, type, ts: now, data });
+  const view = () => urgentList(addItems(emptyLog(), node.eventsJson() as unknown as NodeEventJson[], true), trusted);
+  return { node, team, ev, view, tick: (ms: number) => (now += ms) };
+}
+
+describe('panel „pilne” (W-37.2, W-37.3)', () => {
+  it('incydent, który przyszedł przez B: medyczny, 2 zgłoszenia, zweryfikowany, mesh 1 przeskok', async () => {
+    const s = await setup();
+    const [A, B] = [generateKeyPair(), generateKeyPair()];
+    const ha = s.ev(A, 'HAZARD', hazardData({ category: 'accident', pos: pos(0, T0) }));
+    s.tick(60_000);
+    const hb = s.ev(B, 'HAZARD', hazardData({ category: 'accident', pos: pos(50, T0 + 60_000) }));
+    const inj = s.ev(A, 'SURVEY', { ref: fromHex(ha.id), injured: true });
+    // B oddaje węzłowi swoje i niesione od A (1 przeskok)
+    await s.node.sync([{ raw: hb.raw }, { raw: ha.raw, hops: 1 }, { raw: inj.raw, hops: 1 }]);
+    const [it] = s.view();
+    expect(it!.details).toEqual(['🩹 medyczny', '2 zgłoszenia', 'zweryfikowany (2 niezależne zgłoszenia)', 'przyszło przez mesh, 1 przeskok']);
+    expect(it!.cls).toBe(1);
+    expect(it!.also).toEqual([shortIdHex(hb.id)]); // ASSIGN dotrze też do autora B (W-15.2)
+  });
+
+  it('SOS na górze; z przydziałem schodzi pod pozycje bez przydziału w tej samej klasie', async () => {
+    const s = await setup();
+    const [A, B, C] = [generateKeyPair(), generateKeyPair(), generateKeyPair()];
+    const fire = s.ev(C, 'HAZARD', hazardData({ category: 'fire', pos: pos(900, T0) }));
+    s.tick(1000);
+    const sos1 = s.ev(A, 'SOS', { noLocation: true });
+    s.tick(1000);
+    const sos2 = s.ev(B, 'SOS', { pos: pos(10, T0) });
+    await s.node.sync([{ raw: fire.raw }, { raw: sos1.raw }, { raw: sos2.raw }]);
+    expect(s.view().map((x) => x.id)).toEqual([sos1.id, sos2.id, fire.id]);
+
+    await s.node.assign({ ref: sos1.id, team: s.team.id });
+    const v = s.view();
+    expect(v.map((x) => x.id)).toEqual([sos2.id, sos1.id, fire.id]);
+    expect(v[1]!.assigned!.teamName).toBe('OSP Ekipa 1'); // „🚑 OSP Ekipa 1 · gg:mm” (W-38.3)
+  });
+
+  it('lista ekip z danych startowych (W-38.1)', async () => {
+    const s = await setup();
+    expect(teams(addItems(emptyLog(), s.node.eventsJson() as unknown as NodeEventJson[], true))).toEqual([{ id8: shortIdHex(s.team.id), name: 'OSP Ekipa 1' }]);
+  });
+});
+
+describe('teksty kanału', () => {
+  it.each([
+    [['node'], 0, 'bezpośrednio z telefonu'],
+    [['mesh', 'node'], 3, 'przyszło przez mesh, 3 przeskoki'],
+    [['lora'], 0, 'przyszło przez LoRa'],
+  ])('%j %i → %s', (via, hops, text) => expect(channelText(via, hops)).toBe(text));
+});
+
+describe('dziennik z /ws', () => {
+  it('ten sam id dwa razy jest raz; full zastępuje', async () => {
+    const s = await setup();
+    const items = s.node.eventsJson() as unknown as NodeEventJson[];
+    const log = addItems(addItems(emptyLog(), items), items);
+    expect(log.events).toHaveLength(items.length);
+    expect(addItems(log, [], true).events).toHaveLength(0);
+  });
+});

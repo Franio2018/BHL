@@ -31,6 +31,9 @@ describe('ack.json: potwierdzenia na telefonie (W-55.1)', () => {
         .sort((x, y) => (x.id < y.id ? -1 : 1));
       expect(got).toEqual(c.expect.bag);
       expect([...bag.tombstones.keys()].sort()).toEqual(c.expect.tombstones);
+      expect(bag.forNode().map((e) => e.id)).toEqual(c.expect.forNode);
+      // W-17.4: telefon nie oddaje węzłowi NODE_ACK ani ASSIGN
+      expect(bag.forNode().some((e) => e.type === 'NODE_ACK' || e.type === 'ASSIGN')).toBe(false);
     });
   }
 });

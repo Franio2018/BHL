@@ -59,6 +59,8 @@ export type SessionOptions = {
   log?: (msg: string) => void;
   /** Wywoływane po przyjęciu nowego zdarzenia od sąsiada. */
   onAccepted?: (r: Extract<IngestResult, { status: 'accepted' }>) => void;
+  onRejected?: (r: Extract<IngestResult, { status: 'rejected' }>) => void;
+  onSent?: (n: number) => void;
 };
 
 export class GossipSession {
@@ -75,7 +77,11 @@ export class GossipSession {
   readonly stats: SessionStats = { sentEvents: 0, receivedEvents: 0, accepted: 0, rejected: 0, sentSnaps: 0, acceptedSnaps: 0 };
   peerBag = 0;
 
-  constructor(private readonly o: SessionOptions) {}
+  private readonly o: SessionOptions;
+
+  constructor(o: SessionOptions) {
+    this.o = o;
+  }
 
   private now(): number {
     return (this.o.now ?? Date.now)();
@@ -163,6 +169,7 @@ export class GossipSession {
               this.o.onAccepted?.(r);
             } else if (r.status === 'rejected') {
               this.stats.rejected++;
+              this.o.onRejected?.(r);
               this.log(`odrzucone od sąsiada: ${r.reason}`);
             }
           }
@@ -220,6 +227,7 @@ export class GossipSession {
     for (const chunk of chunkEvents(items)) {
       await this.sendFrame({ k: 'events', items: chunk });
       this.stats.sentEvents += chunk.length;
+      this.o.onSent?.(chunk.length);
     }
   }
 

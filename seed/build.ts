@@ -37,3 +37,27 @@ export function seedJson(events: Event[]) {
     events: events.map((e) => ({ type: e.type, id: e.id, id8: shortIdHex(e.id), name: e.data.name, raw: toBase64(e.raw) })),
   };
 }
+
+/**
+ * Punkty z danych startowych w kształcie `PointState` (MODEL_DANYCH.md, pkt 5), bez prognozy.
+ * Zastępstwo, dopóki `snapshot()` z core/src/state (A3) nie liczy pełnej treści migawki.
+ */
+export function seedPointStates(events: Event[]) {
+  return events
+    .filter((e) => e.type === 'POINT')
+    .map((e) => {
+      const d = e.data as Record<string, unknown>;
+      return {
+        id: e.id,
+        name: d.name,
+        kind: d.kind,
+        pos: d.pos,
+        status: 'open',
+        people: d.people,
+        capacity: d.capacity,
+        generator: d.generator,
+        stock: d.stock,
+        updatedAt: e.ts,
+      };
+    });
+}

@@ -1,0 +1,27 @@
+// Narzędzia deweloperskie na atrapie (tylko `npm run dev`): symulują zgłoszenia z innych telefonów,
+// póki nie ma radia od A2. W konsoli: iskraDev.neighborReport('accident', 50, 1)
+import { createEvent, generateKeyPair, hazardData, toPos, type HazardCategory } from '@iskra/core';
+import type { FakeMesh } from './fake-mesh.ts';
+
+const BASE = { lat: 52.2185, lon: 20.99 };
+
+export function installDevTools(m: FakeMesh): void {
+  const near = async (metersNorth: number) => {
+    const f = await m.lastFix();
+    const base = f ?? { ...BASE, accuracy: 10, ts: Date.now() };
+    return toPos(base.lat + metersNorth / 111_320, base.lon, 10, Date.now());
+  };
+  const api = {
+    mesh: m,
+    /** Zgłoszenie z innego telefonu (nowy klucz), które przyszło przez mesh z `hops` przeskokami. */
+    async neighborReport(category: HazardCategory = 'accident', metersNorth = 50, hops = 1) {
+      const k = generateKeyPair();
+      const e = createEvent({ secretKey: k.secretKey, publicKey: k.publicKey, type: 'HAZARD', ts: Date.now(), data: hazardData({ category, pos: await near(metersNorth) }) });
+      return m.receive(e.raw, 'mesh', hops);
+    },
+    setPeers: (n: number) => m.setPeers(n),
+    /** Udawany fix GPS (domyślnie Ochota, Warszawa). */
+    setFix: (lat = BASE.lat, lon = BASE.lon, accuracy = 10) => (m.devFix = { lat, lon, accuracy, ts: Date.now() }),
+  };
+  (globalThis as Record<string, unknown>).iskraDev = api;
+}

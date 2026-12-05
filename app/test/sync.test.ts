@@ -22,9 +22,9 @@ async function startNode() {
   const team = createEvent({ secretKey: seedKey.secretKey, type: 'TEAM', ts: T0 - 1e6, data: { name: 'OSP Ekipa 1' } });
   const node = await IskraNode.create({ dbPath: ':memory:', key: nodeKey, seed: [team.raw], clock: () => (t += 10) });
   const server: Server = createNodeServer(node);
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  cleanup.push(() => server.close(), () => node.close());
+  cleanup.push(() => server.close(), () => node.shutdown());
   return { node, url, team };
 }
 

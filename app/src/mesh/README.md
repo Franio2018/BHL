@@ -19,7 +19,6 @@ await mesh.undo(item.id);                     // true = usunięte, nic nie wysz�
 
 // stan
 const list = await mesh.list();               // BagItem[] w kolejności priorytetu
-const [snap] = await mesh.snapshots();        // najnowsza podpisana migawka (DEMO-R, W-J1.6): snap.points, snap.incidents, snap.gen
 mesh.onChange(() => …);                       // nowe zdarzenie, potwierdzenie, cofnięcie, nowa migawka
 mesh.onStatus((s) => …);                      // sąsiedzi, „niosę N”, kontakt ze sztabem
 ```
@@ -40,7 +39,7 @@ mesh.onStatus((s) => …);                      // sąsiedzi, „niosę N”, ko
 
 - **W-15.3:** `NODE_ACK` i `ASSIGN` od zaufanego węzła są w torbie (`trusted: true`) i plotka niesie je jak każde zdarzenie, ale nigdy do węzła (`forNode`). Telefon, który nie był przy węźle, dostaje je od sąsiada: własne zgłoszenie dostaje `deliveredAt`, a `ASSIGN` z `ref` = moje zgłoszenie daje „🚑 Ekipa w drodze”. Fałszywe `NODE_ACK` od sąsiada (klucz spoza `seed/nodes.json`) Ingest odrzuca.
 - **W-20.2:** po `NODE_ACK` cudze zdarzenie znika z torby („niosę N” spada) i dostaje nagrobek na 48 h. Nagrobek dostaje **każde** potwierdzone krótkie id, także zdarzenia, którego telefon jeszcze nie miał (potwierdzenie doszło przez mesh przed samym zgłoszeniem); bez nagrobka zostają własne i sam `NODE_ACK`.
-- **W-J1.6:** migawka z odpowiedzi `/api/sync` (`snap`) trafia do tabeli `snapshots` (po jednej od węzła, tylko nowsza `gen`, podpis zaufanego węzła). `hello.snaps` = `[[node8, gen], …]`; po `have` sesja wysyła `snap` tylko sąsiadowi, który ma starszą albo żadną. Migawka jedzie jako `raw`, bez ponownego kodowania; jej `acked` czyści torbę jak `NODE_ACK`. Treść migawki (`points`, `incidents`) liczy A3.
+- **W-J1.6:** migawka z odpowiedzi `/api/sync` (`snap`) trafia do torby (`bag.acceptSnapshot`, tabela `meta`, klucz `snap:<węzeł>`; po jednej od węzła, tylko nowsza `gen`, podpis zaufanego węzła). UI bierze ją z `MeshApi.snapshots()`. `hello.snaps` = `[[node8, gen], …]`; po `have` sesja wysyła `snap` tylko sąsiadowi, który ma starszą albo żadną. Migawka jedzie jako `raw`, bez ponownego kodowania; jej `acked` czyści torbę jak `NODE_ACK`. Treść migawki (`points`, `incidents`) liczy A3.
 
 ## Pliki
 

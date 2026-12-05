@@ -131,6 +131,8 @@ export class Mesh {
   private tick: ReturnType<typeof setInterval> | undefined;
   private pushScheduled = false;
   readonly logs: string[] = [];
+  /** Liczniki do diagnostyki (W-25.2): przyjęte i odrzucone od sąsiadów i węzła, wysłane sąsiadom. */
+  readonly counters = { received: 0, sent: 0, rejected: 0 };
 
   private constructor(db: IskraDb, identity: Identity, o: MeshOptions) {
     this.bag = new DexieBag(db);
@@ -154,6 +156,10 @@ export class Mesh {
       now: this.now,
       intervalMs: o.syncIntervalMs,
       onState: () => this.emitStatus(),
+      onIngest: (r) => {
+        if (r.status === 'accepted') this.counters.received++;
+        else if (r.status === 'rejected') this.counters.rejected++;
+      },
     });
     this.bag.onChange(() => this.onBagChanged());
   }
@@ -191,9 +197,20 @@ export class Mesh {
     return { ...toBagItem(r.entry), holdUntil: hold > 0 ? now + hold : undefined };
   }
 
-  /** „Cofnij”: `true`, jeśli zdarzenie usunięto, zanim cokolwiek wyszło z telefonu. */
-  undo(id: string): Promise<boolean> {
-    return this.bag.undo(id, this.now());
+  /**
+   * „Cofnij”: `true`, jeśli zdarzenie usunięto, zanim cokolwiek wyszło z telefonu.
+   * Razem z nim znikają moje wstrzymane dopiski do niego (np. „Są ranni”, `SURVEY {ref}`).
+   */
+  async undo(id: string): Promise<boolean> {
+    const now = this.now();
+    const ok = await this.bag.undo(id, now);
+    if (ok) for (const e of await this.bag.all()) if (e.own && e.ref === id) await this.bag.undo(e.id, now);
+    return ok;
+  }
+
+  /** Ingest dla tego telefonu (zaufane węzły, mój klucz). */
+  get ingestOptions(): IngestOptions {
+    return this.opts;
   }
 
   /** Cała torba, w kolejności priorytetu. */
@@ -201,15 +218,7 @@ export class Mesh {
     return (await this.bag.all()).map(toBagItem);
   }
 
-  /**
-   * Najnowsze podpisane migawki (po jednej od zaufanego węzła), najnowsza pierwsza (W-J1.6).
-   * Przychodzą z węzła albo przez mesh; `points` i `incidents` to treść dla mapy (A3).
-   */
-  snapshots() {
-    return this.bag.snapshots();
-  }
-
-  /** Zmiana torby (nowe zdarzenie, potwierdzenie, cofnięcie, nowa migawka). */
+  /** Zmiana torby (nowe zdarzenie, potwierdzenie, cofnięcie). */
   onChange(fn: () => void): () => void {
     this.bagListeners.add(fn);
     return () => this.bagListeners.delete(fn);
@@ -318,7 +327,12 @@ export class Mesh {
       send: (b) => this.plugin.send({ endpointId, data: bytesToB64(b) }),
       now: this.now,
       log: (m) => this.log(`[${name}] ${m}`),
-      onAccepted: (r) => this.log(`[${name}] przyjęto ${r.event.type} ${r.entry.id8}, ${r.entry.hops} przeskok(i)`),
+      onAccepted: (r) => {
+        this.counters.received++;
+        this.log(`[${name}] przyjęto ${r.event.type} ${r.entry.id8}, ${r.entry.hops} przeskok(i)`);
+      },
+      onRejected: () => void this.counters.rejected++,
+      onSent: (n) => void (this.counters.sent += n),
     });
     this.sessions.set(endpointId, s);
     this.neighbors.set(endpointId, { endpointId, name, since: this.now() });
