@@ -15,7 +15,7 @@
 |---|---|
 | **Mieszkaniec** | Osoba poszkodowana lub świadek zdarzenia. Ma tylko telefon, często bez sieci. |
 | **Wolontariusz (kurier)** | Przemieszcza się między strefami i jego telefon fizycznie przenosi dane (data mule). |
-| **Operator punktu** | Prowadzi schron, punkt wody lub punkt ładowania. Pracuje na laptopie, który jest węzłem brzegowym. |
+| **Operator punktu** | Prowadzi schron, punkt wody lub punkt ładowania. Zmienia zapasy w widoku operatora na telefonie, który działa offline (US-17); w schronie jest też laptop, który jest węzłem brzegowym. |
 | **Koordynator sztabu** | Ma obraz sytuacji, ocenia pilność zgłoszeń, przydziela zadania, wysyła komunikaty. |
 | **Ekipa terenowa** | Służby lub ekipa techniczna wykonująca zadania. |
 | **System** | Procesy automatyczne: synchronizacja, deduplikacja, ocena wiarygodności, prognozy. |
@@ -251,7 +251,7 @@ Przy 3 osobach demo kończy się na kroku 5. Krok 6 pokazujemy tylko wtedy, gdy 
 | Poziom | UC |
 |---|---|
 | **DEMO** (12) | 05, 06, 12, 17, 18, 21, 22, 26, 27, 32, 33, 37 |
-| **MVP** (14 + fundament) | w planie: 01, 25; w fundamencie: 02, 30, 31; rezerwa: 07, 49, 50, 10, 51, 38, 44, 45, 15 |
+| **MVP** (14, w tym 3 w fundamencie) | w planie: 01, 25; w fundamencie: 02, 30, 31; rezerwa: 07, 49, 50, 10, 51, 38, 44, 45, 15 |
 | **P1** | 03, 08, 09, 11, 13, 14, 16, 20, 23, 28, 36, 39, 40, 42, 46, 52, 55, LT w UC-18 |
 | **P2** | 04, 19, 24, 29, 34, 35, 41, 43, 47, 48, 54, zdjęcia |
 
