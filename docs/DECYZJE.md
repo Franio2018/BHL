@@ -38,10 +38,10 @@
 | A13 | Role | W MVP przełącznik w ustawieniach. Tokeny ról w P1. | UC-03 |
 | A14 | Mapa | Leaflet + kafelki jednej dzielnicy (zoom 12–17) w aplikacji. Bez masowego pobierania z serwerów OSM. | UC-12 |
 | A15 | Dane startowe | `seed.json` z 8–10 punktami, wczytywany jako zdarzenia podpisane kluczem „seed”. | T-03 |
-| A16 | Zakres | DEMO 12 UC, MVP 14 UC. SMS, reputacja, zdjęcia, LoRa poza zakresem. | USE_CASES |
-| A17 | Harmonogram | Punkty kontrolne 16:00 / 22:00 / 04:00 / 09:00 (zamrożenie kodu) / 11:45 (prezentacja). | USE_CASES |
-| A18 | Cięcie MVP | UC-49 → UC-51 → UC-07 → UC-44/45/15/38. DEMO nie tniemy. | USE_CASES |
-| A19 | Podział pracy | Os. 1: fundament i sync; Os. 2: QR, krypto, HTTPS, ekipa; Os. 3: PWA mieszkańca i mapa; Os. 4: sztab, weryfikacja, punkty. | USE_CASES |
+| A16 | Zakres | W planie: DEMO (12 UC) + UC-01 i UC-25. Reszta MVP to rezerwa robiona dopiero, gdy o 04:00 działa cały scenariusz demo. Demo kończy się na kroku 5. SMS, reputacja, zdjęcia, LoRa poza zakresem. | USE_CASES |
+| A17 | Harmonogram | Punkty kontrolne 16:00 / 20:00 (szkic prezentacji) / 22:00 / 04:00 / 09:00 (zamrożenie kodu) / 11:45 (prezentacja). | USE_CASES |
+| A18 | Kolejność rezerwy i cięcia | Rezerwa MVP: UC-07 → UC-49/50 → UC-10/51 → UC-38/44/45/15. Cięcie DEMO, gdy o 22:00 jesteśmy w tyle: US-06 → US-20 → US-14 → uproszczenie US-03. | USE_CASES |
+| A19 | Podział pracy | **3 osoby.** Os. 1: dane i węzeł (model zdarzeń, podpisy, HTTPS, sync, kolejka, scalanie), prowadzi integrację; Os. 2: telefon mieszkańca (SOS, zgłoszenia, pozycja, mapa, QR); Os. 3: sztab i schron (dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard, praca offline PWA). Prezentację robimy wspólnie. | USE_CASES |
 
 - [ ] **Część A zatwierdzona** (wyjątki: ______________________)
 
@@ -56,12 +56,12 @@ UC-27 i US-16 mówią **≥ 2**, a lista „Hot” w PROPOZYCJACH mówi **≥ 3*
 - **Opcja 1:** ≥ 2 (dwa niezależne zgłoszenia wystarczą; tak działa krok 2 demo z telefonami A i B).
 - **Opcja 2:** ≥ 3 (ostrożniej, ale w demo z dwoma telefonami incydent nie zzielenieje bez potwierdzenia z trzeciego).
 - **Rekomendacja:** ≥ 2. Scenariusz demo opiera się na dwóch zgłoszeniach. Poprawić PROPOZYCJE.
-- **Kto:** Os. 4 · **Decyzja:** ✅ **≥ 2** (zweryfikowane), 0 < wynik < 2 (niepewne), ≤ 0 (fałszywy alarm). Wpisane do PROPOZYCJE.md.
+- **Kto:** Os. 3 · **Decyzja:** ✅ **≥ 2** (zweryfikowane), 0 < wynik < 2 (niepewne), ≤ 0 (fałszywy alarm). Wpisane do PROPOZYCJE.md.
 
 #### B2. Liczba dotknięć przy zgłoszeniu zagrożenia
 US-04: „Zgłaszam” → kategoria → ekran potwierdzenia „Zgłoś” (**3 dotknięcia**). UC-06 i README liczą to jako 2 dotknięcia (kategoria + potwierdzenie), pomijając przycisk „Zgłaszam”. PROPOZYCJE: dotknięcie kafelka od razu zapisuje, z 5 s na „Cofnij” (**2 dotknięcia** razem z „Zgłaszam”).
 - **Rekomendacja:** 2 dotknięcia + „Cofnij” przez 5 s, tak samo jak SOS. Spójne z kryterium „minimalna liczba kliknięć”. Zaktualizować US-04.
-- **Kto:** Os. 3 · **Decyzja:** ✅ **2 dotknięcia** („Zgłaszam” + kafelek), bez ekranu potwierdzenia, „Cofnij” przez 5 s. Wpisane do UC-06, US-04 i README.
+- **Kto:** Os. 2 · **Decyzja:** ✅ **2 dotknięcia** („Zgłaszam” + kafelek), bez ekranu potwierdzenia, „Cofnij” przez 5 s. Wpisane do UC-06, US-04 i README.
 
 #### B3. Lista kategorii zagrożeń
 UC-06 i US-04: pożar, zalanie, zawalenie, gaz, blokada drogi (**5**). PROPOZYCJE dodają 🚗 wypadek (**6**, siatka 2×3).
@@ -72,14 +72,14 @@ UC-06 i US-04: pożar, zalanie, zawalenie, gaz, blokada drogi (**5**). PROPOZYCJ
 - **Opcja 1:** 5 kategorii, „Gaz” → „Wyciek gazu”.
 - **Opcja 2:** 6 kategorii, szósta to 🩹 **„Ranni”** zamiast „Wypadek”. Daje siatkę 2×3 i od razu rozwiązuje B6: zgłoszenie „Ranni” to kategoria „medyczne” w kolejce priorytetów, dostępna już w DEMO.
 - **Rekomendacja:** opcja 2. Pasuje też do kroku 2 demo („zalana ulica, ranny”).
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ______
 
 #### B4. „Cofnij” a synchronizacja na żywo
 US-02 usuwa zdarzenie z bazy, ale węzeł rozsyła zdarzenia w < 2 s (US-08). Zdarzenie może wyjść, zanim minie 5 s, a w G-Secie nie da się go potem usunąć.
 - **Opcja 1:** zdarzenie trafia do kolejki sync dopiero po 5 s.
 - **Opcja 2:** „Cofnij” po wysłaniu tworzy zdarzenie anulujące (jak zamknięcie).
 - **Rekomendacja:** opcja 1 dla demo (prostsze), opcja 2 opisać jako zachowanie po upływie 5 s.
-- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ✅ **opcja 1:** nowe zdarzenie trafia do kolejki sync dopiero po 5 s. Po tym czasie zostaje tylko zamknięcie (`CLOSE`). Wpisane do UC-05, US-02.
+- **Kto:** Os. 1 + Os. 2 · **Decyzja:** ✅ **opcja 1:** nowe zdarzenie trafia do kolejki sync dopiero po 5 s. Po tym czasie zostaje tylko zamknięcie (`CLOSE`). Wpisane do UC-05, US-02.
 
 #### B5. Format zdarzenia i hash
 Do ustalenia przed 16:00, bo wszyscy z niego korzystają: kanoniczna serializacja przed hashowaniem (np. CBOR z posortowanymi kluczami albo JSON z posortowanymi kluczami) i funkcja hasha (np. SHA-256 z `@noble/hashes`).
@@ -106,17 +106,17 @@ UC-21 ma kategorię „medyczne”, ale w DEMO nie ma takiego typu. „Ranny” 
 #### B7. Lista „Hot” (incydenty i punkty posortowane, z ikonami i powodem)
 Nie ma jej w żadnym UC ani w budżecie godzin, a dobrze pokazuje jury deduplikację, wiarygodność i licznik przetrwania.
 - **Rekomendacja:** wersja minimalna jako część US-19 (panel boczny sztabu już jest posortowany): dodać ikonę i jednozdaniowy powód. „Rośnie: +N w 10 min” i lista na telefonie mieszkańca: P1.
-- **Kto:** Os. 4 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B8. Gdzie liczona jest deduplikacja i wiarygodność
 USE_CASES: liczy sztab. Lista Hot i znaczki na mapie mieszkańca wymagają liczenia też na telefonie.
 - **Rekomendacja:** jeden moduł w kodzie wspólnym (jak T-01), uruchamiany i w PWA, i na dashboardzie. Algorytm jest deterministyczny, więc wynik będzie ten sam.
-- **Kto:** Os. 4 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B9. Rozmiar przycisków na ekranie głównym
 US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości.
 - **Rekomendacja:** SOS ≥ 1/3, pozostałe dwa ≥ 25%. Oba warunki da się spełnić naraz.
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ______
 
 #### B10. Zegary urządzeń a „wygrywa najnowszy”
 Status punktu rozstrzyga `ts` z telefonu, a zegary offline mogą się rozjeżdżać.
@@ -126,16 +126,16 @@ Status punktu rozstrzyga `ts` z telefonu, a zegary offline mogą się rozjeżdż
 #### B11. Zapas leków w prognozie
 PROPOZYCJE pokazują „Leki na 3 dni”, ale UC-33 nie ma modelu zużycia leków.
 - **Rekomendacja:** w demo bez leków w prognozie (woda, żywność, paliwo). Leki tylko jako stan na liście punktu.
-- **Kto:** Os. 4 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B12. Drobne decyzje techniczne
 | Kwestia | Opcje | Rekomendacja | Kto | Decyzja |
 |---|---|---|---|---|
 | Zapis na węźle | SQLite / JSONL | JSONL (zero zależności natywnych) | Os. 1 | |
 | Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy) | Os. 1 | |
-| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł | Os. 4 | |
-| Kafelki mapy | skąd i która dzielnica | dzielnica: ______; kafelki wygenerowane z ekstraktu OSM albo z PMTiles | Os. 3 | |
-| `docs/DEMO_SETUP.md` | — | piszemy przy T-02 | Os. 2 | |
+| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł | Os. 3 | |
+| Kafelki mapy | skąd i która dzielnica | dzielnica: ______; kafelki wygenerowane z ekstraktu OSM albo z PMTiles | Os. 2 | |
+| `docs/DEMO_SETUP.md` | — | piszemy przy T-02 | Os. 1 | |
 | Wideo zapasowe z QR | tak / nie | tak, nagrać po punkcie 04:00 | Os. 2 | |
 
 ---
@@ -145,8 +145,9 @@ PROPOZYCJE pokazują „Leki na 3 dni”, ale UC-33 nie ma modelu zużycia lekó
 Ocena części A i planu. Każda uwaga ma propozycję zmiany do przyjęcia albo odrzucenia.
 
 #### C1. Budżet godzin nie ma zapasu
-Po dodaniu niepewnej pozycji: 67,5 h potrzebne przy ~68 h dostępnych, przy założeniu 17 h efektywnej pracy na osobę przez noc. Integracja dostała tylko 6 h.
-- **Propozycja:** MVP traktujemy z góry jako „jeśli starczy czasu”, a nie jako plan. Osoba 2 pomaga osobie 4 od początku (Os. 4 ma najwięcej pracy, 15 h, i to przy wyróżnikach na 30% oceny), a nie dopiero „jeśli skończy wcześniej”. Zob. też C8.
+Przy 3 osobach: 51 h potrzebne przy ~51 h dostępnych, bez rezerwy. Integracja dostała 5 h. Plan zakłada 17 h efektywnej pracy na osobę przez noc.
+- **Częściowo przyjęte w `eda3514`:** MVP jest już rezerwą, a nie planem, i jest lista cięcia DEMO.
+- **Do rozważenia:** osoba 2 ma 14 h samego DEMO, w tym QR (najbardziej ryzykowny element) i cały interfejs telefonu. Gdy osoba 1 skończy fundament (punkt 16:00), powinna przejąć od niej odbiór QR albo US-03. Zob. też C8.
 - **Decyzja:** ______
 
 #### C2. HTTPS: flaga Chrome jako baza, mkcert jako dodatek
