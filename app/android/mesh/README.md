@@ -7,7 +7,15 @@ cd app/android
 ./gradlew :mesh:test          # nie wymaga Android SDK
 ```
 
-Testy czytają wspólne wektory z `testvectors/` (te same co Vitest w `core/`, W-30.3).
+Testy czytają wspólne wektory z `testvectors/` (te same co Vitest w `core/`, W-30.3) i dane startowe z `seed/`.
+
+Sync z prawdziwym węzłem (test pomijany bez zmiennej):
+```
+npm run dev -w server                                          # w korzeniu repo
+ISKRA_NODE_URL=http://127.0.0.1:5080 ./gradlew :mesh:test --tests '*prawdziwy węzeł*'
+```
+
+Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`: `NodeDiscovery` (NsdManager, `_iskra._tcp`) i `SeedAssets` (`assets/iskra/` kopiowane z `seed/` zadaniem `copyIskraSeed`). Podpięcie do `MeshService` (start, `tick` po zmianie sieci i po nowym adresie z mDNS, `SeedSnapshot.install` przy pierwszym starcie) zostaje dla A2.
 
 | Plik | Co | Odpowiednik w TS | Wymagania |
 |---|---|---|---|
@@ -21,6 +29,7 @@ Testy czytają wspólne wektory z `testvectors/` (te same co Vitest w `core/`, W
 | `MemoryBag.kt` | torba w pamięci: limity 500 zdarzeń / 1 MB (SOS i własne zostają), TTL cudzych, własne 7 dni po potwierdzeniu, nagrobki 48 h z limitem 20 000 | `core/src/memory-bag.ts` | W-20.2, W-20.3, W-24.1 |
 | `Frames.kt` | ramki `hello` / `have` / `want` / `events` / `snap` / `bye`; każde pole od sąsiada sprawdzane | `app/src/mesh/frames.ts` | PROTOKOL_MESH.md, pkt 3 |
 | `GossipSession.kt` | sesja z jednym sąsiadem + plotka gorliwa; `raw` bez ponownego kodowania; sąsiad „ma” zdarzenie dopiero po udanej wysyłce; `want` też pomija hops ≥ 32 i wstrzymane | `app/src/mesh/gossip.ts` | W-J1.2, W-J1.8, W-06.7, W-15.3, W-J1.6 |
+| `NodeLink.kt` | sync z węzłem: adresy mDNS → ustawienia/QR → internet (obcy klucz z mDNS pominięty), `POST /api/sync` ≤ 256 KB, `NODE_ACK` i `out` przez `Ingest`, migawka, rytm 10 s / 30 s / 5 min, `hasNode` (bit2 `endpointInfo`); `UrlConnectionNodeHttp`; `SeedSnapshot.install` | `app/src/mesh/sync.ts` (DEMO) | W-17.1, W-17.4, W-17.5, W-01.5 |
 | `SignedSnapshot.kt` | weryfikacja migawki: zaufany węzeł, podpis, `gen` ≤ now + 5 min, tylko nowsza | `core/src/signed-snapshot.ts` | W-J1.6 |
 | `Identity.kt` | klucz telefonu: tworzony raz, prywatny zaszyfrowany AES-GCM (`AesGcmKeyWrapper`) | `app/src/mesh/identity.ts` (DEMO) | W-02.2 |
 
