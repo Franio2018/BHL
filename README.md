@@ -70,7 +70,7 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 
 ## Scenariusz demo
 1. Trzy telefony i laptop sztabu. Internet zostaje wyłączony.
-2. Telefon A zgłasza „zalana ulica, ranny”. Telefon B zgłasza to samo, więc system łączy oba zgłoszenia w jeden incydent i podnosi jego wiarygodność.
+2. Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”, więc system łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny.
 3. Telefon A przekazuje dane telefonowi C przez animowany QR, bez żadnej sieci.
 4. Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, a licznik przetrwania zaczyna odliczać.
 5. Dwie osoby offline edytowały ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu.

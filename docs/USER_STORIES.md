@@ -16,17 +16,19 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 ### T-01 · Wspólny model zdarzeń i magazyn lokalny
 `Os. 1` · `2h` · wszystkie UC
-- [ ] Typ `Event {id, v, type, author, ts, data, sig}` według [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1. `id` = hash treści, więc to samo zdarzenie ma zawsze ten sam `id`.
+Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trzeba zakodować.
+- [ ] `core/events.ts`: typ `Event {id, v, type, author, ts, data, sig}` według [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1, i typy `data` dla każdego typu zdarzenia (pkt 3). `id` = hash treści, więc to samo zdarzenie ma zawsze ten sam `id`.
 - [ ] Treść do hasha to `{v, type, author, ts, data}` zserializowane jako **JSON z posortowanymi kluczami**, w podpisanej treści tylko liczby całkowite (pozycja w mikrostopniach). `id` = SHA-256 tej treści (`@noble/hashes`) jako hex, `sig` = podpis Ed25519 nad 32 surowymi bajtami tego hasha. CBOR tylko w paczce QR (US-09).
 - [ ] Import odrzuca zdarzenia z nieznanym `v`, z `ts` ponad 5 min w przyszłości i z `data` powyżej ~1 KB (MODEL_DANYCH.md, pkt 1).
-- [ ] Typy zdarzeń:
-  - **DEMO:** `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `LOCATION_UPDATE`, `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `STOCK_DELTA {ref, resource, delta}` (`ref` = ID punktu, czyli `id` zdarzenia `POINT`) (także liczba osób jako `resource: people`), `POINT_STATUS`.
-  - **MVP:** `CONFIRM` i `DENY` (UC-07), `SURVEY` (ankieta SOS, UC-49), `CLOSE` („jestem bezpieczny”, UC-10), `TEAM` (ekipa z danych startowych), `ASSIGN` (UC-38), `TASK_STATUS` (przyjęte / w drodze / zamknięte, UC-44, UC-45, UC-15).
+- [ ] Typy zdarzeń (B5, po decyzjach B6 i C8):
+  - **DEMO:** `POINT`, `SOS`, `HAZARD {category}`, `SURVEY {ref, injured}` (przycisk „Są ranni”), `LOCATION_UPDATE`, `STOCK_DELTA {ref, resource, delta}` (także liczba osób jako `resource: people`), `POINT_STATUS`.
+  - **MVP:** `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `CONFIRM` i `DENY` (UC-07), `SURVEY` (pełna ankieta, UC-49), `CLOSE` (UC-10), `TEAM`, `ASSIGN` (UC-38), `TASK_STATUS` (UC-44, UC-45, UC-15).
   - Poziom baterii (UC-50) to pole w `data` zdarzeń `SOS` i `HAZARD`, a nie osobny typ.
-- [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia), `verifyEvent(e)` i `addEvents(list)`. `addEvents` pomija duplikaty i zdarzenia ze złym podpisem, a zwraca liczbę dodanych i odrzuconych.
-- [ ] Dexie: tabela `events` z indeksami `type`, `ts`, `author`.
-- [ ] Subskrypcja zmian (`liveQuery`), żeby UI odświeżał się po każdym imporcie.
-- [ ] Moduł wspólny dla PWA i serwera węzła (Node).
+- [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia) i `verifyEvent(e)` z 5 warunkami z MODEL_DANYCH.md, sekcja 1 (wersja, `id`, podpis, `ts` ≤ 5 min w przyszłości, `data` ≤ ~1 KB).
+- [ ] `core/store.ts`: interfejs `EventStore {put, has, all, remove}` (B22) i `MemoryStore` do testów.
+- [ ] Telefon: `DexieStore` jako skrzynka nadawcza (`outbox`) + tabele `snapshot` i `meta`, subskrypcja zmian (`liveQuery`), żeby UI odświeżał się po każdym imporcie.
+- [ ] Węzeł: `SqliteStore` przez `node:sqlite` (zapas: `JsonlStore`).
+- [ ] Moduł `core/` wspólny dla PWA i serwera węzła (Node).
 
 ### T-02 · HTTPS i WebSocket w sieci bez internetu
 `Os. 1` · `2h` · UC-17, UC-18, UC-05 · **punkt kontrolny 16:00**
@@ -41,6 +43,8 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Normy zużycia: woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h na agregat.
 - [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo.
 - [ ] Dane wczytywane jako zdarzenia podpisane kluczem „seed”, żeby przechodziły tę samą ścieżkę co reszta.
+- [ ] Jedno zgłoszenie `HAZARD` ze starą pozycją (np. fix sprzed 14 min), żeby na mapie sztabu było widać okrąg niepewności (C8).
+- [ ] Z tych samych zdarzeń przy budowaniu PWA liczona jest pierwsza migawka dołączona do aplikacji (B22).
 
 ---
 
@@ -65,7 +69,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Po 5 s przycisk znika, a zdarzenie można już tylko zamknąć (UC-10, MVP).
 
 ### US-03 · SOS bez fixu GPS
-`Os. 2` · `1,5h`
+`Os. 2` · `1h` (wersja uproszczona, C8)
 
 **Jako** mieszkaniec w budynku bez zasięgu GPS **chcę**, żeby SOS i tak zostało wysłane, **aby** brak satelitów nie opóźniał wezwania pomocy.
 
@@ -75,19 +79,20 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Każda pozycja ma **promień niepewności**: `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Przykład: pozycja sprzed 14 min ma r ≈ 1,2 km.
 - [ ] Pozycja starsza niż 15 min jest oznaczona jako „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
 - [ ] Po wysłaniu SOS aplikacja dalej szuka fixu (`watchPosition`), dopóki jest otwarta. Każdy dokładniejszy fix tworzy zdarzenie `LOCATION_UPDATE` powiązane z SOS. GPS z fixem sprzed kilku minut jest „ciepły”, więc na zewnątrz nowy fix zwykle przychodzi w ciągu sekund.
-- [ ] Gdy pozycja jest starsza niż 2 min, po SOS pojawia się pytanie **„Czy jesteś w tym miejscu?” [Tak] [Pomiń]**. „Tak” tworzy `LOCATION_CONFIRM` i zeruje wiek pozycji, a promień wraca do dokładności GPS. Pominięcie niczego nie blokuje. Wskazanie miejsca na mapie to UC-11 (P1).
+- [ ] *(MVP, C8)* Gdy pozycja jest starsza niż 2 min, po SOS pojawia się pytanie **„Czy jesteś w tym miejscu?” [Tak] [Pomiń]**. „Tak” tworzy `LOCATION_CONFIRM` i zeruje wiek pozycji, a promień wraca do dokładności GPS. Pominięcie niczego nie blokuje. Wskazanie miejsca na mapie to UC-11 (P1).
 - [ ] Gdy nie ma żadnej znanej pozycji, SOS idzie bez pozycji z flagą `noLocation`.
 - [ ] W trybie demo pozycja pochodzi z T-03.
 
 ## UC-06 · Zgłoś zagrożenie
 
 ### US-04 · Zgłoszenie zagrożenia dwoma dotknięciami
-`Os. 2` · `1,5h`
+`Os. 2` · `2h` (z przyciskiem „Są ranni”, B6)
 
 **Jako** świadek zdarzenia **chcę** zgłosić zagrożenie dwoma dotknięciami, **aby** szybko przekazać informację i wrócić do własnego bezpieczeństwa.
 - [ ] Ekran główny ma przycisk „Zgłaszam”, który otwiera siatkę 5 kategorii z dużymi ikonami: pożar, zalanie, zawalenie, gaz, blokada drogi.
 - [ ] Dotknięcie kategorii od razu tworzy zdarzenie `HAZARD {category}` z pozycją (jak w US-03). Nie ma ekranu potwierdzenia.
 - [ ] Po zapisie przez 5 s widać duży przycisk „Cofnij” z odliczaniem (jak w US-02). Z siatki kategorii można wrócić bez tworzenia zdarzenia.
+- [ ] Na tym samym ekranie jest duży, opcjonalny przycisk **„🩹 Są ranni”** (B6). Dotknięcie tworzy `SURVEY {ref: id zgłoszenia, injured: true}`, a przycisk zmienia się w „✓ Zaznaczono rannych”. Pominięcie niczego nie blokuje.
 - [ ] Zgłoszenie pojawia się na mapie telefonu (US-05) od razu, przed synchronizacją.
 
 ## UC-12 · Mapa zasobów
@@ -116,18 +121,18 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 **Jako** wolontariusz, który dotarł do schronu, **chcę**, żeby telefon sam przekazał zebrane zgłoszenia po połączeniu z Wi-Fi schronu, **aby** nie musieć nic klikać ani wiedzieć, jak działa sync.
 - [ ] Aplikacja próbuje połączyć się z węzłem co 10 s oraz od razu po zdarzeniu `online`. Adres węzła jest zapisany w konfiguracji.
-- [ ] Wymiana danych: telefon wysyła listę znanych `id`, węzeł odsyła brakujące zdarzenia i prosi o brakujące u siebie.
-- [ ] Brakujące zdarzenia przechodzą w obie strony w < 5 s od połączenia z hotspotem, bez akcji użytkownika.
-- [ ] Ponowne połączenie niczego nie duplikuje, a zerwanie w trakcie nie psuje bazy.
+- [ ] Wymiana danych według B22 (MODEL_DANYCH.md, sekcja 7): `hello` → telefon wysyła skrzynkę (`push`) → węzeł odpowiada `ack` (telefon usuwa przyjęte ze skrzynki) albo `reject` → węzeł odsyła migawkę dla roli telefonu.
+- [ ] Skrzynka trafia do węzła, a migawka wraca na telefon w < 5 s od połączenia z hotspotem, bez akcji użytkownika.
+- [ ] Ponowne połączenie niczego nie duplikuje (`id` jako klucz na węźle), a zerwanie w trakcie nie psuje bazy: niepotwierdzone zdarzenia zostają w skrzynce.
 - [ ] Zdarzenia wysyłane są w kolejności z UC-21.
-- [ ] **Pozycja z połączenia:** przy połączeniu węzeł zapisuje zdarzenie `PROXIMITY_FIX {device, nodeId, ts}` z promieniem 50 m wokół schronu. Telefon połączony z hotspotem musi być blisko. To kilka linii kodu.
+- [ ] *(MVP, C8)* **Pozycja z połączenia:** przy połączeniu węzeł zapisuje zdarzenie `PROXIMITY_FIX` z promieniem 50 m wokół schronu, tylko dla zdarzeń, których autorem jest ten telefon.
 
 ### US-08 · Węzeł rozsyła nowe zdarzenia na żywo
 `Os. 1` · `2h`
 
 **Jako** koordynator **chcę**, żeby węzeł przyjmował zdarzenia od wielu telefonów naraz i od razu rozsyłał je do wszystkich podłączonych, **aby** każdy w schronie widział aktualny stan.
-- [ ] Do węzła podłączone są 3 telefony i dashboard. Zdarzenie z telefonu A pojawia się na B, C i w dashboardzie w < 2 s.
-- [ ] Węzeł zapisuje zdarzenia na dysku, np. w SQLite albo JSONL, więc restart nie gubi danych.
+- [ ] Do węzła podłączone są 3 telefony i dashboard. Po zdarzeniu z telefonu A węzeł przelicza migawkę i rozsyła ją (`snapshot`) do B, C i dashboardu w < 2 s (B22: rozsyłamy migawkę, a nie surowe zdarzenia).
+- [ ] Węzeł zapisuje zdarzenia w SQLite przez `node:sqlite` (zapas: JSONL), więc restart nie gubi danych.
 - [ ] Węzeł weryfikuje podpisy przy imporcie (UC-30).
 
 ## UC-18 · Sync P2P przez animowany QR
@@ -148,10 +153,10 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 **Jako** kurier **chcę** zeskanować animowany kod QR i widzieć postęp odbioru, **aby** wiedzieć, kiedy mam już wszystko i mogę iść dalej.
 - [ ] Przycisk „Odbierz” otwiera tylną kamerę i skanuje przez `BarcodeDetector`, a gdy go nie ma, przez `jsQR` w Web Workerze.
 - [ ] Pasek postępu „X/K klatek” rośnie przy każdej nowej klatce. Duplikaty są ignorowane, a brakujące klatki łapane są w kolejnych obiegach pętli.
-- [ ] Po zebraniu K klatek aplikacja sprawdza hash paczki, rozpakowuje ją, weryfikuje podpisy i dodaje zdarzenia przez T-01.
+- [ ] Po zebraniu K klatek aplikacja sprawdza hash paczki, rozpakowuje ją, przelicza `id`, weryfikuje podpisy i dopisuje zdarzenia do **swojej skrzynki** (`via: 'qr'`), więc od tej chwili niesie je dalej (B22).
 - [ ] Na koniec telefon wibruje i pokazuje podsumowanie, np. „Odebrano 20 zdarzeń (3 SOS)”.
 - [ ] 20 zdarzeń przechodzi w < 30 s, także przy ~20% zgubionych klatek. Test: zasłanianie ekranu ręką.
-- [ ] **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {device: nadawca, pos: pozycja odbiorcy, ts}` z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swoje ID urządzenia. To często dokładniejsza pozycja niż stary GPS nadawcy.
+- [ ] *(MVP, C8)* **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {device: nadawca, pos: pozycja odbiorcy, ts}` z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swoje ID urządzenia. To często dokładniejsza pozycja niż stary GPS nadawcy.
 
 ### US-11 · Odrzucanie sfałszowanych danych
 `Os. 1` · `0,5h`
@@ -166,7 +171,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 `Os. 1` · `1,5h`
 
 **Jako** osoba wzywająca pomocy **chcę**, żeby przy słabym kanale moje SOS szło przed mniej ważnymi danymi, **aby** dotarło nawet wtedy, gdy przejdzie tylko część danych.
-- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne, potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze.
+- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne (`HAZARD` z `SURVEY.injured` oraz sam `SURVEY`, B6), potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze.
 - [ ] Z budżetem bajtów funkcja zwraca najdłuższy prefiks, który się mieści.
 - [ ] Testy jednostkowe:
   - przy 1 KB wychodzą wszystkie SOS przed czymkolwiek innym,
@@ -179,7 +184,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 `Os. 1` · `1,5h`
 
 **Jako** operator punktu **chcę**, żeby zmiany zapasów wprowadzone offline przez dwie osoby zsumowały się po synchronizacji, **aby** żadna zmiana nie zginęła.
-- [ ] Zmiana zapasu to zdarzenie `STOCK_DELTA {ref, resource, delta}` (`ref` = ID punktu), a stan to stan początkowy plus suma zmian.
+- [ ] Zmiana zapasu to zdarzenie `STOCK_DELTA {ref, resource, delta}` (`ref` = ID punktu, czyli `id` zdarzenia `POINT`), a stan to stan początkowy plus suma zmian.
 - [ ] Scenariusz: woda 100 l, telefon A offline −10 l, telefon B offline −5 l. Po synchronizacji w dowolnej kolejności oba urządzenia i dashboard pokazują 85 l.
 - [ ] Ponowna synchronizacja tych samych zdarzeń nie zmienia wyniku.
 
@@ -197,7 +202,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 **Jako** koordynator **chcę** widzieć jeden incydent zamiast pięciu zgłoszeń o tym samym, **aby** nie wysłać dwóch ekip w jedno miejsce.
 - [ ] Zgłoszenia przetwarzane są w kolejności czasu. Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
-- [ ] Do łączenia używamy najlepszej znanej pozycji zgłoszenia (najmniejszy promień spośród zgłoszenia, `LOCATION_UPDATE`, `LOCATION_CONFIRM` i `PROXIMITY_FIX`).
+- [ ] Do łączenia używamy najlepszej znanej pozycji zgłoszenia (najmniejszy promień spośród zgłoszenia i `LOCATION_UPDATE`; w MVP także `LOCATION_CONFIRM` i `PROXIMITY_FIX`, C8).
 - [ ] **Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie.** Tworzy osobny incydent oznaczony „pozycja niepewna”. Gdy później przyjdzie dokładniejsza pozycja, klastrowanie liczy się od nowa.
 - [ ] Incydent pokazuje liczbę zgłoszeń i czas od pierwszego zgłoszenia.
 - [ ] Testy:
