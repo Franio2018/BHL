@@ -5,14 +5,14 @@ import nodes from '../../seed/nodes.json';
 import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
 import { SimChart } from './SimChart.tsx';
-import { forecastText, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
+import { closeRefs, forecastText, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
 import { useNode } from './ws.ts';
 
 const seedAuthors: ReadonlySet<string> = new Set([String((seedFile as { author: string }).author).toLowerCase()]);
 const STATUS = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as const;
 
 export function App() {
-  const { log, node, stats, online, error, assign } = useNode();
+  const { log, node, stats, online, error, assign, close } = useNode();
   const [selected, setSelected] = useState<string>();
   const [showSim, setShowSim] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -27,7 +27,7 @@ export function App() {
     if (node) s.add(node);
     return s;
   }, [node]);
-  const items = useMemo(() => urgentList(log, trusted), [log, trusted]);
+  const items = useMemo(() => urgentList(log, trusted, now), [log, trusted, now]);
   const teamList = useMemo(() => teams(log), [log]);
   const points = useMemo(() => pointList(log, seedAuthors), [log]);
   const onSelect = useCallback((id: string) => setSelected(id), []);
@@ -55,15 +55,17 @@ export function App() {
         {items.length === 0 && <p className="muted">Brak aktywnych zgłoszeń.</p>}
         <ol className="urgent">
           {items.map((it) => (
-            <UrgentRow key={it.id} it={it} teams={teamList} selected={it.id === selected} onSelect={() => setSelected(it.id)} onAssign={(team) => assign(it.id, team, it.also)} />
+            <UrgentRow key={it.id} it={it} teams={teamList} selected={it.id === selected} onSelect={() => setSelected(it.id)} onAssign={(team) => assign(it.id, team, it.also)} onClose={() => close(closeRefs(it))} />
           ))}
         </ol>
-        <h2>Punkty ({points.length})</h2>
-        <ul className="points">
-          {points.map((p) => (
+        <h2>Punkty od najbardziej zagrożonych ({points.length})</h2>
+        <ol className="points">
+          {points.map((p, n) => (
             <li key={p.id} className={`item point ${p.forecast ? `fc-border-${p.forecast.color}` : ''}`}>
               <div className="item-head">
-                <strong>{p.name}</strong>
+                <strong>
+                  <span className="rank">{n + 1}.</span> {p.name}
+                </strong>
                 <span className={`status-${p.status}`}>{STATUS[p.status]}</span>
               </div>
               {forecastText(p) && <div className={`forecast fc-${p.forecast!.color}`}>{forecastText(p)}</div>}
@@ -78,14 +80,17 @@ export function App() {
               <div className="details">zmiana: {hhmm(p.updatedAt)}</div>
             </li>
           ))}
-        </ul>
+        </ol>
       </aside>
     </div>
   );
 }
 
-function UrgentRow({ it, teams, selected, onSelect, onAssign }: { it: UrgentItem; teams: { id8: string; name: string }[]; selected: boolean; onSelect: () => void; onAssign: (team: string) => void }) {
+function UrgentRow({
+  it, teams, selected, onSelect, onAssign, onClose,
+}: { it: UrgentItem; teams: { id8: string; name: string }[]; selected: boolean; onSelect: () => void; onAssign: (team: string) => void; onClose: () => void }) {
   const [team, setTeam] = useState(teams[0]?.id8 ?? '');
+  const [confirm, setConfirm] = useState(false);
   useEffect(() => {
     if (!team && teams[0]) setTeam(teams[0].id8);
   }, [teams, team]);
@@ -113,7 +118,29 @@ function UrgentRow({ it, teams, selected, onSelect, onAssign }: { it: UrgentItem
         <button className="btn send" disabled={!team} onClick={() => onAssign(team)}>
           {it.assigned ? 'Zmień ekipę' : 'Wyślij pomoc'}
         </button>
+        {!confirm && (
+          <button className="btn close" onClick={() => setConfirm(true)}>
+            Zamknij
+          </button>
+        )}
       </div>
+      {confirm && (
+        <div className="confirm" onClick={(e) => e.stopPropagation()}>
+          <span>Na pewno? {it.kind === 'sos' ? 'SOS' : 'Incydent'} zniknie z pilnych na wszystkich telefonach.</span>
+          <button
+            className="btn close-yes"
+            onClick={() => {
+              setConfirm(false);
+              onClose();
+            }}
+          >
+            Tak, zamknij
+          </button>
+          <button className="btn close" onClick={() => setConfirm(false)}>
+            Nie
+          </button>
+        </div>
+      )}
     </li>
   );
 }

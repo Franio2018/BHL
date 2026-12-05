@@ -1,6 +1,6 @@
 // Obraz sytuacji sztabu z dziennika węzła (widok `staff`). Czyste funkcje, testy w dashboard/test.
 import {
-  credibilityText, decodeWire, DEFAULT_NORMS, fromBase64, incidents, points, shortIdHex, sosList,
+  credibilityText, decodeWire, DEFAULT_NORMS, fromBase64, incidents, isStalePos, points, radius, shortIdHex, sosList,
   type Event, type EventMeta, type HazardCategory, type Incident, type PointState, type Pos, type SosState,
 } from '@iskra/core';
 
@@ -92,11 +92,39 @@ export function peopleText(n: number): string {
   return n >= 6 ? 'osób: 6 lub więcej' : n >= 3 ? 'osób: 3–5' : `osób: ${n}`;
 }
 
+function agoText(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'przed chwilą';
+  if (min < 60) return `${min} min temu`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `${h} h temu` : `${Math.floor(h / 24)} dni temu`;
+}
+
+/**
+ * Wiek fixu przy SOS (W-37.4): „pozycja 3 min temu, ±262 m” (promień = radius(pos, teraz), jak okrąg
+ * na mapie); po 15 min „📍 ostatnio widziany 40 min temu, ±3,4 km”.
+ */
+export function positionText(pos: Pos, now: number): string {
+  const r = Math.round(radius(pos, now));
+  const acc = r >= 1000 ? `±${(r / 1000).toFixed(1).replace('.', ',')} km` : `±${r} m`;
+  const age = agoText(Math.max(0, now - pos.fixTs));
+  return isStalePos(pos, now) ? `📍 ostatnio widziany ${age}, ${acc}` : `pozycja ${age}, ${acc}`;
+}
+
+/**
+ * „Zamknij” (W-37.6): CLOSE {resolved} od węzła do każdego zgłoszenia incydentu, nie tylko do jego id.
+ * Telefony po NODE_ACK nie niosą cudzych zgłoszeń, więc każdy autor musi dostać CLOSE ze swoim id (W-15.5).
+ */
+export function closeRefs(it: Pick<UrgentItem, 'id' | 'incident'>): string[] {
+  const short = shortIdHex(it.id);
+  return [it.id, ...(it.incident?.reportIds ?? []).filter((x) => x !== short)];
+}
+
 /**
  * Panel „pilne” (W-37.3): klasa priorytetu (SOS 0, incydent z rannymi 1, reszta 3), w klasie
  * pozycje bez przydziału nad przydzielonymi (LOGIKA.md, pkt 3a), potem starsze najpierw.
  */
-export function urgentList(log: Log, trustedNodes: ReadonlySet<string>): UrgentItem[] {
+export function urgentList(log: Log, trustedNodes: ReadonlySet<string>, now?: number): UrgentItem[] {
   const opts = { trustedNodes, meta: log.meta };
   const out: UrgentItem[] = [];
   for (const s of sosList(log.events, opts)) {
@@ -112,7 +140,7 @@ export function urgentList(log: Log, trustedNodes: ReadonlySet<string>): UrgentI
         ...(s.injured ? ['🩹 ranni'] : []),
         ...(s.people !== undefined ? [peopleText(s.people)] : []),
         ...(s.battery !== undefined ? [`bateria ${s.battery}%`] : []),
-        ...(s.pos ? [] : ['brak pozycji']),
+        ...(s.pos ? (now !== undefined ? [positionText(s.pos, now)] : []) : ['brak pozycji']),
         channelText(s.via, s.hops),
       ],
       ...(s.pos ? { pos: s.pos } : {}),

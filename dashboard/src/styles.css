@@ -346,3 +346,39 @@ body,
   color: var(--muted);
   font-weight: 600;
 }
+
+/* ── „Zamknij” z potwierdzeniem i ranking punktów (W-37.5, W-37.6) ── */
+.btn.close {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px;
+  background: #2a1016;
+  border-radius: 8px;
+}
+
+.confirm span {
+  flex: 1 1 100%;
+}
+
+.btn.close-yes {
+  background: var(--sos);
+  color: #fff;
+}
+
+.rank {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.assign {
+  flex-wrap: wrap;
+}

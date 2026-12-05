@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
+import { createEvent, decodeWire, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, channelText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, channelText, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -61,6 +61,45 @@ describe('panel „pilne” (W-37.2, W-37.3)', () => {
     const [it] = s.view();
     expect(it!.details.slice(0, 4)).toEqual(['🧱 uwięzieni', '🩹 ranni', 'osób: 3–5', 'brak pozycji']);
     expect([1, 2, 3, 6].map(peopleText)).toEqual(['osób: 1', 'osób: 2', 'osób: 3–5', 'osób: 6 lub więcej']);
+  });
+
+  it('SOS: bateria, wiek fixu i promień jak okrąg na mapie; po 15 min „ostatnio widziany” (W-37.4)', async () => {
+    const s = await setup();
+    const A = generateKeyPair();
+    const sos = s.ev(A, 'SOS', { pos: pos(0, T0 - 3 * 60_000), battery: 41 });
+    await s.node.sync([{ raw: sos.raw }]);
+    const log = addItems(emptyLog(), s.node.eventsJson() as unknown as NodeEventJson[], true);
+    const trusted = new Set([s.node.publicKey]);
+    // acc 10 m + 180 s × 1,4 m/s = 262 m
+    expect(urgentList(log, trusted, T0)[0]!.details).toContain('pozycja 3 min temu, ±262 m');
+    expect(urgentList(log, trusted, T0)[0]!.details).toContain('bateria 41%');
+    expect(positionText(pos(0, T0), T0 + 40 * 60_000)).toBe('📍 ostatnio widziany 40 min temu, ±3,4 km');
+  });
+
+  it('„Zamknij”: CLOSE od węzła do każdego zgłoszenia, incydent i SOS znikają z pilnych (W-37.6)', async () => {
+    const s = await setup();
+    const [A, B, C] = [generateKeyPair(), generateKeyPair(), generateKeyPair()];
+    const ha = s.ev(A, 'HAZARD', hazardData({ category: 'fire', pos: pos(0, T0) }));
+    s.tick(60_000);
+    const hb = s.ev(B, 'HAZARD', hazardData({ category: 'fire', pos: pos(40, T0 + 60_000) }));
+    const sos = s.ev(C, 'SOS', { noLocation: true });
+    await s.node.sync([ha, hb, sos].map((e) => ({ raw: e.raw })));
+    const [first, second] = s.view();
+    expect(first!.kind).toBe('sos');
+    const inc = second!;
+    expect(closeRefs(inc)).toEqual([ha.id, shortIdHex(hb.id)]);
+    expect(closeRefs(first!)).toEqual([sos.id]);
+
+    for (const ref of closeRefs(inc)) await s.node.close({ ref });
+    expect(s.view().map((x) => x.id)).toEqual([sos.id]);
+    await s.node.close({ ref: sos.id });
+    expect(s.view()).toEqual([]);
+
+    // CLOSE podpisane kluczem węzła, resolved, po jednym na zgłoszenie
+    const closes = s.node.store.all().map((e) => decodeWire(e.raw)).filter((e) => e.type === 'CLOSE');
+    expect(closes).toHaveLength(3);
+    expect(closes.every((e) => e.author === s.node.publicKey && e.data.reason === 'resolved')).toBe(true);
+    expect(closes.map((e) => toHex(e.data.ref as Uint8Array)).sort()).toEqual([ha.id, hb.id, sos.id].sort());
   });
 
   it('lista ekip z danych startowych (W-38.1)', async () => {
