@@ -1,0 +1,30 @@
+// Czysta logika MeshService (MVP, A2): format, podpisy, Ingest, torba, sesja plotki.
+// Zwykły moduł Kotlin/JVM: testy JUnit działają bez Android SDK i bez telefonu (W-K10).
+// Aplikacja (:app) dołącza go jako `implementation project(':mesh')`.
+apply plugin: 'org.jetbrains.kotlin.jvm'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+compileKotlin {
+    kotlinOptions.jvmTarget = '17'
+}
+compileTestKotlin {
+    kotlinOptions.jvmTarget = '17'
+}
+
+dependencies {
+    // Ed25519 (klucz telefonu, podpis, weryfikacja). Pakiet org.bouncycastle nie koliduje z okrojonym BC w Androidzie.
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.79'
+    testImplementation "junit:junit:$junitVersion"
+    // tylko do czytania wektorów z testvectors/*.json
+    testImplementation 'org.json:json:20240303'
+}
+
+test {
+    // wspólne wektory TS ↔ Kotlin (W-30.3)
+    systemProperty 'iskra.testvectors', file('../../../testvectors').absolutePath
+    testLogging { events 'failed'; exceptionFormat 'full' }
+}
