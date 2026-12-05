@@ -1,7 +1,7 @@
 // Obraz sytuacji na telefonie: merge(migawki, torba) (W-12.3, LOGIKA.md, pkt 7).
 // Czyste funkcje (testowane w app/test); hooki z API są w hooks.ts.
 import {
-  assignedFor, assignments, decodeSnapshot, incidentOf, merge, toHex,
+  assignedFor, assignments, decodeSnapshot, incidentOf, incidents, merge, toHex, validCloses,
   type Event, type EventMeta, type Incident, type PointState, type SignedSnapshot, type Situation,
 } from '@iskra/core';
 import type { BagItem, Fix, LinkName, MeshStatus } from './api/mesh.ts';
@@ -96,8 +96,10 @@ export function phonePoints(
 export type MyReport = {
   item: BagItem;
   kind: 'SOS' | 'HAZARD';
-  status: 'held' | 'waiting' | 'delivered' | 'assigned';
+  status: 'held' | 'waiting' | 'delivered' | 'assigned' | 'closed';
   deliveredAt?: number;
+  /** Ważne CLOSE (W-10.1, W-15.5): moje safe/mistake albo resolved od węzła. */
+  closed?: { by: 'author' | 'node'; reason: string; at: number };
   assigned?: { teamName: string; at: number; id: string };
 };
 
@@ -118,20 +120,31 @@ export function myReports(
     [...seed, ...bag.map((b) => b.event)],
     trustedNodes,
   );
+  const all = [...seed, ...bag.map((b) => b.event)];
+  const closes = validCloses(all, trustedNodes);
+  // Węzeł zamyka incydent jednym CLOSE do jego id (najstarszego zgłoszenia), niekoniecznie mojego.
+  let closedIncidents: Incident[] | undefined;
+  const closedByIncident = (id: string) => {
+    closedIncidents ??= incidents(all, { trustedNodes, includeClosed: true }).filter((i) => i.closed === 'resolved');
+    const inc = closedIncidents.find((i) => i.reportIds.includes(id.slice(0, 16)));
+    return inc ? closes.get(all.find((e) => e.id.startsWith(inc.id.slice(0, 16)))?.id ?? '') : undefined;
+  };
   const out: MyReport[] = [];
   for (const item of bag) {
     const t = item.event.type;
     if (!item.own || (t !== 'SOS' && t !== 'HAZARD')) continue;
+    const closed = closes.get(item.event.id) ?? (t === 'HAZARD' ? closedByIncident(item.event.id) : undefined);
     const a = t === 'HAZARD' ? incidentOf(list, item.event.id)?.assigned : assignedFor([item.event.id], assigns);
     const deliveredAt =
       item.deliveredAt ?? (reached?.snapshotGen !== undefined && reached.covered.has(item.event.id.slice(0, 16)) ? reached.snapshotGen : undefined);
-    const status = a ? 'assigned' : deliveredAt ? 'delivered' : item.holdUntil && item.holdUntil > now ? 'held' : 'waiting';
+    const status = closed ? 'closed' : a ? 'assigned' : deliveredAt ? 'delivered' : item.holdUntil && item.holdUntil > now ? 'held' : 'waiting';
     out.push({
       item,
       kind: t,
       status,
       ...(deliveredAt ? { deliveredAt } : {}),
       ...(a ? { assigned: { teamName: a.teamName, at: a.at, id: a.id } } : {}),
+      ...(closed ? { closed } : {}),
     });
   }
   return out.sort((x, y) => y.item.event.ts - x.item.event.ts);
@@ -204,6 +217,8 @@ export function statusText(r: MyReport): string {
       return `✓ dotarło do sztabu ${hhmm(r.deliveredAt!)}`;
     case 'assigned':
       return `🚑 ekipa w drodze: ${r.assigned!.teamName} (${hhmm(r.assigned!.at)})`;
+    case 'closed':
+      return closedText(r.closed!);
   }
 }
 
@@ -230,4 +245,10 @@ export function meshBadge(hops: number): string {
 /** „2 osoby”, „5 osób”. */
 export function persons(n: number): string {
   return `${n} ${plural(n, 'osoba', 'osoby', 'osób')}`;
+}
+
+/** „zamknięte · jestem bezpieczny” / „· pomyłka” / „zamknięte przez sztab 14:30” (W-10.1, W-15.5). */
+export function closedText(c: { by: 'author' | 'node'; reason: string; at: number }): string {
+  if (c.by === 'node') return `✓ zamknięte przez sztab ${hhmm(c.at)}`;
+  return c.reason === 'safe' ? 'zamknięte · jestem bezpieczny' : 'zamknięte · pomyłka';
 }

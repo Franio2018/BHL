@@ -37,6 +37,12 @@ export async function publishDeny(ref: string): Promise<string> {
   return id;
 }
 
+/** „Jestem bezpieczny” (`safe`) albo „To była pomyłka” (`mistake`) do własnego zgłoszenia (W-10.1). */
+export async function publishClose(ref: string, reason: 'safe' | 'mistake'): Promise<string> {
+  const { id } = await mesh.publish({ type: 'CLOSE', data: { ref: fromHex(ref), reason } });
+  return id;
+}
+
 export function vibrate(pattern: number | number[]): void {
   try {
     navigator.vibrate?.(pattern);
