@@ -1,7 +1,7 @@
 // Treść migawki (W-J1.6, MODEL_DANYCH.md, pkt 5).
 import { describe, expect, it } from 'vitest';
 import {
-  createEvent, findAuthorKey, fromHex, generateKeyPair, SNAPSHOT_MAX, SNAPSHOT_MAX_INCIDENTS, SNAPSHOT_MAX_SOS,
+  createEvent, findAuthorKey, fromHex, generateKeyPair, SNAPSHOT_MAX,
   signSnapshot, snapshotContent, toHex, verifySnapshot, type Event, type KeyPair, type Pos,
 } from '../src/index.ts';
 
@@ -68,14 +68,27 @@ describe('snapshotContent()', () => {
     }
   });
 
-  it('limit 24 KB: najwięcej incydentów i SOS z 500 krótkimi id w acked (widok staff)', () => {
-    const { evs } = world(SNAPSHOT_MAX_INCIDENTS + 10, SNAPSHOT_MAX_SOS + 10);
+  it('limit 24 KB: przy nadmiarze odpadają incydenty, SOS zostają wszystkie; mieści się z 500 id w acked', () => {
+    const { evs } = world(80, 40);
     const content = snapshotContent(evs, 'staff', { trustedNodes, seedAuthors });
-    expect(content.incidents).toHaveLength(SNAPSHOT_MAX_INCIDENTS);
-    expect(content.sos).toHaveLength(SNAPSHOT_MAX_SOS);
+    expect(content.sos).toHaveLength(40); // pełna lista SOS (W-52.1)
+    expect(content.incidents.length).toBeGreaterThan(0);
+    expect(content.incidents.length).toBeLessThan(80);
     const acked = Array.from({ length: 500 }, (_, i) => fromHex(i.toString(16).padStart(16, '0')));
     const raw = signSnapshot({ view: 'staff', ...content, acked }, NODE, T0);
     expect(raw.length).toBeLessThanOrEqual(SNAPSHOT_MAX);
+    // resident nie ma SOS, więc mieści więcej incydentów
+    const r = snapshotContent(evs, 'resident', { trustedNodes, seedAuthors });
+    expect(r.incidents.length).toBeGreaterThan(content.incidents.length);
+    expect(signSnapshot({ view: 'resident', ...r, acked }, NODE, T0).length).toBeLessThanOrEqual(SNAPSHOT_MAX);
+  });
+
+  it('gdy budżet nie mieści nawet samych SOS, zostają najpilniejsze SOS i żaden incydent', () => {
+    const { evs } = world(10, 30);
+    const c = snapshotContent(evs, 'staff', { trustedNodes, seedAuthors, budget: 4000 });
+    expect(c.incidents).toHaveLength(0);
+    expect(c.sos!.length).toBeGreaterThan(0);
+    expect(c.sos!.length).toBeLessThan(30);
   });
 
   it('przy nadmiarze zostają incydenty z rannymi, potem najnowsze', () => {
