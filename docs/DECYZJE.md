@@ -28,11 +28,11 @@
 | A3 | Magazyn i podpisy | IndexedDB przez Dexie; Ed25519 przez `@noble/ed25519` (działa bez secure context). | USE_CASES, założenie 1 |
 | A4 | Platforma demo | Android + Chrome. iOS tylko na slajd. | USE_CASES, założenie 2 |
 | A5 | HTTPS | `mkcert` na laptopie, certyfikat CA na telefonach demo. Awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure`. Test w pierwszych 3 h. | USE_CASES, założenie 3 |
-| A6 | GPS i niepewna pozycja | Czekamy najwyżej 3 s, potem ostatnia znana pozycja albo `noLocation`. Pozycja to okrąg: `r = dokładność GPS + wiek × 1,4 m/s`; starsza niż 30 min to „ostatnio widziany”. Uzupełnienia: `LOCATION_UPDATE` (nowy fix), `LOCATION_CONFIRM` („Czy jesteś w tym miejscu?” przy pozycji starszej niż 2 min), `PROXIMITY_FIX` (z przekazania QR: 5 m; z połączenia ze schronem: 50 m). | USE_CASES, założenie 4; US-03, US-07, US-10 |
+| A6 | GPS i niepewna pozycja | Czekamy najwyżej 3 s, potem ostatnia znana pozycja albo `noLocation`. Pozycja to okrąg: `r = dokładność GPS + wiek × 1,4 m/s`; starsza niż 15 min to „ostatnio widziany”. Uzupełnienia: `LOCATION_UPDATE` (nowy fix), `LOCATION_CONFIRM` („Czy jesteś w tym miejscu?” przy pozycji starszej niż 2 min), `PROXIMITY_FIX` (z przekazania QR: 5 m; z połączenia ze schronem: 50 m). | USE_CASES, założenie 4; US-03, US-07, US-10 |
 | A7 | Protokół sync | Telefon wysyła listę znanych `id`, węzeł odsyła brakujące i prosi o swoje. Próba co 10 s i po zdarzeniu `online`. | UC-17, US-07 |
 | A8 | QR | CBOR + deflate, klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`, 5 fps, korekcja M, Wake Lock. Skan: `BarcodeDetector`, zapas `jsQR` w Web Workerze. **Luby Transform w P1.** | UC-18, US-09, US-10 |
 | A9 | Kolejka priorytetów | SOS → medyczne → zasoby → reszta, w kategorii starsze najpierw. | UC-21 |
-| A10 | Deduplikacja | Ta sama kategoria, ≤ 200 m od pierwszego zgłoszenia, ≤ 15 min od ostatniego, liczone z najlepszej znanej pozycji. Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie („pozycja niepewna”). Wynik niezależny od kolejności napływu. | UC-26, US-15 |
+| A10 | Deduplikacja | Ta sama kategoria, ≤ 200 m od pierwszego zgłoszenia, ≤ 30 min od ostatniego, liczone z najlepszej znanej pozycji. Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie („pozycja niepewna”). Wynik niezależny od kolejności napływu. | UC-26, US-15 |
 | A11 | Prognoza przetrwania | Woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h niezależnie od liczby osób. Prognoza = minimum. Czerwony < 12 h, żółty < 24 h. | UC-33, US-18 |
 | A12 | SOS | Przytrzymanie 2 s, potem 5 s na „Cofnij”. | UC-05 |
 | A13 | Role | W MVP przełącznik w ustawieniach. Tokeny ról w P1. | UC-03 |
