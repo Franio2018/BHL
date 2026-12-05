@@ -7,6 +7,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 **Status:** koncepcja. Implementacja w toku.
 
 📋 Pełna lista przypadków użycia: [docs/USE_CASES.md](docs/USE_CASES.md)
+🧩 Historyjki użytkownika (DEMO): [docs/USER_STORIES.md](docs/USER_STORIES.md)
 🔍 Analiza podobnych rozwiązań: [docs/RESEARCH.md](docs/RESEARCH.md)
 💡 Propozycje do decyzji (lista „Hot”, przyciski, CRDT bez Automerge, ryzyko HTTPS): [docs/PROPOZYCJE.md](docs/PROPOZYCJE.md)
 

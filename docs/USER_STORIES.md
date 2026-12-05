@@ -1,0 +1,274 @@
+# Historyjki użytkownika: poziom DEMO
+
+Historyjki realizują 12 przypadków użycia z poziomu **DEMO** z [USE_CASES.md](USE_CASES.md): UC-05, 06, 12, 17, 18, 21, 22, 26, 27, 32, 33, 37. Na początku są 3 zadania techniczne (T-xx), bez których żadna historyjka nie zadziała.
+
+Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akceptacji do odhaczania. `Os.` i `h` są zgodne z budżetem w USE_CASES.md.
+
+## Definicja „gotowe” (dotyczy każdej historyjki)
+- Działa na telefonie z Androidem w Chrome, **w trybie samolotowym** (tam, gdzie historyjka dotyczy telefonu).
+- Każde tworzone zdarzenie jest podpisane i zapisane w IndexedDB, zanim UI pokaże sukces.
+- Interfejs: wysoki kontrast, elementy dotykowe co najmniej 48 px, bez tekstu poniżej 16 px.
+- Kod jest w `main`, a historyjka sprawdzona na drugim urządzeniu przez inną osobę z zespołu.
+
+---
+
+## Zadania techniczne (fundament)
+
+### T-01 · Wspólny model zdarzeń i magazyn lokalny
+`Os. 1` · `2h` · wszystkie UC
+- [ ] Typ `Event {id, type, author, ts, data, sig}`. `id` = hash treści, więc to samo zdarzenie ma zawsze ten sam `id`.
+- [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia), `verifyEvent(e)` i `addEvents(list)`. `addEvents` pomija duplikaty i zdarzenia ze złym podpisem, a zwraca liczbę dodanych i odrzuconych.
+- [ ] Dexie: tabela `events` z indeksami `type`, `ts`, `author`.
+- [ ] Subskrypcja zmian (`liveQuery`), żeby UI odświeżał się po każdym imporcie.
+- [ ] Moduł wspólny dla PWA i serwera węzła (Node).
+
+### T-02 · HTTPS i WebSocket w sieci bez internetu
+`Os. 2` · `2h` · UC-17, UC-18, UC-05 · **punkt kontrolny 16:00**
+- [ ] Laptop wystawia hotspot, a serwer Node serwuje PWA i `wss://` z certyfikatem `mkcert`.
+- [ ] Główny certyfikat `mkcert` zainstalowany na wszystkich telefonach demo. Instrukcja krok po kroku w `docs/DEMO_SETUP.md`.
+- [ ] Telefon bez internetu otwiera PWA z laptopa, ma dostęp do kamery i geolokalizacji, a połączenie `wss://` działa.
+- [ ] Plan awaryjny przetestowany: flaga `unsafely-treat-insecure-origin-as-secure`.
+
+### T-03 · Dane startowe
+`Os. 4` · `1h` · UC-12, UC-26, UC-32, UC-33, UC-37
+- [ ] `seed.json`: 8–10 punktów w wybranej dzielnicy (woda, ładowanie, schron, apteka) z zapasami i liczbą osób.
+- [ ] Normy zużycia: woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h na agregat.
+- [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo.
+- [ ] Dane wczytywane jako zdarzenia podpisane kluczem „seed”, żeby przechodziły tę samą ścieżkę co reszta.
+
+---
+
+## UC-05 · Wyślij SOS
+
+### US-01 · SOS jednym przytrzymaniem
+`Os. 3` · `1,5h`
+
+**Jako** mieszkaniec w niebezpieczeństwie **chcę** wezwać pomoc, przytrzymując jeden duży przycisk, **aby** w stresie nie musieć niczego pisać ani szukać w menu.
+- [ ] Przycisk SOS zajmuje co najmniej 1/3 ekranu głównego i jest czerwony.
+- [ ] Przytrzymanie pokazuje pierścień postępu. Puszczenie przed upływem 2 s niczego nie wysyła.
+- [ ] Po 2 s powstaje zdarzenie `SOS` z pozycją, czasem i podpisem, a telefon wibruje.
+- [ ] Ekran potwierdzenia: „SOS zapisane, wyślemy je przy pierwszej okazji” i licznik zdarzeń w kolejce.
+- [ ] Działa w trybie samolotowym.
+
+### US-02 · Cofnięcie przypadkowego SOS
+`Os. 3` · `0,5h`
+
+**Jako** mieszkaniec **chcę** móc cofnąć SOS w ciągu 5 sekund, **aby** przypadkowe wezwanie nie angażowało służb.
+- [ ] Po wysłaniu przez 5 s widać duży przycisk „Cofnij” z odliczaniem.
+- [ ] „Cofnij” usuwa zdarzenie z bazy lokalnej, zanim trafi do kolejki synchronizacji.
+- [ ] Po 5 s przycisk znika, a zdarzenie można już tylko zamknąć (UC-10, MVP).
+
+### US-03 · SOS bez fixu GPS
+`Os. 3` · `1h`
+
+**Jako** mieszkaniec w budynku bez zasięgu GPS **chcę**, żeby SOS i tak zostało wysłane, **aby** brak satelitów nie opóźniał wezwania pomocy.
+- [ ] Aplikacja czeka na fix najwyżej 3 s. Potem używa ostatniej znanej pozycji i zapisuje jej wiek, np. „pozycja sprzed 14 min”.
+- [ ] Gdy nie ma żadnej znanej pozycji, SOS idzie bez pozycji z flagą `noLocation`.
+- [ ] Gdy później złapie się fix, powstaje zdarzenie uzupełniające `LOCATION_UPDATE` powiązane z SOS.
+- [ ] W trybie demo pozycja pochodzi z T-03.
+
+## UC-06 · Zgłoś zagrożenie
+
+### US-04 · Zgłoszenie zagrożenia dwoma dotknięciami
+`Os. 3` · `1,5h`
+
+**Jako** świadek zdarzenia **chcę** zgłosić zagrożenie dwoma dotknięciami, **aby** szybko przekazać informację i wrócić do własnego bezpieczeństwa.
+- [ ] Ekran główny ma przycisk „Zgłaszam”, który otwiera siatkę 5 kategorii z dużymi ikonami: pożar, zalanie, zawalenie, gaz, blokada drogi.
+- [ ] Dotknięcie kategorii otwiera ekran potwierdzenia z pozycją (jak w US-03) i przyciskiem „Zgłoś”. Drugie dotknięcie tworzy zdarzenie `HAZARD`.
+- [ ] Na każdym etapie można wrócić bez tworzenia zdarzenia.
+- [ ] Zgłoszenie pojawia się na mapie telefonu (US-05) od razu, przed synchronizacją.
+
+## UC-12 · Mapa zasobów
+
+### US-05 · Mapa punktów bez internetu
+`Os. 3` · `3h`
+
+**Jako** mieszkaniec bez internetu **chcę** zobaczyć na mapie najbliższe punkty z wodą, prądem, schronieniem i lekami, **aby** wiedzieć, dokąd iść.
+- [ ] Kafelki jednej dzielnicy (zoom 12–17) są dołączone do aplikacji. W trybie samolotowym mapa się renderuje i nie pokazuje szarych pól w obszarze demo.
+- [ ] Punkty pochodzą z lokalnej bazy (T-03 i późniejsze sync). Każdy typ ma własną ikonę i kolor, a na ekranie jest legenda.
+- [ ] Dotknięcie punktu pokazuje nazwę, typ, status (otwarty, pełny, zamknięty) i stan zapasów.
+- [ ] Widać własną pozycję oraz własne zgłoszenia.
+
+### US-06 · Filtr typów punktów
+`Os. 3` · `1h`
+
+**Jako** mieszkaniec **chcę** jednym dotknięciem pokazać tylko jeden typ punktu, np. wodę, **aby** nie szukać na zatłoczonej mapie.
+- [ ] Nad mapą są przełączniki typów (woda, prąd, schron, apteka), wszystkie domyślnie włączone.
+- [ ] Przełączenie od razu ukrywa lub pokazuje punkty danego typu.
+- [ ] Wybór filtrów jest zapamiętany po ponownym uruchomieniu aplikacji.
+
+## UC-17 · Automatyczny sync z węzłem brzegowym
+
+### US-07 · Telefon sam oddaje dane po dotarciu do schronu
+`Os. 1` · `3h`
+
+**Jako** wolontariusz, który dotarł do schronu, **chcę**, żeby telefon sam przekazał zebrane zgłoszenia po połączeniu z Wi-Fi schronu, **aby** nie musieć nic klikać ani wiedzieć, jak działa sync.
+- [ ] Aplikacja próbuje połączyć się z węzłem co 10 s oraz od razu po zdarzeniu `online`. Adres węzła jest zapisany w konfiguracji.
+- [ ] Wymiana danych: telefon wysyła listę znanych `id`, węzeł odsyła brakujące zdarzenia i prosi o brakujące u siebie.
+- [ ] Brakujące zdarzenia przechodzą w obie strony w < 5 s od połączenia z hotspotem, bez akcji użytkownika.
+- [ ] Ponowne połączenie niczego nie duplikuje, a zerwanie w trakcie nie psuje bazy.
+- [ ] Zdarzenia wysyłane są w kolejności z UC-21.
+
+### US-08 · Węzeł rozsyła nowe zdarzenia na żywo
+`Os. 1` · `2h`
+
+**Jako** koordynator **chcę**, żeby węzeł przyjmował zdarzenia od wielu telefonów naraz i od razu rozsyłał je do wszystkich podłączonych, **aby** każdy w schronie widział aktualny stan.
+- [ ] Do węzła podłączone są 3 telefony i dashboard. Zdarzenie z telefonu A pojawia się na B, C i w dashboardzie w < 2 s.
+- [ ] Węzeł zapisuje zdarzenia na dysku, np. w SQLite albo JSONL, więc restart nie gubi danych.
+- [ ] Węzeł weryfikuje podpisy przy imporcie (UC-30).
+
+## UC-18 · Sync P2P przez animowany QR
+
+### US-09 · Nadawanie danych animowanym kodem QR
+`Os. 2` · `2h`
+
+**Jako** mieszkaniec z zebranymi zgłoszeniami **chcę** wyświetlić je jako animowany kod QR, **aby** przekazać je osobie obok, gdy nie ma żadnej sieci.
+- [ ] Przycisk „Przekaż dalej” buduje paczkę: zdarzenia posortowane według UC-21, serializacja CBOR i deflate.
+- [ ] Paczka jest dzielona na klatki po ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash paczki)`.
+- [ ] Klatki są wyświetlane w pętli z prędkością 5 fps, z korekcją błędów M.
+- [ ] Wake Lock nie pozwala wygasić ekranu, a aplikacja podpowiada „podkręć jasność”.
+- [ ] Na ekranie widać liczbę zdarzeń i klatek.
+
+### US-10 · Odbiór danych z animowanego kodu QR
+`Os. 2` · `2,5h`
+
+**Jako** kurier **chcę** zeskanować animowany kod QR i widzieć postęp odbioru, **aby** wiedzieć, kiedy mam już wszystko i mogę iść dalej.
+- [ ] Przycisk „Odbierz” otwiera tylną kamerę i skanuje przez `BarcodeDetector`, a gdy go nie ma, przez `jsQR` w Web Workerze.
+- [ ] Pasek postępu „X/K klatek” rośnie przy każdej nowej klatce. Duplikaty są ignorowane, a brakujące klatki łapane są w kolejnych obiegach pętli.
+- [ ] Po zebraniu K klatek aplikacja sprawdza hash paczki, rozpakowuje ją, weryfikuje podpisy i dodaje zdarzenia przez T-01.
+- [ ] Na koniec telefon wibruje i pokazuje podsumowanie, np. „Odebrano 20 zdarzeń (3 SOS)”.
+- [ ] 20 zdarzeń przechodzi w < 30 s, także przy ~20% zgubionych klatek. Test: zasłanianie ekranu ręką.
+
+### US-11 · Odrzucanie sfałszowanych danych
+`Os. 2` · `0,5h`
+
+**Jako** koordynator **chcę**, żeby zdarzenia ze złym podpisem przesłane przez QR zostały odrzucone, **aby** nikt nie mógł podrzucić fałszywych zgłoszeń.
+- [ ] Przełącznik deweloperski „uszkodź 1 zdarzenie” zmienia bajt w treści jednego zdarzenia po podpisaniu.
+- [ ] Odbiorca pokazuje np. „Odebrano 19, odrzucono 1 (zły podpis)”, a odrzucone zdarzenie nie trafia do bazy.
+
+## UC-21 · Kolejka priorytetów
+
+### US-12 · Najpierw to, co ratuje życie
+`Os. 1` · `1,5h`
+
+**Jako** osoba wzywająca pomocy **chcę**, żeby przy słabym kanale moje SOS szło przed mniej ważnymi danymi, **aby** dotarło nawet wtedy, gdy przejdzie tylko część danych.
+- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne, potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze.
+- [ ] Z budżetem bajtów funkcja zwraca najdłuższy prefiks, który się mieści.
+- [ ] Testy jednostkowe:
+  - przy 1 KB wychodzą wszystkie SOS przed czymkolwiek innym,
+  - kategoria „reszta” nie wychodzi, gdy budżet się skończy.
+- [ ] Z funkcji korzystają QR (US-09) i WebSocket (US-07).
+
+## UC-22 · Scalanie bez konfliktów
+
+### US-13 · Zmiany zapasów sumują się zamiast nadpisywać
+`Os. 1` · `1,5h`
+
+**Jako** operator punktu **chcę**, żeby zmiany zapasów wprowadzone offline przez dwie osoby zsumowały się po synchronizacji, **aby** żadna zmiana nie zginęła.
+- [ ] Zmiana zapasu to zdarzenie `STOCK_DELTA {pointId, resource, delta}`, a stan to stan początkowy plus suma zmian.
+- [ ] Scenariusz: woda 100 l, telefon A offline −10 l, telefon B offline −5 l. Po synchronizacji w dowolnej kolejności oba urządzenia i dashboard pokazują 85 l.
+- [ ] Ponowna synchronizacja tych samych zdarzeń nie zmienia wyniku.
+
+### US-14 · Spójny status punktu
+`Os. 1` · `0,5h`
+
+**Jako** mieszkaniec **chcę**, żeby status punktu (otwarty, pełny, zamknięty) po synchronizacji był taki sam na każdym urządzeniu, **aby** nie dostawać sprzecznych informacji.
+- [ ] Status to zdarzenie `POINT_STATUS`. Wygrywa najnowsze, a remis rozstrzyga porównanie `(ts, author)`.
+- [ ] Test: dwa sprzeczne statusy zapisane offline dają po synchronizacji ten sam wynik na wszystkich urządzeniach.
+
+## UC-26 · Deduplikacja i klastrowanie
+
+### US-15 · Jeden incydent zamiast wielu zgłoszeń
+`Os. 4` · `2h`
+
+**Jako** koordynator **chcę** widzieć jeden incydent zamiast pięciu zgłoszeń o tym samym, **aby** nie wysłać dwóch ekip w jedno miejsce.
+- [ ] Zgłoszenia przetwarzane są w kolejności czasu. Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
+- [ ] Incydent pokazuje liczbę zgłoszeń i czas od pierwszego zgłoszenia.
+- [ ] Testy:
+  - dwa „zalania” 50 m od siebie dają 1 incydent,
+  - „pożar” w tym samym miejscu daje osobny incydent,
+  - „zalanie” 1 km dalej daje osobny incydent,
+  - przetasowanie kolejności napływu zdarzeń daje ten sam wynik.
+
+## UC-27 · Ocena wiarygodności
+
+### US-16 · Wskaźnik wiarygodności incydentu
+`Os. 4` · `1,5h`
+
+**Jako** koordynator **chcę** widzieć, na ile incydent jest wiarygodny i dlaczego, **aby** najpierw reagować na potwierdzone zgłoszenia i nie tracić ludzi na fałszywe alarmy.
+- [ ] Punktacja: +1 za każde unikalne urządzenie zgłaszające, +1 za każde unikalne potwierdzenie, +0,5 jeśli potwierdzający był ≤ 300 m od incydentu, −1 za każde zaprzeczenie.
+- [ ] Kolory: ≥ 2 zielony (zweryfikowane), 0 < wynik < 2 żółty (niepewne), ≤ 0 szary (prawdopodobny fałszywy alarm).
+- [ ] Szczegóły incydentu pokazują rozbicie wyniku, np. „2 niezależne zgłoszenia, 0 zaprzeczeń”.
+- [ ] Testy: 1 zgłoszenie daje niepewne, 2 urządzenia dają zweryfikowane, 1 zgłoszenie i 1 zaprzeczenie dają fałszywy alarm.
+
+## UC-32 · Aktualizacja zapasów i liczby osób
+
+### US-17 · Szybka zmiana stanu zapasów
+`Os. 4` · `1,5h`
+
+**Jako** operator schronu **chcę** zmienić stan zapasu albo liczbę osób w najwyżej 3 kliknięciach, **aby** dane były aktualne, mimo że mam pełne ręce roboty.
+- [ ] Widok operatora jest w PWA, po przełączeniu roli w ustawieniach. Musi działać na telefonie offline, bo wymaga tego krok 5 demo.
+- [ ] Wybór zasobu otwiera przyciski −10, −1, +1, +10 i pole „inna wartość”. Każde dotknięcie zapisuje zdarzenie `STOCK_DELTA`.
+- [ ] Liczba osób zmienia się tymi samymi przyciskami.
+- [ ] Nowy stan i prognoza (US-18) aktualizują się od razu.
+
+## UC-33 · Prognoza czasu przetrwania
+
+### US-18 · Na ile starczy zasobów
+`Os. 4` · `1,5h`
+
+**Jako** operator schronu **chcę** widzieć, na ile godzin wystarczy każdego zasobu, **aby** z wyprzedzeniem prosić o dostawę.
+- [ ] Woda i żywność: zapas ÷ (norma na osobę na godzinę × liczba osób). Paliwo: zapas ÷ zużycie agregatu na godzinę, niezależnie od liczby osób.
+- [ ] Prognoza punktu to najkrótszy czas spośród zasobów, z nazwą zasobu, który kończy się pierwszy, np. „6h: paliwo”.
+- [ ] Poniżej 12 h punkt jest czerwony, poniżej 24 h żółty.
+- [ ] Zmiana liczby osób od razu zmienia prognozę wody i żywności, ale nie paliwa.
+
+## UC-37 · Obraz sytuacji
+
+### US-19 · Mapa sytuacji w sztabie
+`Os. 4` · `3h`
+
+**Jako** koordynator **chcę** mieć jedną mapę z incydentami i punktami, **aby** w kilka sekund ocenić sytuację w dzielnicy.
+- [ ] Dashboard na laptopie (przeglądarka, ta sama baza co węzeł).
+- [ ] Incydenty mają kolor według US-16. SOS mają osobną, pulsującą ikonę.
+- [ ] Punkty mają znaczek z prognozą według US-18.
+- [ ] Panel boczny: lista incydentów posortowana według priorytetu (SOS najpierw) i wiarygodności.
+- [ ] Nowe zdarzenia pojawiają się na żywo przez WebSocket, bez przeładowania strony.
+- [ ] Ciemny motyw o wysokim kontraście, czytelny z kilku metrów, czyli z projektora na scenie.
+
+### US-20 · Szczegóły incydentu
+`Os. 4` · `1h`
+
+**Jako** koordynator **chcę** kliknąć incydent i zobaczyć jego szczegóły, **aby** podjąć decyzję bez szukania informacji.
+- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, wiek pozycji (US-03) i źródło danych: WebSocket albo QR przez kuriera.
+- [ ] Miejsce na odpowiedzi z ankiety (UC-49) i poziom baterii (UC-50), które wypełnią się po zrobieniu MVP.
+
+---
+
+## Podsumowanie
+
+| Os. | Historyjki | h |
+|---|---|---|
+| 1 | T-01, US-07, US-08, US-12, US-13, US-14 | 10,5 |
+| 2 | T-02, US-09, US-10, US-11 | 7 |
+| 3 | US-01…US-06 | 8,5 |
+| 4 | T-03, US-15…US-20 | 11,5 |
+| **Razem** | 3 zadania techniczne + 20 historyjek | **37,5** |
+
+Suma zgadza się z budżetem w USE_CASES.md: 32,5h na DEMO plus 5h fundamentu.
+
+Osoba 2 ma najmniej pracy na poziomie DEMO, bo jej przypadki MVP (UC-02, 15, 30, 44, 45, 50) czekają w kolejce. Jeśli skończy wcześniej, pomaga osobom 1 i 4, które mają najcięższe zadania.
+
+## Kolejność realizacji
+1. **Do 16:00:** T-01, T-02, T-03 (bez nich nic nie działa).
+2. **Do 22:00:** US-01, US-04, US-05, US-07, US-08, US-09, US-10, US-12, US-13 (podstawowy przepływ danych).
+3. **Do 04:00:** pozostałe historyjki i przejście całego scenariusza demo.
+
+## Pokrycie scenariusza demo
+| Krok demo | Historyjki |
+|---|---|
+| 1. Wyłączamy internet | T-02, US-05 |
+| 2. A i B zgłaszają zalanie | US-01, US-03, US-04, US-15, US-16 |
+| 3. A przekazuje dane C przez QR | US-09, US-10, US-11, US-12 |
+| 4. C łączy się z hotspotem, sztab się zapełnia | US-07, US-08, US-18, US-19, US-20 |
+| 5. Dwie osoby offline zmieniają zapasy | US-13, US-17 |
