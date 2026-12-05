@@ -49,5 +49,5 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 | 5 | | | – | |
 | 6 | | | ___ s | |
 | 7 | | | ___ / 10 | |
-| 8 | | | ___ s | |
+| 8 | ✅ (S24 przy węźle) | – | ~1 s od startu aplikacji | zgłoszenie A3 na węźle z `via: mesh`, `hops: 1`; S24: własne „✓ dotarło”, cudze usunięte + nagrobek |
 | 9 | | | – | |
