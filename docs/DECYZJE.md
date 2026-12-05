@@ -92,7 +92,8 @@ Poziom baterii to pole w `SOS` i `HAZARD`. Jeśli przyjmiemy C8, `LOCATION_CONFI
 **Do potwierdzenia (z Q3 i Q4):**
 - [ ] `author` to pełny klucz publiczny Ed25519 (32 B).
 - [ ] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`).
-- [ ] Os. 1 spisuje typy i ich pola w `core/events.ts` do 16:00.
+- [x] Typy i ich pola spisane w [MODEL_DANYCH.md](MODEL_DANYCH.md): `ts` z zegara urządzenia, ID punktu = `id` zdarzenia `POINT`, żywność w racjach, leki w sztukach, pozycja `lat/lon + acc + fixTs`.
+- [ ] Os. 1 przenosi je do `core/events.ts` do 16:00.
 
 #### B6. „Ranny” w scenariuszu demo i poziom „medyczne” w kolejce *(Q9)*
 W kroku 2 telefony zgłaszają „zalana ulica, ranny”, ale w DEMO nie ma jak zapisać, że ktoś jest ranny, a kolejka priorytetów nie ma czego uznać za „medyczne”. Ankieta (UC-49) jest w rezerwie MVP.

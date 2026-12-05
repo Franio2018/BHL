@@ -9,6 +9,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 📋 Pełna lista przypadków użycia: [docs/USE_CASES.md](docs/USE_CASES.md)
 🧩 Historyjki użytkownika (DEMO): [docs/USER_STORIES.md](docs/USER_STORIES.md)
 🩹 Historyjki z perspektywy osoby rannej, przepływ danych i wszystkie drogi informacji do dyspozytora: [docs/HISTORIE_RANNY.md](docs/HISTORIE_RANNY.md)
+🗂️ Model danych (typy zdarzeń, przechowywanie, protokół sync): [docs/MODEL_DANYCH.md](docs/MODEL_DANYCH.md)
 🔍 Analiza podobnych rozwiązań: [docs/RESEARCH.md](docs/RESEARCH.md)
 💡 Propozycje do decyzji (lista „Hot”, przyciski, uzasadnienie CRDT bez Automerge, ryzyko HTTPS): [docs/PROPOZYCJE.md](docs/PROPOZYCJE.md)
 ✅ Decyzje projektowe i otwarte pytania (z rekomendacjami i miejscem na decyzję): [docs/DECYZJE.md](docs/DECYZJE.md)
