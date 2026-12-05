@@ -42,8 +42,8 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 ## Stan na teraz
 - Dokumentacja 2.0 gotowa, problemy krytyczne z przeglądu spójności rozwiązane w dokumentach (decyzje P16–P21 czekają na zatwierdzenie przez zespół).
 - Spike S-1 (Nearby między dwoma telefonami) jest w repo, testujemy go na sprzęcie.
-- Sprzęt: 1 Android (Galaxy S24) + 2 iPhone'y. **Do demo potrzebujemy drugiego Androida** (z Usługami Google Play, Android ≥ 8, zalecany ≥ 10).
-- Plan awaryjny (1 Android): ten sam kod bez radia, iPhone'y przez stronę z węzła + **symulator** 30 telefonów na mapie, który pokazuje rozchodzenie się plotki.
+- Sprzęt: 2 Androidy (Galaxy S24, Galaxy A3) + 2 iPhone'y. To wystarcza na demo na 2 telefonach, jeśli starszy A3 przejdzie spike S-1.
+- Plan awaryjny (gdyby A3 nie działał z Nearby): ten sam kod bez radia, iPhone'y przez stronę z węzła + **symulator** 30 telefonów na mapie, który pokazuje rozchodzenie się plotki.
 - Na hackathon budujemy wersję minimalną: logika w TypeScripcie, cienka wtyczka Kotlin, aplikacja na ekranie. Praca w tle, latarnia, LoRa i SMS idą na slajdy.
 
 ## Pytania do mentora
@@ -51,4 +51,3 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 2. Czy tylko Android to dla jury duży minus?
 3. Czy warto kupić lub pożyczyć 2 moduły Meshtastic i pokazać LoRa, czy zostawić to na slajd?
 4. Prywatność pozycji w SOS: jawnie na start czy od razu szyfrować?
-5. Skąd najszybciej pożyczyć drugi telefon z Androidem na dziś?
