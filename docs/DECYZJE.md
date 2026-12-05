@@ -80,19 +80,19 @@ US-02 usuwała zdarzenie z bazy, ale węzeł rozsyła zdarzenia w < 2 s (US-08),
 
 #### B5. Format zdarzenia, podpis i lista typów *(Q3, Q4)*
 Zdarzenia płyną przez WebSocket (JSON) i przez QR (CBOR). Podpis musi dać się sprawdzić po każdej konwersji, a trzy osoby piszą do tych samych typów.
-- **Kto:** Os. 1 · **Decyzja:** ✅ podpis i `id` liczone z `{type, author, ts, data}` jako **JSON z posortowanymi kluczami**; `id` = SHA-256; CBOR tylko w paczce QR. Wpisane do T-01 razem z listą typów:
+- **Kto:** Os. 1 · **Decyzja:** ✅ podpis i `id` liczone z `{v, type, author, ts, data}` (pole `v` z B22) jako **JSON z posortowanymi kluczami**; `id` = SHA-256; CBOR tylko w paczce QR. Wpisane do T-01 i [MODEL_DANYCH.md](MODEL_DANYCH.md) razem z listą typów (po decyzjach B6 i C8):
 - **Uzupełnienie (doprecyzowane w [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1–2):** treść do hasha to `{v, type, author, ts, data}`, z polem `v` (wersja formatu, B22); `sig` to podpis Ed25519 nad 32 surowymi bajtami SHA-256, a nie nad JSON-em ani tekstem hex; w podpisanej treści są tylko liczby całkowite (pozycja w mikrostopniach), żeby `id` nie zmieniało się po przejściu przez CBOR. Import odrzuca nieznane `v`, `ts` > 5 min w przyszłości i `data` > ~1 KB. Uzupełnienie nie zmienia zasady z decyzji, tylko ją doprecyzowuje.
 
 | Poziom | Typy zdarzeń |
 |---|---|
-| **DEMO** | `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `LOCATION_UPDATE`, `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `STOCK_DELTA` (zapasy i liczba osób), `POINT_STATUS` |
-| **MVP** | `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `TEAM`, `ASSIGN`, `TASK_STATUS` (przyjęte / w drodze / zamknięte) |
+| **DEMO** | `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `SURVEY {ref, injured}` (przycisk „Są ranni”, B6), `LOCATION_UPDATE`, `STOCK_DELTA` (zapasy i liczba osób), `POINT_STATUS` |
+| **MVP** | `LOCATION_CONFIRM`, `PROXIMITY_FIX` (C8), `CONFIRM`, `DENY`, `SURVEY` (pełna ankieta UC-49), `CLOSE`, `TEAM`, `ASSIGN`, `TASK_STATUS` (przyjęte / w drodze / zamknięte) |
 
-Poziom baterii to pole w `SOS` i `HAZARD`. Jeśli przyjmiemy C8, `LOCATION_CONFIRM` i `PROXIMITY_FIX` przechodzą do MVP.
+Poziom baterii to pole w `SOS` i `HAZARD`.
 
 **Do potwierdzenia (z Q3 i Q4):**
-- [ ] `author` to pełny klucz publiczny Ed25519 (32 B).
-- [ ] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`).
+- [x] `author` to pełny klucz publiczny Ed25519 (32 B), zapisany jako hex (64 znaki).
+- [x] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`, `STOCK_DELTA`, `POINT_STATUS`).
 - [x] Typy i ich pola spisane w [MODEL_DANYCH.md](MODEL_DANYCH.md): `ts` z zegara urządzenia, ID punktu = `id` zdarzenia `POINT`, żywność w racjach, leki w sztukach, pozycja `lat/lon + acc + fixTs`.
 - [ ] Os. 1 przenosi je do `core/events.ts` do 16:00.
 
@@ -111,7 +111,7 @@ W kroku 2 telefony zgłaszają „zalana ulica, ranny”, ale w DEMO nie ma jak 
 └──────────────────────────────────┘
 ```
 - **Koszt:** ~0,5 h dla Os. 2, a `SURVEY` przechodzi z MVP do DEMO w B5.
-- **Kto:** cały zespół · **Decyzja:** ______
+- **Kto:** cały zespół · **Decyzja:** ✅ **opcja 3**: przycisk „Są ranni” na ekranie „Cofnij” tworzy `SURVEY {ref, injured: true}`. `SURVEY` w DEMO, a zgłoszenie z `injured` to „medyczne” w kolejce priorytetów. Krok 2 demo: telefon A „Zalanie”, telefon B „Zalanie” i „Są ranni”. Wpisane do B5, UC-06, US-04, US-12, scenariusza demo i [MODEL_DANYCH.md](MODEL_DANYCH.md). Liczba i nazwy kafelków zależą od B3.
 
 #### B13. Sieć demo: kto wystawia hotspot i stały adres laptopa *(Q1, Q2)*
 Windows zwykle nie włączy „Hotspotu mobilnego”, jeśli laptop sam nie ma żadnego połączenia. Certyfikat `mkcert` i flaga Chrome są wystawione na konkretny IP, a PWA jest zapisana w cache telefonu pod adresem, z którego została zainstalowana. Jeśli laptop dostanie inny IP, certyfikat przestaje pasować i aplikacja offline przepada.
@@ -371,7 +371,7 @@ Pomysł jest dobry: okrąg zamiast pinezki uczciwie pokazuje, czego nie wiemy, i
 2. **Ponowne klastrowanie zmienia skład incydentów.** Zob. B15.
 3. **Budżet.** Na demo pozycje pochodzą z danych startowych, więc większość tej funkcji nie będzie widoczna, a kosztuje 1,5 h przy budżecie na styk. Propozycja: w DEMO tylko wzór na promień i okrąg na mapie sztabu. Pytanie „Czy jesteś w tym miejscu?” i `PROXIMITY_FIX` przenieść do MVP. Jeśli chcemy to pokazać, dodać do danych startowych jedno zgłoszenie ze starą pozycją. (USE_CASES ma już uproszczenie US-03 na liście cięcia DEMO.)
 - **Uzupełnienie:** przyjąć punkt 3 od razu, a nie dopiero przy cięciu. W DEMO zostaje wzór na promień, okrąg na mapie sztabu i jedno zgłoszenie ze starą pozycją w danych startowych.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **wersja uproszczona.** W DEMO: wzór na promień, okrąg na mapie sztabu, `LOCATION_UPDATE` i jedno zgłoszenie ze starą pozycją w danych startowych (T-03). Do MVP: pytanie „Czy jesteś w tym miejscu?” (`LOCATION_CONFIRM`) i `PROXIMITY_FIX` z QR i hotspotu, z zasadą z punktu 1 (fix tylko dla zdarzeń autora-nadawcy). Wpisane do B5, założenia 4, UC-05, US-03, US-07, US-10, US-15 i T-03.
 
 #### C9. Deduplikacja (A10) nie działa dla zgłoszeń ze schronu
 A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka na ulicy to prawda, ale w schronie, gdzie zbiera się najwięcej zgłoszeń, przestaje działać. Na demo to nie wpływa (pozycje są z danych startowych), ale jury może o to zapytać.

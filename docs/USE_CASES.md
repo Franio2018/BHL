@@ -70,10 +70,10 @@ Trzeba to zrobić i przetestować **w pierwszych 3 godzinach**, zanim powstanie 
 Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie może na niego czekać. Stara pozycja bez obróbki jest jednak myląca: w 14 minut można przejść ~1,2 km. Dlatego:
 - **Pozycja to okrąg, nie punkt.** Każda pozycja ma promień niepewności `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Pozycja starsza niż 15 min to „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
 - **Pozycja liczy się w chwili wysyłki.** Bez sieci SOS i tak czeka w kolejce, więc po jego wysłaniu aplikacja dalej szuka fixu i dopisuje `LOCATION_UPDATE`. GPS z fixem sprzed kilku minut jest „ciepły”, więc na zewnątrz nowy fix zwykle przychodzi w ciągu sekund.
-- **Jedno pytanie zamiast zgadywania.** Gdy pozycja jest starsza niż 2 min, aplikacja pyta „Czy jesteś w tym miejscu? [Tak] [Pomiń]”. Osoba uwięziona w budynku zwykle się nie przemieszcza.
-- **Pozycja z przekazania danych.** Skan QR wymaga odległości ~1 m, więc odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy. Połączenie z hotspotem schronu oznacza odległość ~50 m od schronu.
+- *(MVP, decyzja C8)* **Jedno pytanie zamiast zgadywania.** Gdy pozycja jest starsza niż 2 min, aplikacja pyta „Czy jesteś w tym miejscu? [Tak] [Pomiń]”. Osoba uwięziona w budynku zwykle się nie przemieszcza.
+- *(MVP, decyzja C8)* **Pozycja z przekazania danych.** Skan QR wymaga odległości ~1 m, więc odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy. Połączenie z hotspotem schronu oznacza odległość ~50 m od schronu. Fix dotyczy tylko zdarzeń, których autorem jest nadawca, a nie cudzych zdarzeń, które niesie.
 - **Deduplikacja nie ufa niepewnym pozycjom.** Zgłoszenie z promieniem > 200 m nie jest łączone automatycznie z innymi (UC-26).
-- Na demo pozycje są ustawione w danych startowych.
+- Na demo pozycje są ustawione w danych startowych. Jedno zgłoszenie w danych startowych ma starą pozycję, żeby na mapie sztabu było widać okrąg niepewności (C8).
 
 ---
 
@@ -89,8 +89,8 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## B. Zgłaszanie
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-05 | **Wyślij SOS** | Mieszkaniec | Przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem). Przez 5 s można cofnąć. Lokalizacja: bieżący fix GPS albo ostatnia znana pozycja z promieniem niepewności, uzupełniana później dokładniejszym fixem lub potwierdzeniem „Czy jesteś w tym miejscu?” (zob. założenie 4). Najwyższy priorytet w kolejce. | DEMO | 2 | 3,5 | W trybie samolotowym przytrzymanie 2 s tworzy podpisane zdarzenie SOS z pozycją, zapisane lokalnie i widoczne w kolejce. „Cofnij” przez 5 s usuwa je przed wysłaniem: zdarzenie trafia do kolejki synchronizacji dopiero po 5 s. Brak fixu GPS nie blokuje wysłania. Pozycja sprzed 14 min ma promień ~1,2 km. |
-| UC-06 | **Zgłoś zagrożenie** | Mieszkaniec | Kategorie: pożar, zalanie, zawalenie, gaz, blokada drogi. Dwa dotknięcia („Zgłaszam” i kafelek kategorii), bez ekranu potwierdzenia i bez zdjęcia. Zamiast potwierdzenia jest „Cofnij” przez 5 s, jak przy SOS. | DEMO | 2 | 1,5 | „Zgłaszam” i dotknięcie kategorii (2 dotknięcia) zapisują zdarzenie w trybie samolotowym. „Cofnij” przez 5 s usuwa je przed wysłaniem. |
+| UC-05 | **Wyślij SOS** | Mieszkaniec | Przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem). Przez 5 s można cofnąć. Lokalizacja: bieżący fix GPS albo ostatnia znana pozycja z promieniem niepewności, uzupełniana później dokładniejszym fixem (zob. założenie 4; potwierdzenie „Czy jesteś w tym miejscu?” w MVP). Najwyższy priorytet w kolejce. | DEMO | 2 | 3 | W trybie samolotowym przytrzymanie 2 s tworzy podpisane zdarzenie SOS z pozycją, zapisane lokalnie i widoczne w kolejce. „Cofnij” przez 5 s usuwa je przed wysłaniem: zdarzenie trafia do kolejki synchronizacji dopiero po 5 s. Brak fixu GPS nie blokuje wysłania. Pozycja sprzed 14 min ma promień ~1,2 km. |
+| UC-06 | **Zgłoś zagrożenie** | Mieszkaniec | Kategorie: pożar, zalanie, zawalenie, gaz, blokada drogi. Dwa dotknięcia („Zgłaszam” i kafelek kategorii), bez ekranu potwierdzenia i bez zdjęcia. Zamiast potwierdzenia jest „Cofnij” przez 5 s, jak przy SOS. Na tym samym ekranie duży, opcjonalny przycisk **„Są ranni”** (B6): zgłoszenie z rannymi to 3 dotknięcia i trafia do kolejki jako „medyczne”. | DEMO | 2 | 2 | „Zgłaszam” i dotknięcie kategorii (2 dotknięcia) zapisują zdarzenie w trybie samolotowym. „Cofnij” przez 5 s usuwa je przed wysłaniem. „Są ranni” dopisuje `SURVEY {ref, injured: true}`, a sztab widzi przy incydencie oznaczenie rannych. |
 | UC-07 | Potwierdź lub zaprzecz zgłoszeniu w pobliżu | Mieszkaniec | Przyciski „też to widzę” i „już nieaktualne” przy incydentach w promieniu 500 m. Zasilają ocenę wiarygodności (UC-27). | MVP | 3 | 2 | Potwierdzenie z drugiego telefonu zmienia kolor incydentu na mapie sztabu po sync. |
 | UC-08 | Zgłoś potrzebę | Mieszkaniec | Woda, leki (np. insulina), prąd do sprzętu medycznego. | P1 | 2 | | |
 | UC-09 | Zaoferuj pomoc lub zasób | Mieszkaniec | Np. „mam agregat”, „mam miejsce dla 4 osób”, „mam auto terenowe”. | P1 | 2 | | |
@@ -274,7 +274,7 @@ UC-05 SOS (offline)                         [DEMO]
 | Krok | Co pokazujemy | UC |
 |---|---|---|
 | 1 | Trzy telefony i laptop sztabu. Internet zostaje wyłączony. | UC-01, UC-25 |
-| 2 | Telefony A i B zgłaszają „zalana ulica, ranny”. System łączy oba zgłoszenia w jeden incydent i podnosi jego wiarygodność. | UC-05, UC-06, UC-26, UC-27 |
+| 2 | Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”. System łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny. | UC-05, UC-06, UC-26, UC-27 |
 | 3 | Telefon A przekazuje dane telefonowi C przez animowany QR. | UC-18, UC-21, UC-30 |
 | 4 | Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, licznik przetrwania odlicza. | UC-17, UC-37, UC-33 |
 | 5 | Dwie osoby offline zmieniły ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu. | UC-32, UC-22 |
