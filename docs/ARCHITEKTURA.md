@@ -79,7 +79,7 @@
 - `POST /api/ingest`: pojedyncze zdarzenia od bramek (LoRa, SMS) z polem `via`.
 - `GET /ws`: WebSocket dla dashboardu, migawka `staff` na żywo.
 - **mDNS** (`_iskra._tcp`), żeby telefon sam znalazł węzeł w sieci lokalnej. Zapas: adres z kodu QR na plakacie w schronie.
-- Dziennik w SQLite przez `node:sqlite` (działa w Node 24.20 bez flag, spike S-1 w `docs/WYKONALNOSC.md`).
+- Dziennik w SQLite przez `node:sqlite` (działa w Node 24.20 bez flag; sprawdzone w audycie wykonalności wersji 1, tag `v1-pwa`).
 - Klucz węzła (Ed25519) podpisuje `NODE_ACK` i migawki. **Leży poza repo.**
 - Opcjonalnie: bramka LoRa (moduł Meshtastic na USB) i bramka SMS ([DALEKI_ZASIEG.md](DALEKI_ZASIEG.md)).
 - Ten sam program działa jako **węzeł lokalny** (laptop w schronie, HTTP w sieci lokalnej) i **węzeł w internecie** (VPS za HTTPS). Synchronizacja węzeł ↔ węzeł: etap 6.
@@ -125,7 +125,7 @@ server/               węzeł (Node 24)
 seed/                 seed.json (punkty, ekipy) + skrypt podpisujący
 testvectors/          zdarzenia + oczekiwane id i wynik weryfikacji (TS i Kotlin czytają te same pliki)
 tools/sim/            symulator plotki w Node (dziesiątki wirtualnych telefonów, wykres rozchodzenia)
-przebudowa/           te dokumenty
+docs/                 dokumentacja
 ```
 
 npm workspaces: `core`, `app`, `dashboard`, `server`, `tools/sim`. Projekt Androida budujemy w Android Studio albo `./gradlew` w `app/android`.

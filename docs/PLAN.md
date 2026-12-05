@@ -183,4 +183,4 @@ type MeshStatus = {
 | Bateria | użytkownicy wyłączą aplikację | tryby pracy, pomiary S-3 i T-BATT |
 
 ## 8. Git
-Bez zmian względem głównego `CLAUDE.md`: gałąź na zadanie (`os<N>-<opis>`, dokumenty `docs/<opis>`), małe PR-y, autor scala sam, PR zmieniający `core/` albo format (`MODEL_DANYCH.md`, `testvectors/`) wymaga „OK” drugiej osoby. Przed scaleniem: `npm test` i `./gradlew test assembleDebug`. Commity po polsku w trybie rozkazującym.
+Zasady z [CLAUDE.md](../CLAUDE.md): gałąź na zadanie (`os<N>-<opis>`, dokumenty `docs/<opis>`), małe PR-y, autor scala sam, PR zmieniający `core/` albo format (`MODEL_DANYCH.md`, `testvectors/`) wymaga „OK” drugiej osoby. Przed scaleniem: `npm test` i `./gradlew test assembleDebug`. Commity po polsku w trybie rozkazującym.

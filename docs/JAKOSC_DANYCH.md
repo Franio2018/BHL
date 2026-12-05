@@ -2,7 +2,9 @@
 
 > Notatka z 5.12 (~15:30). Problem: ludzie zgłaszają zdarzenia offline, wskazują miejsce „tam, gdzie im się wydaje”, a dane docierają do sztabu z opóźnieniem. Jak nie zawyżać liczby rannych, nie łączyć różnych zdarzeń na siłę i nie udawać dokładności, której nie mamy?
 >
-> Powiązane: [DECYZJE.md](DECYZJE.md) B5 (format zdarzenia), B14 (łączenie SOS), B18 (SOS czy „Są ranni”), C8 (niepewna pozycja), C9 (zgłoszenia ze schronu).
+> **Notatka z wersji 1 (PWA + QR).** Wnioski dotyczą też wersji 2.0, ale numery decyzji niżej (B5, B14, C8…) to numery ze starego `docs/DECYZJE.md` w tagu `v1-pwa`. Bieżące reguły: [LOGIKA.md](LOGIKA.md).
+>
+> Powiązane (wersja 1): DECYZJE B5 (format zdarzenia), B14 (łączenie SOS), B18 (SOS czy „Są ranni”), C8 (niepewna pozycja), C9 (zgłoszenia ze schronu).
 
 ## Główna zasada
 System nie zamieni złych danych w dobre. Może za to:

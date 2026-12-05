@@ -1,6 +1,6 @@
 # Logika stanu (`core/`)
 
-> Czyste funkcje w TypeScripcie: dostają listę zdarzeń i zwracają stan. Bez API przeglądarki, Node ani Androida. Używają ich: węzeł (migawka), UI telefonu (`merge`), dashboard i testy. Przeniesione z decyzji w [docs/DECYZJE.md](../docs/DECYZJE.md) (A6, A9–A11, B1, B14, B15, C9) i dostosowane do meshu.
+> Czyste funkcje w TypeScripcie: dostają listę zdarzeń i zwracają stan. Bez API przeglądarki, Node ani Androida. Używają ich: węzeł (migawka), UI telefonu (`merge`), dashboard i testy. Przeniesione z decyzji wersji 1 (A6, A9–A11, B1, B14, B15, C9 w starym `docs/DECYZJE.md`, tag `v1-pwa`) i dostosowane do meshu.
 
 ## Funkcje
 

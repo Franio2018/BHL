@@ -1,5 +1,7 @@
 # Analiza podobnych rozwiązań
 
+> **Notatka z wersji 1 (PWA + QR).** Analiza rozwiązań nadal jest aktualna, ale odwołania do QR, UC-xx i B22 dotyczą wersji 1 (tag `v1-pwa`). W wersji 2.0 wyróżnikiem jest automatyczny przekaz radiowy telefon → telefon z potwierdzeniem od sztabu ([SCENARIUSZE.md](SCENARIUSZE.md)), a Bridgefy, Briar i Meshtastic z tabeli to najbliższe technicznie rozwiązania.
+
 ## Co już istnieje
 
 | Rozwiązanie | Co robi | Ograniczenie, które ISKRA może zaadresować |
@@ -38,7 +40,7 @@ Nie używamy jednak samego LWW-Element-Set. LWW przy współbieżnej edycji zost
 - **PN-Counter** dla zapasów i liczby osób: zdarzenia „zmiana o ±X”, więc równoległe edycje się sumują (100 − 10 − 5 = 85).
 - **LWW-Register** tylko tam, gdzie liczy się ostatni stan, np. status punktu.
 
-Rozważaliśmy **Automerge**, ale go odrzuciliśmy: to ciężki moduł WASM, synchronizuje dokument zamiast podpisanych zdarzeń (podpisywanie zmian wymagałoby dodatkowej warstwy), a jego formatu zmian nie da się łatwo upchnąć w kilku klatkach QR. Własny dziennik to około 100 linii kodu (szczegóły: [PROPOZYCJE.md](PROPOZYCJE.md), punkt 3).
+Rozważaliśmy **Automerge**, ale go odrzuciliśmy: to ciężki moduł WASM, synchronizuje dokument zamiast podpisanych zdarzeń (podpisywanie zmian wymagałoby dodatkowej warstwy), a jego formatu zmian nie da się łatwo upchnąć w kilku klatkach QR. Własny dziennik to około 100 linii kodu (szczegóły: `docs/PROPOZYCJE.md`, punkt 3, w tagu `v1-pwa`).
 
 ## Powiązanie z kryteriami oceny
 
