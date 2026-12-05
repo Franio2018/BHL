@@ -228,6 +228,103 @@ sequenceDiagram
 
 ---
 
+## 5. Drogi informacji: jak stan poszkodowanego dociera do dyspozytora
+
+R-21 opisuje jeden przebieg krok po kroku. Ta sekcja zbiera **wszystkie** drogi, którymi informacja o stanie poszkodowanego może dotrzeć do dyspozytora i wrócić, oraz to, co każda ze stron wie na każdej z nich.
+
+### Mapa dróg
+
+```mermaid
+flowchart LR
+    P([Poszkodowany])
+    S([Świadek])
+    K1[Kurier z ISKRĄ]
+    K2[Kurier 2]
+    X[Przechodzień bez ISKRY]
+    W[Węzeł schronu]
+    W2[Inny węzeł]
+    B[Bramka SMS]
+    D([Dyspozytor w sztabie])
+    E{{112 głosowo, poza ISKRĄ}}
+
+    P -- "1 · Wi-Fi schronu" --> W
+    P -- "2 · QR" --> K1
+    K1 -- "3 · QR" --> K2
+    K1 -- Wi-Fi --> W
+    K2 -- Wi-Fi --> W
+    P -- "4 · QR tekstowy (zdjęcie kodu / ustnie)" --> X
+    X -- "zdjęcie zeskanowane przez ISKRĘ / operator" --> W
+    P -- "5 · SMS" --> B
+    B --> D
+    S -- "7 · zgłasza za poszkodowanego, dalej drogami 1–5" --> W
+    W -- "6 · węzeł–węzeł" --> W2
+    W2 --> D
+    W --> D
+    P -. "8 · jeśli działa sieć głosowa" .-> E
+```
+
+### Drogi od poszkodowanego do dyspozytora
+
+| # | Droga | Kiedy działa | Opóźnienie | Status w planie |
+|---|---|---|---|---|
+| **1** | **Wi-Fi węzła:** telefon jest w zasięgu hotspotu schronu i sam się synchronizuje | Poszkodowany jest w schronie albo w jego pobliżu (~50 m) | sekundy | DEMO (US-07) |
+| **2** | **QR do kuriera z ISKRĄ:** ktoś skanuje ekran poszkodowanego i zanosi dane do schronu | Ktoś z aplikacją jest obok | od minut do godzin (czas dojścia kuriera) | DEMO (US-09, US-10) |
+| **3** | **Łańcuch kurierów:** kurier przekazuje dane dalej przez QR kolejnej osobie | Jak w 2, przez wiele osób | suma odcinków | działa sam z modelu danych (UC-20). Potwierdzenie dostarczenia: P1 |
+| **4** | **QR tekstowy dla osoby bez ISKRY:** zwykły aparat pokazuje opis. Przechodzień robi **zdjęcie kodu** i pokazuje je później w schronie: ISKRA odczyta kod ze zdjęcia na ekranie, z pełnym podpisem. Albo przekazuje informację ustnie operatorowi. | Ktokolwiek z telefonem jest obok | jak w 2 | rezerwa MVP (R-06). Kod musi zawierać tekst **i** podpisaną paczkę. |
+| **5** | **SMS:** skompresowany pakiet do bramki SMS sztabu | Działa sieć komórkowa (GSM), nawet bez internetu | sekundy–minuty | P2 |
+| **6** | **Węzeł–węzeł:** schron przekazuje dane do sztabu albo do innego schronu | Między węzłami jest jakiekolwiek łącze albo kurier | zależnie od łącza | P1 (UC-23). Na demo węzeł i sztab to ten sam laptop. |
+| **7** | **Świadek zgłasza za poszkodowanego** (`Zgłaszam → Są ranni`), dalej drogami 1–5 | Poszkodowany nie może sam (sytuacje C i D) | jak drogi 1–5 | DEMO lub MVP (B6, B18) |
+| **8** | **Poza ISKRĄ: telefon na 112** | Działa sieć głosowa | natychmiast | **ISKRA nie zastępuje 112.** Jeśli 112 działa, jest pierwszym wyborem. |
+
+Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 to **jeden** incydent, bo ma ten sam `id`. Dyspozytor widzi „dotarło 2 drogami”, a to także informacja o tym, jak dobrze ktoś jest „widoczny” dla sieci.
+
+### Co dostaje dyspozytor (zależnie od drogi)
+
+| Informacja | 1 Wi-Fi | 2–3 Kurier QR | 4 QR tekstowy | 5 SMS | 7 Świadek |
+|---|---|---|---|---|---|
+| Że ktoś potrzebuje pomocy (SOS, czas) | ✅ | ✅ | ✅ | ✅ | ✅ (zgłoszenie świadka) |
+| Pozycja z promieniem i źródłem | ✅ | ✅ + **pozycja kuriera z chwili skanu (±5 m)** | ✅ ze zdjęcia / ❔ ustnie | ✅ (8 B, mniej dokładnie) | pozycja świadka, zwykle blisko |
+| Adres i piętro (R-11) | ✅ | ✅ | ✅ | ❔ tylko indeks adresu, bez piętra | ❔ jeśli świadek poda |
+| Stan: ankieta (ranny, uwięziony, ile osób, może się ruszać) | ✅ | ✅ | ✅ | ✅ (kilka bitów) | ❔ tylko „są ranni” i liczba |
+| Bateria | ✅ | ✅ (z chwili skanu) | ✅ | ✅ (1 B) | ❌ |
+| Zmiany stanu: „jest gorzej”, „jestem bezpieczny” (R-08) | ✅ **na żywo** | tylko te sprzed skanu | tylko sprzed skanu | każda zmiana to nowy SMS | ❌ |
+| „Nadal czekam” / „brak kontaktu od 30 min” (R-09) | ✅ | ❌ ostatni sygnał to chwila skanu | ❌ | ❌ | ❌ |
+| Dane medyczne (R-15, P2) | ✅ | ✅ | ✅ | ❌ za mało miejsca | ❌ |
+| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, liczba przekazań, wiarygodność | ✅ | ✅ | ✅ / ❔ ustnie = niska | ✅ | ✅ |
+| Czy podpis jest prawidłowy | ✅ | ✅ | ✅ ze zdjęcia, ❌ ustnie | ✅ (klucz może być jeszcze nieznany) | ✅ (podpis świadka) |
+
+**Najważniejsza różnica:** droga 1 daje **obraz na żywo**: zmiany stanu, sygnał „nadal czekam”, alarm „brak kontaktu”. Wszystkie pozostałe drogi dają **zdjęcie stanu z jednej chwili**, a dashboard musi to pokazać, np. „stan sprzed 47 min, dotarł przez kuriera”.
+
+### Drogi z powrotem: od dyspozytora do poszkodowanego
+
+| Droga | Co dociera | Realność |
+|---|---|---|
+| **Wi-Fi węzła** | `ASSIGN` („pomoc w drodze”), `CLOSE`, komunikaty sztabu (P1) | Tylko gdy poszkodowany jest w zasięgu schronu. |
+| **Kurier wracający w teren** | To samo, przy skanie QR z poszkodowanym | Kurier zabiera wszystkie nowe zdarzenia, ale **nie wie, że ma iść do tej konkretnej osoby**. Kierowanie kurierów: P1. |
+| **Ekipa, która dotarła** | Telefon ekipy synchronizuje się z telefonem poszkodowanego przez QR | Najpewniejsza droga, ale wtedy pomoc już jest na miejscu. |
+| **SMS zwrotny** (P2) | Tekst czytelny dla człowieka: „ISKRA: zgloszenie przyjete, pomoc w drodze” | Najlepsza droga powrotna, gdy działa GSM. |
+
+**Uczciwy wniosek:** droga z powrotem jest **słabsza niż droga do sztabu**. Poza zasięgiem schronu i bez SMS-a poszkodowany często dowie się o pomocy dopiero wtedy, gdy ta przyjdzie. Dlatego status na telefonie nie może sugerować, że ktoś wie o zgłoszeniu, dopóki nie wróci potwierdzenie (R-04).
+
+### Co wie poszkodowany (na swoim telefonie)
+
+| Status | Kiedy się pojawia | Pewność |
+|---|---|---|
+| 📱 **Zapisane na telefonie** | Od razu po SOS | pewne |
+| 🤝 **Przekazane dalej:** „kurierowi o 14:32” albo „do schronu” | Po skanie QR (2, 4) albo po sync z węzłem (1) | pewne, że dane opuściły telefon |
+| ✅ **Dotarło do sztabu** | Węzeł potwierdził przyjęcie (droga 1) albo potwierdzenie wróciło przez kuriera | pewne |
+| 🚑 **Pomoc w drodze** | Dotarło `ASSIGN` | pewne, ale z opóźnieniem |
+| ✔️ **Zamknięte** | Dotarło `CLOSE` albo ekipa jest na miejscu | pewne |
+| ⏳ **„Nie wiemy, czy dotarło”** | Między „przekazane” a potwierdzeniem | komunikat zachęca: „Pokaż swój kod QR osobie obok, włącz sygnał »Jestem tutaj«” (R-06, R-07) |
+
+### Wnioski do planu
+1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. Pasuje do etykiety jakości z JAKOSC_DANYCH.md, koszt ~0,5 h w US-20.
+2. **R-06 (QR tekstowy) powinien zawierać i tekst, i podpisaną paczkę.** Wtedy zdjęcie kodu staje się pełnoprawną drogą 4: każdy telefon może zostać kurierem.
+3. **Węzeł odsyła listę przyjętych `id`** (krok 6 w R-21). To jedyne źródło statusu „dotarło do sztabu” na drodze 1.
+4. **Na scenie:** „ISKRA nie zastępuje 112. Działa wtedy, gdy 112 nie działa, a każdą dostępną drogą próbuje przekazać zgłoszenie dalej”.
+
+---
+
 ## Pokrycie sytuacji
 | Sytuacja | Co realnie pomaga | Czego system **nie** zrobi |
 |---|---|---|
