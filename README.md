@@ -22,7 +22,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
   - status punktu: wygrywa najnowszy zapis, remis rozstrzyga para `(czas, autor)` (**LWW-Register**).
 - Kanały synchronizacji:
   - **Lokalne Wi-Fi bez internetu:** laptop w schronie działa jako węzeł brzegowy z hotspotem. Telefon sam wymienia brakujące zdarzenia po połączeniu.
-  - **Animowany kod QR:** telefon pokazuje sekwencję kodów, drugi telefon ją skanuje. Nie potrzeba żadnej sieci.
+  - **Animowany kod QR:** telefon pokazuje sekwencję kodów w pętli, drugi telefon ją skanuje i zbiera brakujące klatki z kolejnych obiegów. Nie potrzeba żadnej sieci. 20 zdarzeń (~9 klatek) przechodzi w kilka sekund, nawet przy 20% zgubionych klatek.
   - *W planach rozwoju:* **SMS** ze skompresowanym pakietem tylko z danymi krytycznymi.
 - **Data mule:** każdy telefon trzyma i oddaje cały zbiór zdarzeń, więc wolontariusz przechodzący między strefami sam przenosi cudze zgłoszenia.
 
@@ -31,6 +31,7 @@ Wiadomości idą w kolejności **SOS → medyczne → zasoby → reszta**. Przy 
 
 ### 3. Weryfikacja zgłoszeń bez centralnego serwera
 - Zgłoszenia bliskie w czasie i miejscu są łączone w jeden incydent, więc duplikaty znikają.
+- Mieszkańcy w promieniu 500 m mogą jednym dotknięciem potwierdzić incydent („też to widzę”) albo mu zaprzeczyć („już nieaktualne”).
 - Każdy incydent ma **wskaźnik wiarygodności**: ile niezależnych urządzeń go zgłosiło lub potwierdziło, czy potwierdzający był fizycznie blisko i ile było zaprzeczeń. Reputacja zgłaszających jest w planach rozwoju.
 - Każde urządzenie podpisuje zdarzenia kluczem **Ed25519**, a zdarzenia ze złym podpisem są odrzucane przy imporcie, więc nie da się podrobić potwierdzeń.
 - Sztab widzi mapę incydentów: zweryfikowane, niepewne, prawdopodobny fałszywy alarm.
@@ -40,8 +41,13 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 
 ## Interfejs
 - Ekran główny ma 3 duże przyciski: 🆘 **POTRZEBUJĘ POMOCY** / 📍 **ZGŁASZAM** / 🗺️ **GDZIE JEST WODA / PRĄD / SCHRONIENIE**.
-- Zgłoszenie zajmuje maksymalnie 2 kliknięcia. Lokalizacja uzupełnia się automatycznie.
-- Wysoki kontrast, ciemny motyw oszczędzający baterię OLED i tryb oszczędzania energii.
+- **SOS:** przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem), a przez 5 s można cofnąć. Zamiast okienka „czy na pewno?” jest przycisk „Cofnij”.
+- **Ankieta SOS** (wzór: Apple SOS przez satelitę): po wysłaniu pojawiają się 3 duże pytania do klikania: *Co się stało? / Ile osób? / Czy ktoś jest ranny?* Idą jako osobne zdarzenie, więc SOS na nie nie czeka. Do zgłoszenia dołącza się też poziom baterii.
+- Zgłoszenie zagrożenia zajmuje maksymalnie 2 dotknięcia: kategoria (pożar, zalanie, zawalenie, gaz, blokada drogi) i potwierdzenie.
+- **Lokalizacja bez internetu:** bieżący fix GPS albo ostatnia znana pozycja z jej wiekiem. Brak fixu nigdy nie blokuje wysłania SOS.
+- **Mapa zasobów** z datą ostatniej aktualizacji każdego punktu. Dane starsze niż 6 h mają ostrzeżenie „mogą być nieaktualne”.
+- Ta sama aplikacja ma trzy widoki: **mieszkańca**, **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
+- Wysoki kontrast i ciemny motyw oszczędzający baterię OLED.
 - Stały pasek stanu sieci: `OFFLINE • 12 zdarzeń czeka • ostatni sync 4 min temu`.
 
 ## Technologie
@@ -74,3 +80,13 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 Prezentację i dokumentację robimy wspólnie po zamrożeniu kodu. Budżet godzin i punkty kontrolne są w [docs/USE_CASES.md](docs/USE_CASES.md).
 
 **Kolejność cięcia MVP przy opóźnieniu:** ankieta SOS (UC-49) → świeżość punktów (UC-51) → potwierdzenia (UC-07) → przydział i zamknięcie przez ekipę (UC-44/45/15/38). Poziomu DEMO nie tniemy.
+
+## Plany rozwoju (poza zakresem hackathonu)
+- **Kodowanie fontannowe Luby Transform** dla QR: odbiornik kończy po dowolnych ~K·(1+ε) klatkach, w dowolnej kolejności, i kilka telefonów może skanować jeden ekran naraz. Przydatne przy większych paczkach (zob. [UC-18](docs/USE_CASES.md)).
+- **Sync przez SMS** ze skompresowanym pakietem tylko z danymi krytycznymi.
+- **Podpisane komunikaty sztabu** do wybranej strefy (np. „ewakuacja ul. X”) i **tokeny ról** przekazywane kodem QR, oparte na zaufanym kluczu sztabu.
+- **Sync węzeł ↔ węzeł** (schron ↔ schron ↔ sztab) i potwierdzenie dostarczenia dla kuriera.
+- **Check-in rodzinny** z numerem telefonu jako kluczem (wzór: Japonia 171).
+- **Nawigacja do najbliższego punktu** z omijaniem zgłoszonych blokad i zalanych ulic.
+- **Reputacja urządzeń**, ręczna weryfikacja przez sztab, widok publiczny (zanonimizowany) i sztabowy.
+- Tryb oszczędzania baterii, wiele języków (PL, UA, EN), wsparcie dla iOS, zdjęcia w zgłoszeniach.
