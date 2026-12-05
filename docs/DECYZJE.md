@@ -23,9 +23,9 @@
 
 | # | Obszar | Decyzja | Źródło |
 |---|---|---|---|
-| A1 | Model danych | Dziennik podpisanych, niezmiennych zdarzeń. Scalanie to suma zbiorów (G-Set). Zapasy jako zmiany +/− (PN-Counter), status punktu jako „wygrywa najnowszy” z remisem `(ts, author)` (LWW-Register). **Bez Automerge.** | USE_CASES, założenie 1; PROPOZYCJE pkt 3 |
+| A1 | Model danych | Dziennik podpisanych, niezmiennych zdarzeń. Scalanie to suma zbiorów (G-Set). Zapasy jako zmiany +/− (PN-Counter), status punktu jako „wygrywa najnowszy” z remisem `(ts, author)` (LWW-Register). **Bez Automerge.** Po B22: pełny dziennik i scalanie są na węźle, telefon tworzy i podpisuje zdarzenia, ale nie przechowuje cudzej historii. | USE_CASES, założenie 1; PROPOZYCJE pkt 3; B22 |
 | A2 | ID zdarzenia | Hash treści zdarzenia, więc to samo zdarzenie z dwóch kanałów się nie dubluje. | USER_STORIES T-01 |
-| A3 | Magazyn i podpisy | IndexedDB przez Dexie; Ed25519 przez `@noble/ed25519` (działa bez secure context). | USE_CASES, założenie 1 |
+| A3 | Magazyn i podpisy | IndexedDB przez Dexie na telefonie (po B22: skrzynka nadawcza i migawka; na węźle SQLite, zob. B22); Ed25519 przez `@noble/ed25519` (działa bez secure context). | USE_CASES, założenie 1 |
 | A4 | Platforma demo | Android + Chrome. iOS tylko na slajd. | USE_CASES, założenie 2 |
 | A5 | HTTPS | `mkcert` na laptopie, certyfikat CA na telefonach demo. Awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure`. Test w pierwszych 3 h. | USE_CASES, założenie 3 |
 | A6 | GPS i niepewna pozycja | Czekamy najwyżej 3 s, potem ostatnia znana pozycja albo `noLocation`. Pozycja to okrąg: `r = dokładność GPS + wiek × 1,4 m/s`; starsza niż 15 min to „ostatnio widziany”. Uzupełnienia: `LOCATION_UPDATE` (nowy fix), `LOCATION_CONFIRM` („Czy jesteś w tym miejscu?” przy pozycji starszej niż 2 min), `PROXIMITY_FIX` (z przekazania QR: 5 m; z połączenia ze schronem: 50 m). | USE_CASES, założenie 4; US-03, US-07, US-10 |

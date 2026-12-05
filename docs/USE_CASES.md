@@ -44,13 +44,13 @@ Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to
 ## Założenia techniczne (wynik analizy wykonalności)
 
 ### 1. Model danych: dziennik podpisanych zdarzeń zamiast Automerge
-- Każda zmiana to **niezmienne zdarzenie** z polami `{id, typ, autor, czas, dane, podpis}`. Zdarzeń się nie edytuje, tylko dopisuje nowe.
+- Każda zmiana to **niezmienne zdarzenie** z polami `{v, id, type, author, ts, data, sig}` (wersja, id, typ, autor, czas, dane, podpis; [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1). Zdarzeń się nie edytuje, tylko dopisuje nowe.
 - **Scalanie** to suma zbiorów po `id` (grow-only set). Jest przemienne, łączne i idempotentne, więc to pełnoprawny CRDT. Konfliktów nie ma z definicji.
 - **Stan** liczy się z dziennika:
   - zapasy: suma zmian +/−,
   - status punktu: ostatni zapis wygrywa, a remis rozstrzyga para `(czas, autor)`.
 - **Dlaczego nie Automerge:** podpisywanie zmian Automerge wymaga dodatkowej warstwy, biblioteka waży kilkaset KB WASM, a po stronie sztabu i tak potrzebujemy listy zdarzeń. Własny dziennik to ~100 linii kodu.
-- Przechowywanie w IndexedDB przez Dexie. Podpisy przez `@noble/ed25519`, bo WebCrypto Ed25519 nie jest jeszcze wszędzie.
+- Przechowywanie według B22: pełny dziennik tylko na węźle (SQLite przez `node:sqlite`, zapas JSONL), a na telefonie w IndexedDB przez Dexie skrzynka nadawcza i migawka stanu od węzła. Podpisy przez `@noble/ed25519`, bo WebCrypto Ed25519 nie jest jeszcze wszędzie.
 
 ### 2. Platforma demo: Android + Chrome
 - Na iOS nie ma `BarcodeDetector` (jest `jsQR` jako fallback) ani Battery API.

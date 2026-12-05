@@ -22,7 +22,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 ## Kluczowe funkcje
 
 ### 1. Synchronizacja „z ręki do ręki”
-- Dane to **dziennik podpisanych, niezmiennych zdarzeń**. Zdarzeń się nie edytuje, tylko dopisuje nowe, a ID zdarzenia to hash jego treści.
+- Dane to **dziennik podpisanych, niezmiennych zdarzeń**. Zdarzeń się nie edytuje, tylko dopisuje nowe, a ID zdarzenia to hash jego treści. Pełny dziennik trzyma węzeł, a telefon ma skrzynkę nadawczą (zdarzenia, których węzeł jeszcze nie potwierdził) i migawkę stanu od węzła.
 - Scalanie to suma zbiorów (**G-Set**, najprostszy CRDT). Kolejność i powtórzenia nie mają znaczenia, więc konfliktów nie ma z definicji. Stan liczymy z dziennika:
   - zapasy i liczba osób: suma zmian +/− (**PN-Counter**), więc dwie edycje offline się sumują, a nie nadpisują,
   - status punktu: wygrywa najnowszy zapis, remis rozstrzyga para `(czas, autor)` (**LWW-Register**).

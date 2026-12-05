@@ -102,7 +102,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 
 **Jako** mieszkaniec bez internetu **chcę** zobaczyć na mapie najbliższe punkty z wodą, prądem, schronieniem i lekami, **aby** wiedzieć, dokąd iść.
 - [ ] Kafelki jednej dzielnicy (zoom 12–17) są dołączone do aplikacji. W trybie samolotowym mapa się renderuje i nie pokazuje szarych pól w obszarze demo.
-- [ ] Punkty pochodzą z lokalnej bazy (T-03 i późniejsze sync). Każdy typ ma własną ikonę i kolor, a na ekranie jest legenda.
+- [ ] Punkty pochodzą z migawki: pierwszej, dołączonej do aplikacji (T-03), a potem z ostatniego sync z węzłem (B22). Każdy typ ma własną ikonę i kolor, a na ekranie jest legenda.
 - [ ] Dotknięcie punktu pokazuje nazwę, typ, status (otwarty, pełny, zamknięty) i stan zapasów.
 - [ ] Widać własną pozycję oraz własne zgłoszenia.
 
@@ -141,7 +141,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 2` · `2h`
 
 **Jako** mieszkaniec z zebranymi zgłoszeniami **chcę** wyświetlić je jako animowany kod QR, **aby** przekazać je osobie obok, gdy nie ma żadnej sieci.
-- [ ] Przycisk „Przekaż dalej” buduje paczkę: zdarzenia posortowane według UC-21, serializacja CBOR i deflate.
+- [ ] Przycisk „Przekaż dalej” buduje paczkę: zawartość skrzynki nadawczej (B22) posortowana według UC-21, maks. ~8 KB, serializacja CBOR (bez `id`, `author` i `sig` jako surowe bajty, MODEL_DANYCH.md, pkt 7) i deflate.
 - [ ] Paczka jest dzielona na klatki po ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash paczki)`.
 - [ ] Klatki są wyświetlane w pętli z prędkością 5 fps, z korekcją błędów M.
 - [ ] Wake Lock nie pozwala wygasić ekranu, a aplikacja podpowiada „podkręć jasność”.
@@ -251,12 +251,12 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `3,5h`
 
 **Jako** koordynator **chcę** mieć jedną mapę z incydentami i punktami, **aby** w kilka sekund ocenić sytuację w dzielnicy.
-- [ ] Dashboard na laptopie (przeglądarka, ta sama baza co węzeł).
+- [ ] Dashboard na laptopie (przeglądarka, bez własnego magazynu: pokazuje migawkę `staff` od węzła, B22).
 - [ ] Incydenty mają kolor według US-16. SOS mają osobną, pulsującą ikonę.
 - [ ] Incydent z niepewną pozycją jest rysowany jako **półprzezroczysty okrąg** o promieniu niepewności zamiast pinezki. Pozycje starsze niż 15 min mają etykietę „ostatnio widziany”. Okrąg kurczy się, gdy przyjdzie dokładniejsza pozycja.
 - [ ] Punkty mają znaczek z prognozą według US-18.
 - [ ] Panel boczny: lista incydentów posortowana według priorytetu (SOS najpierw) i wiarygodności.
-- [ ] Nowe zdarzenia pojawiają się na żywo przez WebSocket, bez przeładowania strony.
+- [ ] Zmiany pojawiają się na żywo (nowa migawka przez WebSocket, US-08), bez przeładowania strony.
 - [ ] Ciemny motyw o wysokim kontraście, czytelny z kilku metrów, czyli z projektora na scenie.
 
 ### US-20 · Szczegóły incydentu

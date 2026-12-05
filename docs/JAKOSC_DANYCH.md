@@ -10,7 +10,7 @@ System nie zamieni złych danych w dobre. Może za to:
 2. **pokazywać ich jakość:** sztab widzi, co jest pewne, a co jest zgadywaniem,
 3. **poprawiać obraz z każdym nowym zgłoszeniem:** niezależne zgłoszenia, które do siebie pasują, zawężają obszar.
 
-**Dane nie giną.** W modelu G-Set żadne zgłoszenie nie jest usuwane ani nadpisywane. Deduplikacja to tylko widok liczony z surowych zgłoszeń, więc ryzyko dotyczy błędnej decyzji sztabu, a nie utraty danych.
+**Dane nie giną.** W modelu G-Set żadne zgłoszenie nie jest usuwane ani nadpisywane (dziennik na węźle; telefon usuwa ze skrzynki nadawczej tylko zdarzenia potwierdzone przez węzeł, B22). Deduplikacja to tylko widok liczony z surowych zgłoszeń, więc ryzyko dotyczy błędnej decyzji sztabu, a nie utraty danych.
 
 ## Dwa błędy, które się wykluczają
 - **Za dużo łączenia:** dwie różne ranne osoby stają się jednym incydentem. Do jednej z nich nikt nie pojedzie.
