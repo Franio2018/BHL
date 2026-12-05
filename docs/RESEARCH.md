@@ -6,14 +6,16 @@
 |---|---|---|
 | **Bridgefy / Briar** | Komunikatory mesh przez Bluetooth i Wi-Fi, szyfrowanie end-to-end. Kontakty w Briarze dodaje się osobiście lub przez link. | Służą tylko do czatu: nie ma zasobów, mapy ani sztabu. Bridgefy w wersji darmowej działa nierówno. |
 | **Meshtastic** | Tanie radia LoRa z zasięgiem rzędu kilometrów, bez sieci komórkowej. | Wymaga dodatkowego sprzętu i też służy głównie do wiadomości. |
-| **Serval Mesh** | Rozproszona sieć oparta o Wi-Fi między telefonami. | Zasięg ~100 m i wymaga linii widzenia. Ostatnie wydanie pochodzi z 2016 r. |
+| **Serval Mesh** | Rozproszona sieć oparta o Wi-Fi między telefonami. | Zasięg rzędu ~100 m między telefonami, mocno zależny od przeszkód. Ostatnie wydanie pochodzi z 2016 r. |
+| **Ditto** | Komercyjna synchronizacja danych w modelu CRDT między urządzeniami przez Bluetooth, Wi-Fi i LAN, bez chmury. Używana m.in. w lotnictwie i wojsku. | To SDK dla firm (płatna licencja), a nie gotowy system dla mieszkańców. Nie ma transportu przez QR i SMS ani weryfikacji zgłoszeń. |
+| **ATAK / CivTAK** | Mapa offline i wspólny obraz sytuacji dla służb, często łączona z radiami Meshtastic. | Narzędzie dla przeszkolonych zespołów: złożony interfejs, tylko Android. Nie zbiera zgłoszeń od mieszkańców i nie odsiewa fałszywych alarmów. |
 | **Ushahidi / Sahana Eden** | Mapowanie kryzysów ze zgłoszeń przez SMS, e-mail i WWW. Sahana zarządza zgłoszeniami. | Weryfikacja zgłoszeń jest ręczna i staje się wąskim gardłem. W Kenii (Uchaguzi) z 5140 zgłoszeń zweryfikowano 2700. |
 | **Apple SOS przez satelitę** | Własna kompresja krótkich wiadomości, łącze rzędu 30–100 B/s. Zamiast tekstu wysyła odpowiedzi na ankietę, poziom baterii, lokalizację i Medical ID. | Działa tylko na iPhone’ach i wymaga widoku nieba. |
 | **Japonia 171 / web171** | Tablica „jestem bezpieczny”, w której kluczem jest **numer telefonu**. Działa głosowo i przez WWW. | Jest scentralizowana. |
 | **Ukraina: Punkty Niezłamności (aplikacja Diia)** | Mapa punktów z ogrzewaniem, prądem i internetem, do pobrania offline. Państwo audytuje punkty. | Mapa jest tylko do czytania i aktualizuje ją centrala. |
-| **Projekty hackathonowe** (SafeTampa, CrisisOps, OpenRescue) | PWA z IndexedDB i kolejką synchronizacji. | **Prawie nikt nie używa CRDT.** Jeden z autorów sam wskazuje edycję tego samego zasobu przez dwie osoby offline jako nierozwiązany problem. |
+| **Projekty hackathonowe** (SafeTampa, CrisisOps, OpenRescue) | PWA z IndexedDB i kolejką synchronizacji. | W przejrzanych projektach hackathonowych **nie znaleźliśmy CRDT**. Jeden z autorów sam wskazuje edycję tego samego zasobu przez dwie osoby offline jako nierozwiązany problem. |
 
-**Wniosek:** nikt nie łączy w jednym systemie CRDT, transportu przez QR i SMS oraz automatycznej weryfikacji zgłoszeń. To wyróżnik ISKRY.
+**Wniosek:** CRDT i synchronizacja bez chmury już istnieją (Ditto), podobnie jak mapy offline dla służb (ATAK). Nie znaleźliśmy jednak rozwiązania, które łączy je **dla mieszkańców, na zwykłych telefonach, bez dodatkowego sprzętu i licencji**, razem z transportem przez QR i SMS oraz automatyczną weryfikacją zgłoszeń. To wyróżnik ISKRY.
 
 ## Co przejmujemy
 
@@ -29,11 +31,25 @@
 ## Uzasadnienie wyboru CRDT
 Praca z NTNU testowała replikację opartą o CRDT (LWW-Element-Set) właśnie dla zespołów kryzysowych pracujących offline lub przy słabym łączu. To naukowe uzasadnienie naszego wyboru technologii.
 
+Używamy jednak **Automerge** zamiast prostego LWW-Element-Set. LWW przy współbieżnej edycji zostawia tylko ostatni zapis, więc gdy dwie osoby offline zmienią stan zapasów, jedna zmiana przepada. Automerge scala takie edycje (np. liczniki zapasów) i zachowuje historię zmian, co jest potrzebne przy weryfikacji zgłoszeń.
+
+## Powiązanie z kryteriami oceny
+
+| Kryterium (waga) | Co w ISKRZE na nie odpowiada | Inspiracja z analizy |
+|---|---|---|
+| Pomysłowość i innowacyjność (30%) | Weryfikacja zgłoszeń bez serwera (deduplikacja, wskaźnik wiarygodności, podpisy Ed25519), sync przez animowany QR, licznik przetrwania schronów | Ushahidi (wąskie gardło ręcznej weryfikacji), Apple SOS |
+| Związek z tematyką (20%) | Offline-first, CRDT, trzy kanały bez internetu, kolejka priorytetów, pakiet SMS ~140 B, ciemny motyw i tryb oszczędzania energii | Serval, Meshtastic, Apple SOS (kompresja, poziom baterii) |
+| Praktyczne zastosowanie (20%) | Pełna ścieżka: zgłoszenie → weryfikacja → mapa sztabu → decyzja o zaopatrzeniu; „jestem bezpieczny” | Japonia 171, Punkty Niezłamności |
+| Design i łatwość interakcji (20%) | 3 duże przyciski, zgłoszenie w ≤ 2 kliknięciach, ankieta SOS zamiast wolnego tekstu, wysoki kontrast | Apple SOS (ankieta) |
+| Kompletność i wartość wdrożeniowa (10%) | Automatyczne scalanie konfliktów po odzyskaniu sieci, działa na zwykłych telefonach bez licencji | NTNU (CRDT), Ditto (dowód, że model działa w praktyce) |
+
 ## Źródła
 - [Kaspersky: przegląd komunikatorów mesh](https://www.kaspersky.com/blog/mesh-messengers/54192/)
 - [Bridgefy w App Store](https://apps.apple.com/ie/app/id975776347?l=en-gb)
 - [RSF: komunikatory mesh](https://resources.rsf.org/need-to-communicate-while-offline-try-a-mesh-messaging-app/)
-- [Serval Project (Wikipedia)](https://wikipedia.com/wiki/Serval_project)
+- [Serval Project (Wikipedia)](https://en.wikipedia.org/wiki/Serval_project)
+- [Ditto: synchronizacja peer-to-peer](https://ditto.com/)
+- [CivTAK / ATAK](https://www.civtak.org/)
 - [Architektura sieci ze smartfonów po katastrofie (IIT Kanpur)](https://www.cse.iitk.ac.in/users/amitangshu/TOIT_paper_revised.pdf)
 - [LoRa MANET z aplikacją kryzysową (arXiv)](https://arxiv.org/pdf/2509.22568)
 - [Ushahidi (W3C)](https://www.w3.org/2008/10/mw4d_ws/papers/ushahidi.pdf)
@@ -43,7 +59,6 @@ Praca z NTNU testowała replikację opartą o CRDT (LWW-Element-Set) właśnie d
 - [Apple: bezpieczeństwo komunikacji satelitarnej](https://support.apple.com/en-gb/guide/security/sec18a3be52a/web)
 - [Apple: Emergency SOS przez satelitę](https://support.apple.com/en-euro/101573)
 - [Apple Newsroom: Emergency SOS w UK](https://apple.com/uk/newsroom/2022/12/emergency-sos-via-satellite-available-in-france-germany-ireland-and-the-uk)
-- [GCN: kompresja wiadomości satelitarnych Apple](https://gcn.com/?p=23597)
 - [NTT West: web171](https://www.ntt-west.co.jp/dengon/web171/english/overview/)
 - [NTT: serwis 171](https://group.ntt/en/disaster/service/171.html)
 - [KMU: Punkty Niezłamności](https://www.kmu.gov.ua/news/punkty-nezlamnosti-znaity-svoie-bezpechne-mistse-myttievo)
