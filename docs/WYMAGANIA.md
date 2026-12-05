@@ -421,9 +421,12 @@ Poziom w 2.0 to najwyższy poziom, na którym UC daje użytkownikowi swój głó
 | Minimalizacja transferu | W-05.5, W-06.4 (`Wire` ≤ 220 B), W-J1.2 (`have`/`want` z krótkimi id) | DEMO |
 | Mechanizmy priorytetyzacji | W-21.1 | DEMO |
 | Wyzwanie „Lokalna koordynacja zasobów”: mapa punktów wody, agregatów, leków, schronień | W-31.1 (punkty z `seed.json`), W-12.1 (mapa na telefonie i dashboardzie), W-32.1 (zapasy u operatora) | DEMO / DEMO-R |
+| Wyzwanie „Lokalna koordynacja zasobów”: mapą zarządzają **mieszkańcy i służby** | częściowo: W-32.1 (operator punktu zmienia zapasy), W-32.2 (status punktu); mieszkaniec tylko czyta mapę; dodawanie punktów przez mieszkańców i służby: W-31.2 | DEMO-R / MVP / P2 (W-31.2) |
 | Weryfikacja zagrożeń: duplikaty, obraz sytuacji dla sztabu | W-26.1, W-27.1, W-37.1–W-37.3 | DEMO |
 | Kryterium „Praktyczne zastosowanie”: od zgłoszenia do reakcji | W-38.1–W-38.3, W-15.2 | DEMO |
 | Kryterium „Design”: kontrast, hierarchia, mało kliknięć | W-K5, W-J3.1, W-06.1, W-05.1 | DEMO |
+| Kryterium „Design”: **intuicyjność obsługi bez instrukcji** | W-J3.1 (trzy przyciski na ekranie głównym), W-06.1 (≤ 3 dotknięcia); brak kryterium sprawdzenia, propozycja w „Do rozważenia” | DEMO |
+| Kryterium „Pomysłowość”: oryginalność podejścia do **komunikacji** w kryzysie | W-J1.1–W-J1.5 (mesh telefon ↔ telefon bez internetu), W-20.1 (telefony niosą cudze zgłoszenia do węzła), W-15.3 (potwierdzenie i przydział wracają przez mesh); dalej W-J4.x (latarnia BLE), W-J5.x (LoRa), W-19.x (SMS) | DEMO / DEMO-R / P1 |
 | Kryterium „Pomysłowość”: **odsiewanie fałszywych alarmów** | częściowo w DEMO: W-26.1 (duplikaty), W-27.1 (1 zgłoszenie = „niepewne”), W-30.1 (podróbki); pełne: W-07.2, W-27.2 | DEMO / DEMO-R ⚑ (było P1) |
 | Kryterium „Pomysłowość”: **symulacja czasu przetrwania zasobów** | W-33.1 | DEMO-R ⚑ (było MVP) |
 | Wyzwanie „Optymalizator… obiektu autonomicznego”: **szpital polowy; energia, woda, paliwo** | W-31.1 (punkt „Szpital polowy” w `seed.json`), W-33.1 (paliwo jako „prąd z agregatu”) | DEMO-R ⚑ |
@@ -431,6 +434,8 @@ Poziom w 2.0 to najwyższy poziom, na którym UC daje użytkownikowi swój głó
 | Kryterium „Kompletność”: **stabilność działającego prototypu** | W-K1 (próba demo 3 razy z rzędu), W-J1.5 (10 spotkań A–B kończy się połączeniem), W-K11 (radio sprawdzone na telefonach) | DEMO |
 | Kryterium „Kompletność”: **potencjał realnego wdrożenia** | poziomy MVP i P1 (praca przy zgaszonym ekranie, daleki zasięg, `NODE_CERT`); na slajd | MVP / P1 |
 | Kryterium „Związek z tematyką”: oszczędzanie energii | W-46.1, W-46.2 (projekt, MVP); W-46.3 (pomiar w demo); pośrednio W-05.5, W-J1.2 (krótka praca radia), W-K5 (ciemne tło na AMOLED) | MVP / DEMO-R ⚑ (na scenie slajd z liczbą) |
+| Kryterium „Praktyczne zastosowanie”: **mieszkańcy** | W-05.1 (SOS), W-06.1 (zgłoszenie zagrożenia), W-15.1–W-15.2 (potwierdzenie i „Ekipa w drodze”), W-12.1 (mapa punktów) | DEMO / DEMO-R |
+| Kryterium „Praktyczne zastosowanie”: **sztaby kryzysowe** | W-37.1–W-37.3 (obraz sytuacji, panel „pilne”), W-38.1–W-38.3 (przydział ekipy) | DEMO |
 | Kryterium „Praktyczne zastosowanie”: **wolontariusze** | W-20.1 (kurier niesie cudze zgłoszenia), W-03.1 i W-32.1 (operator punktu) | DEMO / DEMO-R |
 | Kryterium „Praktyczne zastosowanie”: **szpitale** | W-31.1 (punkt „Szpital polowy”), W-33.1 (prognoza przetrwania punktu), W-06.2 i W-21.1 (ranni i SOS na początku kolejki) | DEMO / DEMO-R ⚑ |
 | Kryterium „Pomysłowość”: **ścieżki ewakuacyjne** (przykład z PDF, nie wymóg) | W-13.1, W-40.1 | P2, świadome pominięcie; na slajd: `roadblock` i `flood` to dane wejściowe do tras |
@@ -438,6 +443,8 @@ Poziom w 2.0 to najwyższy poziom, na którym UC daje użytkownikowi swój głó
 
 Poza wymaganiami produktu (z „Dodatkowych informacji” w PDF, do pilnowania przez zespół):
 
+- Cała praca konkursowa musi powstać między 5.12, 12:00 a 6.12, 12:00. Kod i dokumenty z wersji 1 (tag `v1-pwa`) też powstały w tym oknie (pierwszy commit w repozytorium: 5.12, 12:08), więc można z nich korzystać; nie wnosimy kodu napisanego przed 5.12, 12:00.
+- Tytuł maila z linkiem do repozytorium: `[BHL][SW][jjBOSS]`.
 - Link do repozytorium GitHub mailem do soboty 5.12, 14:00; prezentacja multimedialna mailem do niedzieli 6.12, 11:45; koniec pracy nad projektem 6.12, 12:00.
 - Preeliminacje (12:00–13:00) odbywają się **na podstawie prezentacji i kodu**: repozytorium też jest oceniane, nie tylko demo na scenie (czytelny kod, README, przechodzące testy).
 - Finał: 5 min prezentacji + 3 min pytań od jury i publiczności.
