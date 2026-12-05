@@ -7,7 +7,7 @@ import { networkBar } from '../situation.ts';
 import { Call112 } from './Call112.tsx';
 
 /** `show112`: na ekranie głównym 112 jest w dolnym rzędzie (INTERFEJS.md, pkt 2), więc w pasku go nie dublujemy. */
-export function NetworkBar({ show112 = true }: { show112?: boolean }) {
+export function NetworkBar({ show112 = true, onOpen }: { show112?: boolean; onOpen?: () => void }) {
   const [s, setS] = useState<{ status: MeshStatus; at: number }>();
   useEffect(() => {
     let alive = true;
@@ -23,9 +23,11 @@ export function NetworkBar({ show112 = true }: { show112?: boolean }) {
   }, []);
   return (
     <div className="net-bar">
-      <span className="net-text" role="status" aria-live="polite">
-        {s ? networkBar(s.status, s.at) : ''}
-      </span>
+      <button className="net-text" onClick={onOpen} title="Diagnostyka sieci">
+        <span role="status" aria-live="polite">
+          {s ? networkBar(s.status, s.at) : ''}
+        </span>
+      </button>
       {show112 && <Call112 inline />}
     </div>
   );

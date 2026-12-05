@@ -2,6 +2,7 @@
 // póki nie ma radia od A2. W konsoli: iskraDev.neighborReport('accident', 50, 1)
 import { createEvent, generateKeyPair, hazardData, toPos, type HazardCategory } from '@iskra/core';
 import type { FakeMesh } from './fake-mesh.ts';
+import { forgeries } from './forge.ts';
 import type { PermissionKind } from './mesh.ts';
 
 const BASE = { lat: 52.2185, lon: 20.99 };
@@ -26,6 +27,12 @@ export function installDevTools(m: FakeMesh): void {
       const mine = (await m.bag()).filter((b) => b.own && (b.event.type === 'SOS' || b.event.type === 'HAZARD')).sort((a, b) => b.event.ts - a.event.ts)[0];
       if (mine) for (let i = 0; i < n; i++) m.relayTo(mine.event.id, `peer-${i}`);
       return mine?.event.id;
+    },
+    /** T-FORGE (W-25.2): zmieniony bajt, fałszywy NODE_ACK i ASSIGN; „Odrzucone” rośnie o 3. */
+    async forge() {
+      const out: string[] = [];
+      for (const raw of forgeries(Date.now())) out.push(await m.receive(raw, 'mesh', 1));
+      return out;
     },
     /** Kreator zgód od nowa (W-01.4); przeładowuje stronę. */
     resetConsent() {
