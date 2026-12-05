@@ -5,9 +5,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { decode } from 'cborg';
-import { trustedSet, type NodesFile } from '@iskra/core';
+import { decodeWire, toHex, trustedSet, type NodesFile } from '@iskra/core';
 import { loadOrCreateNodeKey } from './key.ts';
-import { IskraNode } from './node.ts';
+import { IskraNode, stateSnapshotContent } from './node.ts';
 import { createNodeServer } from './http.ts';
 import { advertise, type Advertisement } from './mdns.ts';
 
@@ -27,6 +27,11 @@ const node = await IskraNode.create({
   trustedNodes: trusted,
   seed,
   limits: process.env.ISKRA_NO_LIMITS === '1' ? false : undefined,
+  // migawka z punktami i incydentami; bez tego telefon po migawce chowa potwierdzone zdarzenia z mapy
+  snapshotContent: stateSnapshotContent({
+    trustedNodes: [...trusted, toHex(key.publicKey)],
+    seedAuthors: seed.map((raw) => decodeWire(raw).author),
+  }),
 });
 
 const dashboard = fileURLToPath(new URL('dashboard/dist/', root));

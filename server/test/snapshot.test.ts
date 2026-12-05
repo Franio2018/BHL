@@ -60,3 +60,40 @@ describe('migawka na węźle (W-J1.6, część węzła)', () => {
     node.shutdown();
   });
 });
+
+describe('treść migawki z core/state (stateSnapshotContent)', () => {
+  it('migawka ma potwierdzony incydent, więc telefon po merge() dalej go widzi na mapie', async () => {
+    const { stateSnapshotContent } = await import('../src/node.ts');
+    const { hazardData, toPos, merge, decodeWire } = await import('@iskra/core');
+    let t = T0;
+    const node = await IskraNode.create({
+      dbPath: ':memory:', key: nodeKey, clock: () => (t += 10),
+      snapshotContent: stateSnapshotContent({ trustedNodes }),
+    });
+    const h = createEvent({ secretKey: sk('residentA'), type: 'HAZARD', ts: T0, data: hazardData({ category: 'fire', pos: toPos(52.23, 21.01, 10, T0) }) });
+    const r = await node.sync([{ raw: h.raw, hops: 1 }]);
+    const snap = decodeSnapshot(r.snap!);
+    expect(snap.incidents).toHaveLength(1);
+    expect(snap.acked!.map(toHex)).toEqual([shortIdHex(h.id)]);
+
+    // telefon: po NODE_ACK cudze zgłoszenie znika z torby; zostaje tylko migawka
+    const withSnap = merge([snap], [], { trustedNodes });
+    expect(withSnap.incidents).toHaveLength(1);
+    // własne zgłoszenie zostaje w torbie (dostarczone) i nie dubluje się z migawką
+    const both = merge([snap], [decodeWire(h.raw)], { trustedNodes });
+    expect(both.incidents).toHaveLength(1);
+    node.shutdown();
+  });
+
+  it('bez treści (stary węzeł): cudze potwierdzone zgłoszenie znika z mapy telefonu, co było błędem', async () => {
+    const { hazardData, toPos, merge } = await import('@iskra/core');
+    let t = T0;
+    const node = await IskraNode.create({ dbPath: ':memory:', key: nodeKey, clock: () => (t += 10) });
+    const h = createEvent({ secretKey: sk('residentA'), type: 'HAZARD', ts: T0, data: hazardData({ category: 'fire', pos: toPos(52.23, 21.01, 10, T0) }) });
+    const snap = decodeSnapshot((await node.sync([{ raw: h.raw }])).snap!);
+    expect(snap.incidents).toHaveLength(0);
+    // cudze zgłoszenie po NODE_ACK nie jest już w torbie, a pusta migawka go nie zastępuje
+    expect(merge([snap], [], { trustedNodes }).incidents).toHaveLength(0);
+    node.shutdown();
+  });
+});
