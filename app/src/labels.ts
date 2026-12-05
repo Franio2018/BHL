@@ -28,6 +28,27 @@ export const RESOURCE: Record<Resource, { label: string; unit: string }> = {
   people: { label: 'Osoby', unit: 'os.' },
 };
 
+/** Ankieta po SOS, „Co się stało?” (W-49.1). Kod w `SURVEY.what` (≤ 24 znaki), etykieta w UI. */
+export const SOS_WHAT = [
+  { code: 'trapped', icon: '🧱', label: 'Uwięzieni' },
+  { code: 'injury', icon: '🩸', label: 'Uraz, wypadek' },
+  { code: 'illness', icon: '❤️', label: 'Nagła choroba' },
+  { code: 'fire', icon: '🔥', label: 'Pożar, dym' },
+  { code: 'flood', icon: '🌊', label: 'Woda' },
+  { code: 'other', icon: '❓', label: 'Coś innego' },
+] as const;
+
+/**
+ * „Ile osób?” (1, 2, 3–5, więcej). `SURVEY.people` to liczba całkowita: przedział kodujemy
+ * dolną granicą (PRZEGLAD_SPOJNOSCI.md), „więcej” = 6.
+ */
+export const SOS_PEOPLE = [
+  { value: 1, label: '1' },
+  { value: 2, label: '2' },
+  { value: 3, label: '3–5' },
+  { value: 6, label: 'więcej' },
+] as const;
+
 export function hhmm(ts: number): string {
   const d = new Date(ts);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

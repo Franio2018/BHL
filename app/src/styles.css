@@ -526,3 +526,61 @@ p {
   margin: 8px 0 0;
   padding-left: 22px;
 }
+
+/* ── SOS: ankieta, kanały, pozycja dla 112 (W-49.1, W-05.7, W-05.9) ── */
+.survey {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.survey h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 8px;
+}
+
+.channels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.channels li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ch-off {
+  color: var(--muted);
+}
+
+.ch-trying {
+  color: #f0b429;
+}
+
+.ch-sent {
+  color: #8cc8ff;
+}
+
+.ch-confirmed {
+  color: #5fd37a;
+  font-weight: 700;
+}
+
+.dictate .coords {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}

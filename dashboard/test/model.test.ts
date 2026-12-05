@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, channelText, emptyLog, forecastText, generatorText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, channelText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -50,6 +50,17 @@ describe('panel „pilne” (W-37.2, W-37.3)', () => {
     const v = s.view();
     expect(v.map((x) => x.id)).toEqual([sos2.id, sos1.id, fire.id]);
     expect(v[1]!.assigned!.teamName).toBe('OSP Ekipa 1'); // „🚑 OSP Ekipa 1 · gg:mm” (W-38.3)
+  });
+
+  it('SOS z ankietą: co się stało, ranni, ile osób (W-49.1)', async () => {
+    const s = await setup();
+    const A = generateKeyPair();
+    const sos = s.ev(A, 'SOS', { noLocation: true });
+    const sv = [{ what: 'trapped' }, { people: 3 }, { injured: true }].map((a) => s.ev(A, 'SURVEY', { ref: fromHex(sos.id), ...a }));
+    await s.node.sync([sos, ...sv].map((e) => ({ raw: e.raw })));
+    const [it] = s.view();
+    expect(it!.details.slice(0, 4)).toEqual(['🧱 uwięzieni', '🩹 ranni', 'osób: 3–5', 'brak pozycji']);
+    expect([1, 2, 3, 6].map(peopleText)).toEqual(['osób: 1', 'osób: 2', 'osób: 3–5', 'osób: 6 lub więcej']);
   });
 
   it('lista ekip z danych startowych (W-38.1)', async () => {

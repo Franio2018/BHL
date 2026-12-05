@@ -1,15 +1,24 @@
-// SOS po przytrzymaniu: „Cofnij (5)”, ekran czekania, „✓ Sztab otrzymał”, „🚑 Ekipa w drodze”
-// (W-05.2, W-05.6, W-15.1, W-15.2, INTERFEJS.md, pkt 3).
+// SOS po przytrzymaniu: „Cofnij (5)”, ankieta, ekran czekania ze stanem kanałów, pozycja dla 112,
+// „✓ Sztab otrzymał”, „🚑 Ekipa w drodze” (W-05.2, W-05.6, W-05.7, W-05.9, W-06.7, W-15.1, W-15.2,
+// W-49.1, INTERFEJS.md, pkt 3).
+import { useEffect, useState } from 'react';
 import type { Nav } from '../App.tsx';
+import { mesh } from '../api/index.ts';
+import type { Fix } from '../api/mesh.ts';
+import { SosSurvey } from '../components/SosSurvey.tsx';
 import { UndoButton } from '../components/UndoButton.tsx';
 import { useMesh, useMyReports, useNow } from '../hooks.ts';
-import { hhmm, plural } from '../labels.ts';
+import { hhmm } from '../labels.ts';
+import { prefs } from '../prefs.ts';
+import { channelRows, dictatePosition, relayedText } from '../situation.ts';
+
+const surveyKey = (id: string) => `survey.${id.slice(0, 16)}`;
 
 export function Sos({ id, nav }: { id: string; nav: Nav }) {
   const { bag, status, snapshots } = useMesh();
   const now = useNow(500);
   const mine = useMyReports(bag, now, snapshots).find((r) => r.item.event.id === id);
-  const peers = status?.peersNearby ?? 0;
+  const [surveyDone, setSurveyDone] = useState(() => prefs.get(surveyKey(id)) === '1');
 
   if (!mine) return <main className="screen sos-screen" />; // jeszcze się nie wczytało albo cofnięte
 
@@ -26,6 +35,24 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
     );
   }
 
+  // Ankieta dopiero po czasie na cofnięcie: SOS już wychodzi, odpowiedzi idą osobno.
+  if (mine.status !== 'held' && !surveyDone) {
+    return (
+      <main className="screen sos-screen">
+        <h1>🆘 TWOJE SOS JEST NADAWANE</h1>
+        <SosSurvey
+          sosId={id}
+          onDone={() => {
+            prefs.set(surveyKey(id), '1');
+            setSurveyDone(true);
+          }}
+        />
+        <Footer nav={nav} />
+      </main>
+    );
+  }
+
+  const relayed = mine.item.relayedTo ?? 0;
   return (
     <main className="screen sos-screen">
       <h1>🆘 {mine.status === 'held' ? 'SOS ZAPISANE' : 'TWOJE SOS JEST NADAWANE'}</h1>
@@ -36,18 +63,59 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
         </p>
       )}
       {mine.status === 'waiting' && (
-        <section className="panel">
-          <p className="lead">{peers === 0 ? 'Szukam telefonów obok…' : 'Przekazuję telefonom obok.'}</p>
-          <p className="row">
-            <span>📡 Telefony obok</span>
-            <strong className="count">{peers}</strong>
-          </p>
-          {peers > 0 && <p className="muted">{`${peers} ${plural(peers, 'telefon', 'telefony', 'telefonów')} w zasięgu`}</p>}
+        <section className="panel" aria-label="Kanały">
+          <p className="lead">{relayed > 0 ? `${relayedText(relayed)}, czeka na sztab.` : 'Szukam drogi do sztabu…'}</p>
+          <ul className="channels">
+            {channelRows(status, mine.item).map((c) => (
+              <li key={c.name}>
+                <span>
+                  {c.icon} {c.label}
+                </span>
+                <span className={`ch-${c.state}`}>{c.text}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       <UndoButton id={id} holdUntil={mine.item.holdUntil} onUndone={() => nav({ name: 'home', notice: 'SOS cofnięte. Nic nie zostało wysłane.' })} />
+      {mine.status !== 'held' && <DictatePosition now={now} />}
       <Footer nav={nav} />
     </main>
+  );
+}
+
+/** „Twoja pozycja dla 112” (W-05.9): duże cyfry do podyktowania dyspozytorowi. */
+function DictatePosition({ now }: { now: number }) {
+  const [fix, setFix] = useState<Fix | undefined>();
+  useEffect(() => {
+    let alive = true;
+    const read = () => void mesh.lastFix().then((f) => alive && setFix(f ?? undefined));
+    read();
+    const t = setInterval(read, 5_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  const p = dictatePosition(fix, now);
+  return (
+    <section className="panel dictate" aria-label="Twoja pozycja dla 112">
+      <p className="muted">Twoja pozycja dla 112</p>
+      {p ? (
+        <>
+          <p className="coords">
+            {p.lat}
+            <br />
+            {p.lon}
+          </p>
+          <p className="muted">
+            {p.acc} · {p.age}
+          </p>
+        </>
+      ) : (
+        <p className="lead">Brak pozycji. Opisz dyspozytorowi, gdzie jesteś.</p>
+      )}
+    </section>
   );
 }
 

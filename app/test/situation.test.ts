@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent, fromHex, generateKeyPair, hazardData, toHex, type Pos } from '@iskra/core';
+import { createEvent, fromHex, generateKeyPair, hazardData, sosList, toHex, type Pos } from '@iskra/core';
 import { FakeMesh, memoryKV } from '../src/api/fake-mesh.ts';
-import { confirmsExisting, meshBadge, networkBar, persons, phoneIncidents } from '../src/situation.ts';
+import { channelRows, confirmsExisting, dictatePosition, meshBadge, myReports, networkBar, persons, phoneIncidents, relayedText, statusText } from '../src/situation.ts';
 
 const trusted = new Set<string>();
 const T0 = 1_800_000_000_000;
@@ -80,5 +80,59 @@ describe('znaczek z sieci telefonów (W-12.2)', () => {
   it('odmiana przeskoków', () => {
     expect(meshBadge(3)).toBe('📡 z sieci telefonów, 3 przeskoki');
     expect(meshBadge(5)).toBe('📡 z sieci telefonów, 5 przeskoków');
+  });
+});
+
+describe('ekran SOS (W-05.7, W-05.9, W-06.7, W-49.1)', () => {
+  it('pozycja dla 112: 5 miejsc, półkule, ±m, wiek; bez fixu nic', () => {
+    expect(dictatePosition({ lat: 52.218512, lon: 20.990013, accuracy: 7.6, ts: T0 }, T0 + 10_000)).toEqual({
+      lat: '52.21851 N', lon: '20.99001 E', acc: '±8 m', age: 'aktualna',
+    });
+    expect(dictatePosition({ lat: -1.5, lon: -0.25, accuracy: 30, ts: T0 }, T0 + 5 * 60_000)).toMatchObject({ lat: '1.50000 S', lon: '0.25000 W', age: 'sprzed 5 min' });
+    expect(dictatePosition(undefined, T0)).toBeUndefined();
+  });
+
+  it('stany kanałów: szukam → przekazano → wysyłam → potwierdzone; LoRa bez modułu nieaktywna', () => {
+    const st = (peers: number, reachable: boolean) => ({
+      peersNearby: peers,
+      node: { reachable },
+      links: [
+        { name: 'mesh' as const, state: peers > 0 ? ('working' as const) : ('idle' as const) },
+        { name: 'node' as const, state: reachable ? ('working' as const) : ('idle' as const) },
+      ],
+    });
+    const row = (s: ReturnType<typeof st>, item: Parameters<typeof channelRows>[1], n: string) => channelRows(s, item).find((r) => r.name === n)!;
+    expect(row(st(0, false), {}, 'mesh')).toMatchObject({ state: 'trying', text: 'szukam…' });
+    expect(row(st(2, false), { relayedTo: 2 }, 'mesh')).toMatchObject({ state: 'sent', text: 'przekazano 2 telefonom' });
+    expect(row(st(0, false), {}, 'node')).toMatchObject({ state: 'trying', text: 'szukam węzła…' });
+    expect(row(st(0, true), {}, 'node')).toMatchObject({ state: 'sent', text: 'wysyłam' });
+    expect(row(st(0, true), { deliveredAt: T0 }, 'node').state).toBe('confirmed');
+    expect(row(st(0, false), {}, 'lora')).toMatchObject({ state: 'off', text: 'brak modułu' });
+    expect(relayedText(1)).toBe('przekazano 1 telefonowi');
+  });
+
+  it('„przekazano 2 telefonom” na liście „Moje” z atrapy radia', async () => {
+    let now = T0;
+    const m = new FakeMesh({ kv: memoryKV(), trustedNodes: trusted, clock: () => now });
+    const { id } = await m.publish({ type: 'SOS', data: { noLocation: true } });
+    now += 10_000;
+    m.relayTo(id, 'p1');
+    m.relayTo(id, 'p2');
+    m.relayTo(id, 'p1'); // ten sam telefon drugi raz się nie liczy
+    const [r] = myReports(await m.bag(), trusted, now);
+    expect(statusText(r!)).toBe('przekazano 2 telefonom · czeka na sztab');
+  });
+
+  it('ankieta: każda odpowiedź to osobne SURVEY z ref = SOS; sztab widzi co, ile osób, rannych', async () => {
+    const m = new FakeMesh({ kv: memoryKV(), trustedNodes: trusted, clock: () => T0 });
+    const { id } = await m.publish({ type: 'SOS', data: { noLocation: true } });
+    const before = (await m.bag()).length;
+    await m.publish({ type: 'SURVEY', data: { ref: fromHex(id), what: 'trapped' } });
+    await m.publish({ type: 'SURVEY', data: { ref: fromHex(id), people: 3 } });
+    await m.publish({ type: 'SURVEY', data: { ref: fromHex(id), injured: true } });
+    const bag = await m.bag();
+    expect(bag.length - before).toBe(3);
+    const [s] = sosList(bag.map((b) => b.event), { trustedNodes: trusted });
+    expect(s).toMatchObject({ id, what: 'trapped', people: 3, injured: true });
   });
 });

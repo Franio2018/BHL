@@ -25,6 +25,12 @@ export async function publishInjured(ref: string): Promise<string> {
   return id;
 }
 
+/** Jedna odpowiedź z ankiety po SOS = jedno `SURVEY` z `ref` = id SOS (W-49.1). */
+export async function publishSurvey(ref: string, answer: { what: string } | { people: number } | { injured: boolean }): Promise<string> {
+  const { id } = await mesh.publish({ type: 'SURVEY', data: { ref: fromHex(ref), ...answer } });
+  return id;
+}
+
 /** „Już nieaktualne” (W-07.2): `DENY {ref}` do cudzego zgłoszenia, −1 do wiarygodności incydentu. */
 export async function publishDeny(ref: string): Promise<string> {
   const { id } = await mesh.publish({ type: 'DENY', data: { ref: fromHex(ref) } });

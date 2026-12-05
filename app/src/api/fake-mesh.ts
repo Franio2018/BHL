@@ -28,6 +28,7 @@ const K_SNAP = 'iskra.snapshots';
 const K_PERM = 'iskra.fake.permissions';
 const K_ROLE = 'iskra.role';
 const K_ACK = 'iskra.lastAckAt';
+const K_RELAYED = 'iskra.fake.relayed';
 
 export type FakeMeshOptions = {
   kv: KV;
@@ -68,6 +69,7 @@ export class FakeMesh implements MeshApi {
     this.role = (this.kv.getItem(K_ROLE) as Role | null) ?? 'resident';
     const ack = Number(this.kv.getItem(K_ACK));
     if (ack > 0) this.lastAckAt = ack;
+    for (const [id, peers] of JSON.parse(this.kv.getItem(K_RELAYED) ?? '[]') as [string, string[]][]) this.relayed.set(id, new Set(peers));
     this.load();
   }
 
@@ -164,7 +166,19 @@ export class FakeMesh implements MeshApi {
       event: e.event, hops: e.hops, via: e.via, own: e.own,
       ...(e.deliveredAt !== undefined ? { deliveredAt: e.deliveredAt } : {}),
       ...(e.holdUntil !== undefined ? { holdUntil: e.holdUntil } : {}),
+      ...(this.relayed.has(e.id) ? { relayedTo: this.relayed.get(e.id)!.size } : {}),
     }));
+  }
+
+  /** Atrapa radia: id zdarzenia → różne telefony, którym je przekazano (W-06.7; w MVP liczy wtyczka A2). */
+  private relayed = new Map<string, Set<string>>();
+
+  relayTo(id: string, peer: string): void {
+    const s = this.relayed.get(id) ?? new Set<string>();
+    s.add(peer);
+    this.relayed.set(id, s);
+    this.kv.setItem(K_RELAYED, JSON.stringify([...this.relayed].map(([k, v]) => [k, [...v]])));
+    this.emit('bag');
   }
 
   async snapshots(): Promise<Uint8Array[]> {

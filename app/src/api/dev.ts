@@ -21,6 +21,12 @@ export function installDevTools(m: FakeMesh): void {
       return m.receive(e.raw, 'mesh', hops);
     },
     setPeers: (n: number) => m.setPeers(n),
+    /** Moje ostatnie zgłoszenie przekazane `n` różnym telefonom (W-06.7). */
+    async relayLast(n = 2) {
+      const mine = (await m.bag()).filter((b) => b.own && (b.event.type === 'SOS' || b.event.type === 'HAZARD')).sort((a, b) => b.event.ts - a.event.ts)[0];
+      if (mine) for (let i = 0; i < n; i++) m.relayTo(mine.event.id, `peer-${i}`);
+      return mine?.event.id;
+    },
     /** Kreator zgód od nowa (W-01.4); przeładowuje stronę. */
     resetConsent() {
       localStorage.removeItem('iskra.fake.permissions');
