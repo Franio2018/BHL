@@ -1,6 +1,9 @@
 // Od zgłoszenia do reakcji na prawdziwym węźle A1 (w pamięci): W-06.6, W-15.1, W-15.2.
 import { describe, expect, it } from 'vitest';
-import { createEvent, credibilityText, decodeWire, fromHex, generateKeyPair, hazardData, incidents, points, toHex, type Pos } from '@iskra/core';
+import {
+  createEvent, credibilityText, decodeSnapshot, decodeWire, fromHex, generateKeyPair, hazardData, incidents, points, snapshotContent, toHex,
+  type Pos, type SnapshotIncident,
+} from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
 import { FakeMesh, memoryKV, type SyncTransport } from '../src/api/fake-mesh.ts';
 import { myReports, phoneIncidents, phonePoints, statusText } from '../src/situation.ts';
@@ -14,8 +17,12 @@ async function setup() {
   const nodeKey = generateKeyPair();
   const seedKey = generateKeyPair();
   const team = createEvent({ secretKey: seedKey.secretKey, publicKey: seedKey.publicKey, type: 'TEAM', ts: T0 - 3_600_000, data: { name: 'OSP Ekipa 1' } });
-  const node = await IskraNode.create({ dbPath: ':memory:', key: nodeKey, seed: [team.raw], clock });
   const trusted = new Set([toHex(nodeKey.publicKey)]);
+  const seedAuthors = new Set([toHex(seedKey.publicKey)]);
+  const node = await IskraNode.create({
+    dbPath: ':memory:', key: nodeKey, seed: [team.raw], clock,
+    snapshotContent: (events, view) => snapshotContent(events, view, { trustedNodes: trusted, seedAuthors }), // W-J1.6
+  });
   const send: SyncTransport = async (items) => {
     const r = await node.sync(items.map(([raw, hops, via]) => ({ raw, hops, ...(via && via !== 'self' ? { via: via as 'mesh' } : {}) })));
     return { acks: r.acks, out: r.out, ...(r.snap ? { snap: r.snap } : {}) };
@@ -110,6 +117,25 @@ describe('od zgłoszenia do reakcji (atrapa + węzeł A1)', () => {
     const [i] = incidents(log, { trustedNodes: s.trusted });
     expect(i!.label).toBe('false_alarm');
     expect(credibilityText(i!)).toBe('fałszywy alarm (1 × „już nieaktualne”)');
+  });
+
+  it('migawka: B był przy węźle i przenosi ją do A, który węzła nie widział (W-J1.6)', async () => {
+    const s = await setup();
+    const w = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const b = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    await w.publish({ type: 'HAZARD', data: hazardData({ category: 'collapse', pos: pos(0, T0) }) });
+    await w.publish({ type: 'SOS', data: { noLocation: true } });
+    s.tick(6_000);
+    await w.syncWith(s.send);
+    await b.syncWith(s.send); // B dostaje migawkę resident z incydentem
+    const [snapB] = await b.snapshots();
+    expect(snapB).toBeDefined();
+    expect(a.receiveSnapshot(snapB!)).toBe(true); // „przez mesh”
+    const snap = decodeSnapshot((await a.snapshots())[0]!);
+    expect(snap.view).toBe('resident');
+    expect((snap.incidents as SnapshotIncident[]).map((i) => i.category)).toEqual(['collapse']);
+    expect(snap.sos).toBeUndefined(); // SOS tylko w widoku staff
   });
 
   it('węzeł nieosiągalny: status zostaje „czeka”, a stan pokazuje brak węzła', async () => {

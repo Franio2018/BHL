@@ -4,6 +4,7 @@ import { trustedSet, type NodesFile } from '@iskra/core';
 import nodes from '../../seed/nodes.json';
 import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
+import { SimChart } from './SimChart.tsx';
 import { forecastText, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
 import { useNode } from './ws.ts';
 
@@ -13,6 +14,7 @@ const STATUS = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as cons
 export function App() {
   const { log, node, stats, online, error, assign } = useNode();
   const [selected, setSelected] = useState<string>();
+  const [showSim, setShowSim] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10_000);
@@ -40,8 +42,14 @@ export function App() {
           odrzucone fałszywki: {stats?.rejected ?? 0}
         </span>
         {error && <span className="bad">błąd: {error}</span>}
+        <button className="btn sim-btn" aria-pressed={showSim} onClick={() => setShowSim((v) => !v)}>
+          📈 Symulator
+        </button>
       </header>
-      <MapView items={items} points={points} selected={selected} onSelect={onSelect} now={now} />
+      <div className="map-cell">
+        <MapView items={items} points={points} selected={selected} onSelect={onSelect} now={now} />
+        {showSim && <SimChart onClose={() => setShowSim(false)} />}
+      </div>
       <aside className="side">
         <h2>Pilne ({items.length})</h2>
         {items.length === 0 && <p className="muted">Brak aktywnych zgłoszeń.</p>}

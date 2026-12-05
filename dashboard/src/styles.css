@@ -226,3 +226,123 @@ body,
 .btn:disabled {
   opacity: 0.5;
 }
+
+/* ── symulator rozchodzenia (W-37.8) ── */
+.map-cell {
+  position: relative;
+  min-height: 0;
+}
+
+.sim-btn {
+  margin-left: auto;
+  background: var(--line);
+  color: var(--text);
+}
+
+.sim-btn[aria-pressed='true'] {
+  background: #338ced;
+}
+
+.sim {
+  position: absolute;
+  inset: 16px;
+  z-index: 1000;
+  overflow-y: auto;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.sim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sim-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.sim-head .btn {
+  background: var(--line);
+  color: var(--text);
+}
+
+.legend {
+  display: flex;
+  gap: 20px;
+  margin: 8px 0;
+}
+
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.sim-chart {
+  width: 100%;
+  max-width: 900px;
+  display: block;
+}
+
+.sim-chart .grid {
+  stroke: #2b313a;
+  stroke-width: 1;
+}
+
+.sim-chart .axis {
+  stroke: #5c6570;
+  stroke-width: 1;
+}
+
+.sim-chart .cross {
+  stroke: #8b949e;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.sim-chart .tick {
+  fill: var(--muted);
+  font-size: 13px;
+}
+
+.sim-chart .direct {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sim-tip {
+  min-height: 24px;
+  margin: 4px 0 12px;
+  color: var(--text);
+}
+
+.sim-table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 900px;
+}
+
+.sim-table th,
+.sim-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.sim-table th:first-child,
+.sim-table td:first-child {
+  text-align: left;
+}
+
+.sim-table th {
+  color: var(--muted);
+  font-weight: 600;
+}

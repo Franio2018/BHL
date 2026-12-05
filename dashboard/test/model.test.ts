@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, channelText, emptyLog, forecastText, generatorText, pointList, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, channelText, emptyLog, forecastText, generatorText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -93,5 +93,18 @@ describe('licznik przetrwania (W-33.1)', () => {
     expect(generatorText(list[0]!)).toBe('⚡ prąd z agregatu: 10 h');
     expect(forecastText(list[1]!)).toBe('⏳ 3 d 3 h · kończy się woda');
     expect(forecastText(list[2]!)).toBeUndefined();
+  });
+});
+describe('wykres symulatora (W-37.8)', () => {
+  it('serie z wyników A1: rosnąco po liczbie telefonów, krzywe przycięte, bez duplikatów, 100% na końcu', async () => {
+    const { results } = (await import('../../tools/sim/out/wyniki.json')).default as { results: SimResult[] };
+    const s = simSeries(results, 70);
+    expect(s.map((x) => x.phones)).toEqual([...s.map((x) => x.phones)].sort((a, b) => a - b));
+    for (const x of s) {
+      expect(x.curve.at(-1)!.t).toBeLessThanOrEqual(70);
+      expect(x.duplicatesInBags).toBe(false);
+      expect(x.allReachedSec.median).toBeLessThanOrEqual(70); // wszyscy mają zgłoszenie w przyciętym oknie
+      expect(x.curve.find((p) => p.t === x.allReachedSec.median)!.median).toBe(100);
+    }
   });
 });
