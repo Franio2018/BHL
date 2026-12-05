@@ -26,7 +26,7 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
       <button className="big report" onClick={() => nav({ name: 'report' })}>
         <span className="big-label">⚠️ ZGŁASZAM</span>
       </button>
-      <button className="big map" onClick={() => nav({ name: 'todo', title: 'Mapa' })}>
+      <button className="big map" onClick={() => nav({ name: 'nearby' })}>
         <span className="big-label">🗺️ WODA / PRĄD / SCHRONIENIE</span>
       </button>
       <nav className="bottom">

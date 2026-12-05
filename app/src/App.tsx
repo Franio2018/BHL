@@ -4,6 +4,7 @@ import { mesh } from './api/index.ts';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
 import { Home } from './screens/Home.tsx';
+import { Nearby } from './screens/Nearby.tsx';
 import { Report, Reported } from './screens/Report.tsx';
 import { Sos } from './screens/Sos.tsx';
 
@@ -12,6 +13,7 @@ export type Screen =
   | { name: 'home'; notice?: string }
   | { name: 'sos'; id: string }
   | { name: 'report' }
+  | { name: 'nearby' }
   | { name: 'reported'; id: string; category: HazardCategory }
   | { name: 'todo'; title: string };
 export type Nav = (s: Screen) => void;
@@ -37,6 +39,8 @@ export function App() {
       return <Home nav={setScreen} notice={screen.notice} />;
     case 'sos':
       return <Sos id={screen.id} nav={setScreen} />;
+    case 'nearby':
+      return <Nearby nav={setScreen} />;
     case 'report':
       return <Report nav={setScreen} />;
     case 'reported':

@@ -4,8 +4,9 @@ import { toHex, type HazardCategory } from '@iskra/core';
 import type { Nav } from '../App.tsx';
 import { UndoButton } from '../components/UndoButton.tsx';
 import { publishHazard, publishInjured, vibrate } from '../create.ts';
-import { useMesh } from '../hooks.ts';
+import { useIncidents, useMesh } from '../hooks.ts';
 import { CATEGORY, CATEGORY_ORDER } from '../labels.ts';
+import { confirmsExisting, persons } from '../situation.ts';
 
 export function Report({ nav }: { nav: Nav }) {
   const [busy, setBusy] = useState(false);
@@ -43,6 +44,8 @@ export function Report({ nav }: { nav: Nav }) {
 
 export function Reported({ id, category, nav }: { id: string; category: HazardCategory; nav: Nav }) {
   const { bag } = useMesh();
+  const list = useIncidents(bag);
+  const confirms = confirmsExisting(list, id);
   const item = bag.find((b) => b.event.id === id);
   const injured = bag.some((b) => b.own && b.event.type === 'SURVEY' && b.event.data.injured === true && b.event.data.ref instanceof Uint8Array && toHex(b.event.data.ref) === id);
   const [busy, setBusy] = useState(false);
@@ -52,6 +55,11 @@ export function Reported({ id, category, nav }: { id: string; category: HazardCa
       <h1 className="ok-text">
         ✓ Zgłoszono: {CATEGORY[category].icon} {CATEGORY[category].label}
       </h1>
+      {confirms && (
+        <p className="panel lead" role="status">
+          To zdarzenie już zgłoszono ({persons(confirms)}). Twoje zgłoszenie je potwierdza.
+        </p>
+      )}
       {injured ? (
         <p className="lead">🩹 Dodano: są ranni. Zgłoszenie idzie jako pilne.</p>
       ) : (
