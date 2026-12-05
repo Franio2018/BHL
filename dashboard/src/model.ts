@@ -1,0 +1,141 @@
+// Obraz sytuacji sztabu z dziennika węzła (widok `staff`). Czyste funkcje, testy w dashboard/test.
+import {
+  credibilityText, decodeWire, fromBase64, incidents, shortIdHex, sosList,
+  type Event, type EventMeta, type HazardCategory, type Incident, type Pos, type SosState,
+} from '@iskra/core';
+
+/** Element `items` z WebSocket `/ws` (server/README.md). */
+export type NodeEventJson = { id: string; raw: string; via: string; hops: number; receivedAt: number };
+
+export type Log = { events: Event[]; meta: Map<string, EventMeta & { receivedAt: number }> };
+
+export function emptyLog(): Log {
+  return { events: [], meta: new Map() };
+}
+
+/** Dokłada zdarzenia z węzła (zbiór po id). `full` zastępuje cały dziennik. */
+export function addItems(log: Log, items: NodeEventJson[], full = false): Log {
+  const byId = new Map(full ? [] : log.events.map((e) => [e.id, e]));
+  const meta = new Map(full ? [] : log.meta);
+  for (const it of items) {
+    if (byId.has(it.id)) continue;
+    try {
+      const e = decodeWire(fromBase64(it.raw));
+      byId.set(e.id, e);
+      meta.set(e.id, { via: it.via, hops: it.hops, receivedAt: it.receivedAt });
+    } catch {
+      /* węzeł zapisał tylko poprawne; nieczytelne pomijamy */
+    }
+  }
+  return { events: [...byId.values()], meta };
+}
+
+export const CATEGORY: Record<HazardCategory, { icon: string; label: string }> = {
+  fire: { icon: '🔥', label: 'Pożar' },
+  flood: { icon: '🌊', label: 'Zalanie' },
+  collapse: { icon: '🏚️', label: 'Zawalenie' },
+  gas: { icon: '☣️', label: 'Wyciek gazu' },
+  roadblock: { icon: '🚧', label: 'Blokada drogi' },
+  accident: { icon: '🚗', label: 'Wypadek' },
+};
+
+const VIA_LABEL: Record<string, string> = { mesh: 'mesh', node: 'węzeł', lora: 'LoRa', sms: 'SMS', beacon: 'latarnię BLE' };
+
+function plural(n: number, one: string, few: string, many: string): string {
+  if (n === 1) return one;
+  const d = n % 10;
+  const t = n % 100;
+  return d >= 2 && d <= 4 && (t < 12 || t > 14) ? few : many;
+}
+
+/** „przyszło przez mesh, 1 przeskok”, „bezpośrednio z telefonu”, „przyszło przez LoRa”. */
+export function channelText(via: readonly string[] | string | undefined, hops: number | undefined): string {
+  const list = (Array.isArray(via) ? via : via ? [via] : []) as string[];
+  if ((hops ?? 0) > 0) return `przyszło przez mesh, ${hops} ${plural(hops!, 'przeskok', 'przeskoki', 'przeskoków')}`;
+  const far = list.filter((v) => v !== 'node' && v !== 'mesh');
+  if (far.length) return `przyszło przez ${far.map((v) => VIA_LABEL[v] ?? v).join(', ')}`;
+  return 'bezpośrednio z telefonu';
+}
+
+export function hhmm(ts: number): string {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export type UrgentItem = {
+  kind: 'sos' | 'incident';
+  id: string; // ref dla ASSIGN i CLOSE
+  cls: number; // klasa priorytetu (LOGIKA.md, pkt 1)
+  ts: number;
+  title: string;
+  medical: boolean;
+  details: string[]; // „2 zgłoszenia”, „zweryfikowany (…)”, kanał
+  pos?: Pos;
+  also: string[]; // krótkie id innych zgłoszeń incydentu (najwyżej 2) dla ASSIGN
+  assigned?: { teamName: string; at: number };
+  incident?: Incident;
+  sos?: SosState;
+};
+
+/**
+ * Panel „pilne” (W-37.3): klasa priorytetu (SOS 0, incydent z rannymi 1, reszta 3), w klasie
+ * pozycje bez przydziału nad przydzielonymi (LOGIKA.md, pkt 3a), potem starsze najpierw.
+ */
+export function urgentList(log: Log, trustedNodes: ReadonlySet<string>): UrgentItem[] {
+  const opts = { trustedNodes, meta: log.meta };
+  const out: UrgentItem[] = [];
+  for (const s of sosList(log.events, opts)) {
+    out.push({
+      kind: 'sos',
+      id: s.id,
+      cls: 0,
+      ts: s.ts,
+      title: '🆘 SOS',
+      medical: s.injured === true,
+      details: [
+        ...(s.injured ? ['🩹 ranni'] : []),
+        ...(s.battery !== undefined ? [`bateria ${s.battery}%`] : []),
+        ...(s.pos ? [] : ['brak pozycji']),
+        channelText(s.via, s.hops),
+      ],
+      ...(s.pos ? { pos: s.pos } : {}),
+      also: [],
+      ...(s.assigned ? { assigned: { teamName: s.assigned.teamName, at: s.assigned.at } } : {}),
+      sos: s,
+    });
+  }
+  const hopsBy8 = new Map<string, number>();
+  for (const [id, m] of log.meta) if (m.hops !== undefined) hopsBy8.set(id.slice(0, 16), m.hops);
+  for (const i of incidents(log.events, opts)) {
+    const c = CATEGORY[i.category];
+    // ile przeskoków miało zgłoszenie, które przyszło przez mesh (najkrótsza droga przez telefony)
+    const meshHops = i.reportIds.map((x) => hopsBy8.get(x) ?? 0).filter((h) => h > 0);
+    out.push({
+      kind: 'incident',
+      id: i.id,
+      cls: i.injured ? 1 : 3,
+      ts: i.firstTs,
+      title: `${c.icon} ${c.label}`,
+      medical: i.injured,
+      details: [
+        ...(i.injured ? ['🩹 medyczny'] : []),
+        `${i.reports} ${plural(i.reports, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń')}`,
+        credibilityText(i),
+        channelText(i.via, meshHops.length ? Math.min(...meshHops) : 0),
+        ...(i.pos ? [] : ['miejsce nieznane']),
+      ],
+      ...(i.pos ? { pos: i.pos } : {}),
+      also: i.reportIds.filter((x) => x !== shortIdHex(i.id)).slice(0, 2),
+      ...(i.assigned ? { assigned: { teamName: i.assigned.teamName, at: i.assigned.at } } : {}),
+      incident: i,
+    });
+  }
+  return out.sort((a, b) => a.cls - b.cls || Number(!!a.assigned) - Number(!!b.assigned) || a.ts - b.ts || (a.id < b.id ? -1 : 1));
+}
+
+export function teams(log: Log): { id8: string; name: string }[] {
+  return log.events
+    .filter((e) => e.type === 'TEAM')
+    .sort((a, b) => a.ts - b.ts)
+    .map((e) => ({ id8: shortIdHex(e.id), name: String(e.data.name) }));
+}
