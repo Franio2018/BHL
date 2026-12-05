@@ -72,7 +72,7 @@ UC-06 i US-04: pożar, zalanie, zawalenie, gaz, blokada drogi (**5**). PROPOZYCJ
 🔥 Pożar         🌊 Zalanie          🏚️ Zawalenie
 ☣️ Wyciek gazu   🚧 Blokada drogi    🚗 Wypadek
 ```
-- **Kto:** Os. 2 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ✅ **opcja 3**: 6 kafelków w siatce 2×3, jak na szkicu wyżej. Kody: `fire`, `flood`, `collapse`, `gas`, `roadblock`, `accident` (zgodne z `HazardCategory` w MODEL_DANYCH.md, pkt 2). Na kafelku „Wyciek gazu”, w danych dalej `gas`. Ranni to szczegół zgłoszenia (B6), a nie kategoria. Wpisane do UC-06, US-04 i README.
 
 #### B4. „Cofnij” kontra dziennik, z którego nic się nie usuwa *(Q5)*
 US-02 usuwała zdarzenie z bazy, ale węzeł rozsyła zdarzenia w < 2 s (US-08), więc często byłoby już za późno.

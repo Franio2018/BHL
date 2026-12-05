@@ -89,7 +89,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 2` · `2h` (z przyciskiem „Są ranni”, B6)
 
 **Jako** świadek zdarzenia **chcę** zgłosić zagrożenie dwoma dotknięciami, **aby** szybko przekazać informację i wrócić do własnego bezpieczeństwa.
-- [ ] Ekran główny ma przycisk „Zgłaszam”, który otwiera siatkę 5 kategorii z dużymi ikonami: pożar, zalanie, zawalenie, gaz, blokada drogi.
+- [ ] Ekran główny ma przycisk „Zgłaszam”, który otwiera siatkę 2×3 z 6 kategoriami z dużymi ikonami (B3): 🔥 Pożar, 🌊 Zalanie, 🏚️ Zawalenie, ☣️ Wyciek gazu, 🚧 Blokada drogi, 🚗 Wypadek. Kody w danych: `fire`, `flood`, `collapse`, `gas`, `roadblock`, `accident`.
 - [ ] Dotknięcie kategorii od razu tworzy zdarzenie `HAZARD {category}` z pozycją (jak w US-03). Nie ma ekranu potwierdzenia.
 - [ ] Po zapisie przez 5 s widać duży przycisk „Cofnij” z odliczaniem (jak w US-02). Z siatki kategorii można wrócić bez tworzenia zdarzenia.
 - [ ] Na tym samym ekranie jest duży, opcjonalny przycisk **„🩹 Są ranni”** (B6). Dotknięcie tworzy `SURVEY {ref: id zgłoszenia, injured: true}`, a przycisk zmienia się w „✓ Zaznaczono rannych”. Pominięcie niczego nie blokuje.
