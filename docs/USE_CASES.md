@@ -58,8 +58,6 @@ Priorytety: **MVP** to rzeczy do zrobienia na hackathon, **P1** to rozszerzenia,
 | UC-23 | Sync między węzłami (schron ↔ schron ↔ sztab) | System | Wymiana danych między węzłami brzegowymi, gdy pojawi się dowolne łącze. | P1 |
 | UC-24 | Wygasanie danych i limit pamięci | System | Stare i zamknięte zdarzenia są kompaktowane, żeby nie zapchać telefonu. | P2 |
 | UC-25 | **Wskaźnik stanu sieci** | Wszyscy | Np. „OFFLINE • 12 czeka • sync 4 min temu”. | MVP |
-| UC-53 | Transport przez LoRa (Meshtastic) | System | Przeglądarka łączy się z radiem Meshtastic przez Web Bluetooth lub Web Serial. Pakiet SMS (≤116 B) mieści się w ramce LoRa bez zmian: jeden format pakietu, cztery kanały. | P2 |
-
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio |
 |---|---|---|---|---|
@@ -109,7 +107,7 @@ Priorytety: **MVP** to rzeczy do zrobienia na hackathon, **P1** to rozszerzenia,
 ## Lista MVP
 UC-01, UC-02, UC-05, UC-06, UC-07, UC-10, UC-12, UC-14, UC-17, UC-18, UC-21, UC-22, UC-25, UC-26, UC-27, UC-30, UC-31, UC-32, UC-37, UC-39, UC-49, UC-50, UC-51, oraz UC-38, UC-44, UC-45 i UC-15 dobrane z P1, żeby zamknąć łańcuch od zgłoszenia do reakcji (razem 27).
 
-UC-49…UC-54 wynikają z analizy podobnych rozwiązań: [RESEARCH.md](RESEARCH.md).
+UC-49…UC-52 i UC-54 wynikają z analizy podobnych rozwiązań (UC-53, transport LoRa, został usunięty: brak sprzętu i czasu): [RESEARCH.md](RESEARCH.md).
 
 ## Główny proces od zgłoszenia do reakcji
 ```

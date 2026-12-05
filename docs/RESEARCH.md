@@ -24,8 +24,7 @@
 | 3 | Świeżość i weryfikacja punktów na mapie | Ukraina, Diia | UC-51 | MVP |
 | 4 | Widok publiczny (zanonimizowany) i sztabowy | Ushahidi | UC-52 | P1 |
 | 5 | „Jestem bezpieczny” z numerem telefonu jako kluczem | Japonia 171 | UC-16 | P1 |
-| 6 | LoRa / Meshtastic jako kolejny kanał transportu | Meshtastic | UC-53 | P2 |
-| 7 | Pasywna mapa zasięgu | ukraińska mapa dostawców internetu działających przy blackoutach | UC-54 | P2 |
+| 6 | Pasywna mapa zasięgu | ukraińska mapa dostawców internetu działających przy blackoutach | UC-54 | P2 |
 
 ## Uzasadnienie wyboru CRDT
 Praca z NTNU testowała replikację opartą o CRDT (LWW-Element-Set) właśnie dla zespołów kryzysowych pracujących offline lub przy słabym łączu. To naukowe uzasadnienie naszego wyboru technologii.
