@@ -3,7 +3,7 @@
 > Jedna lista decyzji i otwartych pytań. Zebrana z [USE_CASES.md](USE_CASES.md), [USER_STORIES.md](USER_STORIES.md), [PROPOZYCJE.md](PROPOZYCJE.md), [README](../README.md) i [RESEARCH.md](RESEARCH.md). Scala dawny plik `OTWARTE_PYTANIA.md`: numer pytania stamtąd jest podany w nawiasie, np. *(Q5)*.
 >
 > - **A:** decyzje zapisane w dokumentach.
-> - **B:** sprawy do rozstrzygnięcia. ✅ oznacza decyzję już podjętą i wpisaną do dokumentów.
+> - **B:** sprawy do rozstrzygnięcia. ✅ oznacza decyzję już podjętą i wpisaną do dokumentów. Linie **„Propozycja:”** i **„Uzupełnienie:”** to propozycje do zatwierdzenia, a nie decyzje: obowiązuje dopiero wpis w polu „Decyzja”.
 > - **C:** uwagi do decyzji z części A, każda z propozycją zmiany.
 >
 > Po podjęciu decyzji wpisujemy ją tutaj i przenosimy do USE_CASES.md / USER_STORIES.md.
@@ -65,7 +65,13 @@ UC-06 i US-04: pożar, zalanie, zawalenie, gaz, blokada drogi (**5**). PROPOZYCJ
 **„Gaz” jest niejasny.** Chodzi o wyciek gazu: zapach gazu, uszkodzona instalacja lub butla, typowe po zawaleniu, wybuchu albo powodzi. Wymaga ewakuacji i odcięcia dopływu, a nie tylko ominięcia miejsca. Nazwa na kafelku: „Wyciek gazu”.
 - **Opcja 1:** 5 kategorii, „Gaz” → „Wyciek gazu”.
 - **Opcja 2:** 6 kategorii, szósta to 🩹 **„Ranni”** zamiast „Wypadek”. Daje pełną siatkę 2×3 i rozwiązuje B6.
-- **Rekomendacja:** opcja 2.
+- **Opcja 3:** 6 kategorii z 🚗 **„Wypadkiem”**, „Gaz” → „Wyciek gazu”, a „ranni” jako szczegół (B6, opcja 3).
+- **Rekomendacja:** ~~opcja 2~~ → **opcja 3.** „Ranni” to nie kategoria, tylko cecha zdarzenia, czyli poziom 3 z PROPOZYCJE pkt 2 („jak jest źle”), a nie poziom 2 („co się dzieje”). Jako kafelek łamie to ten sam model, o który chodziło przy „Wypadku”: przy zalaniu z rannymi trzeba wybierać między „Zalanie” i „Ranni”, a dwa dotknięcia dają dwa incydenty. „Wypadek” zostaje, bo ludzie w panice myślą przyczyną („był wypadek”), a kilka zgłoszeń wypadku w tym samym miejscu i tak się połączy. „Wyciek gazu” to tylko jaśniejszy napis, bez dodatkowego kroku.
+
+```
+🔥 Pożar         🌊 Zalanie          🏚️ Zawalenie
+☣️ Wyciek gazu   🚧 Blokada drogi    🚗 Wypadek
+```
 - **Kto:** Os. 2 · **Decyzja:** ______
 
 #### B4. „Cofnij” kontra dziennik, z którego nic się nie usuwa *(Q5)*
@@ -93,12 +99,33 @@ W kroku 2 telefony zgłaszają „zalana ulica, ranny”, ale w DEMO nie ma jak 
 - **Opcja 1:** zmieniamy tekst scenariusza na samo „zalana ulica”, a poziom „medyczne” zaczyna działać z ankietą (`SURVEY` z odpowiedzią „są ranni”).
 - **Opcja 2:** kafelek „Ranni” z B3: „medyczne” = `HAZARD {category: injured}` już w DEMO. Krok 2: telefon A zgłasza „Zalanie”, telefon B „Zalanie” i „Ranni”.
 - **Opcja 3:** przycisk „są ranni” przy zgłoszeniu zagrożenia (~0,5 h).
-- **Rekomendacja:** opcja 2, jeśli przyjmiemy kafelek „Ranni” w B3. W przeciwnym razie opcja 1.
+- **Rekomendacja:** ~~opcja 2~~ → **opcja 3**, razem z opcją 3 w B3. Duży, opcjonalny przycisk **🩹 SĄ RANNI** na ekranie „Cofnij”, który i tak jest widoczny przez 5 s po zgłoszeniu (B4). Zgłoszenie bez rannych to dalej 2 dotknięcia, z rannymi 3. Przycisk dopisuje małe zdarzenie z `ref` do zgłoszenia (np. `SURVEY {ref, injured: true}`, czyli jedno pytanie z UC-49 przeniesione do DEMO), a kolejka priorytetów traktuje takie zgłoszenie jako „medyczne”. Krok 2 demo: telefon A zgłasza „Zalanie”, telefon B „Zalanie” i dotyka „Są ranni”.
+
+```
+┌──────────────────────────────────┐
+│ ✓ Zgłoszono: Zalanie             │
+│        [ 🩹 SĄ RANNI ]            │
+│        [ Cofnij (5) ]            │
+└──────────────────────────────────┘
+```
+- **Koszt:** ~0,5 h dla Os. 2, a `SURVEY` przechodzi z MVP do DEMO w B5.
 - **Kto:** cały zespół · **Decyzja:** ______
 
 #### B13. Sieć demo: kto wystawia hotspot i stały adres laptopa *(Q1, Q2)*
 Windows zwykle nie włączy „Hotspotu mobilnego”, jeśli laptop sam nie ma żadnego połączenia. Certyfikat `mkcert` i flaga Chrome są wystawione na konkretny IP, a PWA jest zapisana w cache telefonu pod adresem, z którego została zainstalowana. Jeśli laptop dostanie inny IP, certyfikat przestaje pasować i aplikacja offline przepada.
 - **Rekomendacja:** hotspot wystawia telefon z wyłączonymi danymi komórkowymi albo mały router. Laptop i telefony demo łączą się z nim jako klienci. Laptop ma stały IP w tej sieci i nigdy go nie zmieniamy. Sprawdzić w pierwszym teście z T-02. Pozostałe ryzyka połączenia: C7.
+- **Uwaga:** nowsze Androidy **losują podsieć hotspotu przy każdym włączeniu**, więc „stały IP laptopa” przy hotspocie z telefonu może się nie utrzymać.
+- **Propozycja:** jeśli ktoś ma mały router podróżny, to najlepsza opcja. Jeśli nie: hotspot z telefonu włączony raz i **nie wyłączany do końca demo**, a na telefonach flaga Chrome zamiast mkcert (C2), bo flagę da się przestawić na nowy IP w minutę.
+- **Kto:** Os. 1 · **Decyzja:** ______
+
+#### B20. Struktura repo, narzędzia i praca z gitem
+Nikt jeszcze nie napisał linijki kodu, a 3 osoby zaczną równolegle. Bez wspólnego szkieletu każdy postawi projekt po swojemu, a o 22:00 integracja zamieni się w przepisywanie.
+- **Propozycja:**
+  - jedno repo, **npm workspaces**: `core/` (czysty TypeScript: zdarzenia, podpisy, scalanie, kolejka, deduplikacja, wiarygodność, prognoza), `app/` (Vite + React PWA: widoki telefonu, operatora i sztabu), `server/` (Node: HTTPS/HTTP, WebSocket, JSONL),
+  - TypeScript wszędzie, testy w **Vitest** (od razu dla `core/`: scalanie 100 − 10 − 5 = 85, deduplikacja, wiarygodność, kolejka),
+  - wspólna wersja Node (LTS) zapisana w `.nvmrc`,
+  - git: pracujemy na `main`, małe commity, **przed każdym pushem `git pull --rebase`**, każdy edytuje głównie swój katalog. Bez pull requestów, bo nie ma na nie czasu. Dokumenty edytuje naraz jedna osoba.
+  - szkielet stawia Os. 1 **jako pierwszą rzecz** (~30 min), zanim reszta zacznie pisać kod.
 - **Kto:** Os. 1 · **Decyzja:** ______
 
 ### 🟡 Do 22:00 (doprecyzowanie logiki)
@@ -106,26 +133,46 @@ Windows zwykle nie włączy „Hotspotu mobilnego”, jeśli laptop sam nie ma �
 #### B7. Lista „Hot” w sztabie *(Q10)*
 PROPOZYCJE proponują sortowanie po „gorącości” z oznaczeniem „Rośnie: +N w 10 min”. US-19 sortuje według priorytetu i wiarygodności. Lista dobrze pokazuje jury deduplikację, wiarygodność i licznik przetrwania, ale nie ma jej w budżecie.
 - **Rekomendacja:** w panelu bocznym US-19 tylko ikony z jednozdaniowym powodem (✅ ❔ ⚠️ i „połączono 6 zgłoszeń w 1”). To mało pracy. „Rośnie” i lista na telefonie mieszkańca: później.
+- **Propozycja:** przyjąć rekomendację. „Rośnie” trafia do rezerwy MVP.
 - **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B8. Gdzie liczymy incydenty *(Q13)*
 Według US-19 robi to sztab. PROPOZYCJE chcą jednak ikon wiarygodności także na mapie mieszkańca, a UC-07 wymaga listy incydentów na telefonie. Zob. też C5.
 - **Rekomendacja:** kod klastrowania i wiarygodności w `core/`, wspólny dla telefonu i sztabu. Algorytm jest deterministyczny, więc wynik będzie ten sam. Zmienia to podział plików między osobą 1 i osobą 3.
+- **Propozycja:** przyjąć i **przenieść do decyzji przed 16:00** razem z C5. Klastrowanie i wiarygodność jako czyste funkcje w `core/`. Os. 3 pisze je w `core/` i korzysta z nich w dashboardzie, a telefon (Os. 2) wywołuje te same funkcje.
 - **Kto:** Os. 1 + Os. 3 · **Decyzja:** ______
 
 #### B9. Rozmiar przycisków na ekranie głównym
 US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości.
 - **Rekomendacja:** SOS ≥ 1/3, pozostałe dwa ≥ 25%. Oba warunki da się spełnić naraz.
+- **Propozycja:** przyjąć. Układ ekranu głównego (z B18 i B19):
+
+```
+┌──────────────────────────────┐
+│ OFFLINE • 3 czeka • sync 4m  │  ← pasek stanu sieci (UC-25)
+├──────────────────────────────┤
+│      🆘 POTRZEBUJĘ POMOCY     │  ← ≥ 1/3 ekranu, czerwony, przytrzymaj 2 s
+│  dla ciebie lub osoby obok   │  ← podpis (B18)
+├──────────────────────────────┤
+│      ⚠️ ZGŁASZAM              │  ← ≥ 25%, pomarańczowy → 6 kafelków (B3)
+├──────────────────────────────┤
+│  🗺️ WODA / PRĄD / SCHRONIENIE │  ← ≥ 25%, niebieski → mapa
+├──────────────────────────────┤
+│  ⇄ Przekaż QR   ⇄ Odbierz   ⚙ │  ← mały pasek (B19)
+└──────────────────────────────┘
+```
 - **Kto:** Os. 2 · **Decyzja:** ______
 
 #### B10. Zegary urządzeń
 Okno 30 min, wiek pozycji i „ostatni zapis wygrywa” zakładają poprawny czas na telefonie.
 - **Rekomendacja:** w demo akceptujemy ryzyko: telefony mają czas zsynchronizowany z sieci przed włączeniem trybu samolotowego. Na slajd: zegar Lamporta jako plan rozwoju.
+- **Propozycja:** przyjąć rekomendację.
 - **Kto:** Os. 1 · **Decyzja:** ______
 
 #### B11. Prognoza dla leków i to, które punkty mają agregat *(Q16)*
 US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. Nie wiadomo też, które punkty mają agregat i czy pracuje bez przerwy.
 - **Rekomendacja:** leki wyłączyć z prognozy i pokazywać tylko ich stan. W `seed.json` dodać pole `generator: true` z założeniem pracy 24/7.
+- **Propozycja:** przyjąć rekomendację. Na liście „Hot” w PROPOZYCJE pkt 1 trzeba wtedy zamienić „Leki na 3 dni” na prognozę wody lub paliwa.
 - **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B12. Drobne decyzje techniczne *(m.in. Q17)*
@@ -138,25 +185,50 @@ US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. 
 | `docs/DEMO_SETUP.md` | — | piszemy przy T-02 | Os. 1 | |
 | Wideo zapasowe z QR | tak / nie | tak, nagrać po punkcie 04:00 | Os. 2 | |
 
+**Propozycja:** wszystkie rekomendacje z tabeli przyjąć.
+
 #### B14. Czy zgłoszenia SOS się łączą? *(Q11)*
 Deduplikacja (US-15) łączy zgłoszenia tej samej kategorii, a SOS nie ma kategorii.
 - **Rekomendacja:** SOS nigdy nie jest łączony, bo każda osoba to osobne wezwanie. Łączymy tylko zgłoszenia zagrożeń.
+- **Propozycja:** przyjąć rekomendację.
 - **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B15. Stałe ID incydentu *(Q12)*
 Klastrowanie przelicza się od nowa, gdy przyjdzie dokładniejsza pozycja, więc skład incydentu może się zmieniać. Potwierdzenia (UC-07) i przydział ekipy (UC-38) muszą się do czegoś trwale odwoływać.
 - **Rekomendacja:** ID incydentu to `id` jego pierwszego zgłoszenia. Potwierdzenia i przydziały wskazują konkretne zgłoszenie (`ref`), a nie incydent.
+- **Propozycja:** przyjąć, z doprecyzowaniem: „pierwsze” to najstarsze według `(ts, id)`, żeby przy identycznym czasie wynik nie zależał od kolejności napływu (jak w C6).
 - **Kto:** Os. 3 · **Decyzja:** ______
 
 #### B16. Co nadaje QR *(Q14)*
 Po synchronizacji z węzłem telefon ma u siebie wszystkie zdarzenia, nie tylko 20 z demo. Paczka QR może urosnąć do setek zdarzeń i K przestanie wynosić ~9.
 - **Rekomendacja:** QR nadaje tylko zdarzenia, których węzeł jeszcze nie ma (flaga z B17), z limitem ~8 KB w kolejności z UC-21.
+- **Propozycja:** przyjąć rekomendację. Zgodnie z C1 nadawanie QR (US-09) przejmuje Os. 1, więc ta decyzja też przechodzi do niej.
 - **Kto:** Os. 2 · **Decyzja:** ______
 
 #### B17. Co oznacza „czeka” w pasku stanu (UC-25) *(Q15)*
 W dzienniku zdarzeń nie ma potwierdzeń dostarczenia.
 - **Rekomendacja:** lokalnie oznaczamy zdarzenia, które węzeł już ma. „Czeka” to wszystkie pozostałe. Tej samej flagi używa QR w B16.
+- **Propozycja:** przyjąć, z doprecyzowaniem: flaga „węzeł już to ma” jest **tylko lokalna**, trzymana poza podpisaną treścią zdarzenia (osobna kolumna w Dexie). Gdyby była w treści, zmieniłby się hash, czyli `id`, a podpis przestałby pasować.
 - **Kto:** Os. 1 · **Decyzja:** ______
+
+#### B18. SOS czy „Zgłaszam → Są ranni”?
+Po B6 są dwie drogi, żeby zgłosić rannych. Bez podpowiedzi ludzie będą wybierać przypadkowo.
+- **Propozycja:** zasada „**ja** jestem w niebezpieczeństwie → SOS, **widzę** zagrożenie → Zgłaszam, **szukam** pomocy → mapa”. Pod przyciskiem SOS mały podpis „dla ciebie lub osoby obok”. Ranny albo osoba przy rannym wybiera SOS. Świadek zdarzenia z rannymi wybiera „Zgłaszam” i dotyka „Są ranni”. Ten podział (3 pytania → 3 przyciski) pokazujemy też na prezentacji przy kryterium „intuicyjność bez instrukcji”.
+- **Kto:** Os. 2 · **Decyzja:** ______
+
+#### B19. Gdzie są przyciski QR i ustawienia
+US-09 i US-10 mówią tylko o przyciskach „Przekaż dalej” i „Odbierz”, a przełącznik roli (A13) jest „w ustawieniach”, ale nie wiadomo, gdzie one są.
+- **Propozycja:** mały pasek na dole ekranu głównego: `⇄ Przekaż QR · ⇄ Odbierz · ⚙` (zob. szkic w B9). To akcje wolontariusza, a nie osoby w panice, więc nie zabierają miejsca trzem głównym przyciskom. Ustawienia (⚙) mają przełącznik roli: mieszkaniec, operator punktu, sztab, ekipa.
+- **Kto:** Os. 2 · **Decyzja:** ______
+
+#### B21. Kto co robi na scenie
+Demo trwa 5 minut, ma 3 telefony i laptopa. Jury nie zobaczy ekranów telefonów z widowni.
+- **Propozycja:**
+  - jedna osoba mówi, dwie obsługują urządzenia (telefony A i B / telefon C i laptop),
+  - ekran telefonu na projektorze przez **`scrcpy`** (kabel USB, działa bez internetu), obok dashboard sztabu,
+  - scenariusz z dokładnymi kliknięciami spisany do 09:00 i przećwiczony co najmniej 3 razy ze stoperem,
+  - wideo zapasowe (B12) gotowe na laptopie; jeśli krok z QR nie zadziała w ciągu 20 s, puszczamy wideo i idziemy dalej.
+- **Kto:** cały zespół · **Decyzja:** ______
 
 ### Decyzje świadomie odłożone
 Nie blokują DEMO, ale jury może o nie zapytać:
@@ -175,26 +247,31 @@ Ocena części A i planu. Każda uwaga ma propozycję zmiany do przyjęcia albo 
 Przy 3 osobach: 51 h potrzebne przy ~51 h dostępnych, bez rezerwy. Integracja dostała 5 h. Plan zakłada 17 h efektywnej pracy na osobę przez noc.
 - **Częściowo przyjęte w `eda3514`:** MVP jest już rezerwą, a nie planem, i jest lista cięcia DEMO.
 - **Do rozważenia:** osoba 2 ma 14 h samego DEMO, w tym QR (najbardziej ryzykowny element) i cały interfejs telefonu. Gdy osoba 1 skończy fundament (punkt 16:00), powinna przejąć od niej odbiór QR albo US-03. Zob. też C8.
+- **Propozycja:** Os. 1 przejmuje **nadawanie** QR (US-09, 2 h), a nie odbiór. Nadawanie to głównie logika z `core/`: kolejka priorytetów, CBOR, podział na klatki. Odbiór (kamera, pasek postępu) zostaje u Os. 2, która robi cały interfejs telefonu. Razem z C8 Os. 2 zyskuje ~2,5 h.
 - **Decyzja:** ______
 
 #### C2. HTTPS: flaga Chrome jako baza, mkcert jako dodatek
 Flaga `unsafely-treat-insecure-origin-as-secure` to ~10 min i działa na pewno. mkcert wymaga instalacji certyfikatu CA na każdym telefonie (wymagana blokada ekranu, ostrzeżenia, różnice między wersjami Androida) i kosztuje ~2 h.
 - **Propozycja:** odwrócić kolejność z założenia 3: najpierw flaga na wszystkich telefonach demo, mkcert równolegle i tylko wtedy, gdy zadziała przed 16:00.
+- **Uzupełnienie:** przyjąć. Przy losowej podsieci hotspotu (B13) flaga jest wręcz koniecznością.
 - **Decyzja:** ______
 
 #### C3. Model wdrożenia „aplikacja z GitHub Pages + węzeł przez `wss://`” ma lukę
 Strona z publicznego HTTPS nie dostanie zaufanego certyfikatu dla `192.168.x.x`, a Chrome coraz mocniej blokuje żądania ze stron publicznych do sieci prywatnych (Private Network Access). Jury może o to zapytać.
 - **Propozycja:** na slajd: węzeł serwuje aplikację sam (ten sam origin dla strony i `wss://`). W realnym wdrożeniu węzeł ma domenę z certyfikatem wydanym przed kryzysem, np. `schron12.iskra.pl`, wskazującą w sieci lokalnej na węzeł. Poprawić PROPOZYCJE pkt 4.
+- **Uzupełnienie:** przyjąć. Na slajd dodatkowo: plakat w schronie z dwoma kodami QR, „połącz z Wi-Fi” i „otwórz ISKRĘ”. Węzeł rozdaje aplikację także tym, którzy nie zainstalowali jej przed kryzysem. To odpowiedź na pytanie „skąd ludzie mają aplikację bez internetu?”.
 - **Decyzja:** ______
 
 #### C4. Podpisy nie chronią przed sztucznym tłumem (atak Sybil)
 Podpis chroni przed *zmianą* cudzego zdarzenia, ale każdy może wygenerować 10 kluczy i potwierdzić własny fałszywy alarm. Wzór „+1 za każde unikalne urządzenie” jest na to bezbronny. README obiecuje, że „nie da się podrobić potwierdzeń”.
 - **Propozycja:** w README i na scenie mówić: „podpisy gwarantują, że nikt nie zmieni cudzego zgłoszenia; przed sztucznym tłumem chronią bliskość, tokeny ról i reputacja (plan rozwoju)”.
+- **Uzupełnienie:** przyjąć i poprawić zdanie w README od razu, bo jury czyta README jako dokumentację.
 - **Decyzja:** ______
 
 #### C5. Najważniejszy moment demo jest odroczony
 W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w kroku 4, bo deduplikację liczy sztab. Jury zapamiętuje to, co widzi.
 - **Propozycja:** B8 (ten sam moduł deduplikacji i wiarygodności na telefonie) przenieść do decyzji przed 16:00. Wtedy telefon B od razu pokazuje „to zgłoszenie już istnieje, potwierdziłeś je”.
+- **Uzupełnienie:** przyjąć (zob. propozycję w B8). To najlepszy moment demo, więc nie może czekać do kroku 4.
 - **Decyzja:** ______
 
 #### C6. Drobne poprawki
@@ -204,6 +281,8 @@ W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w krok
 | Remis w deduplikacji | Przy identycznym `ts` rozstrzygać po `id`, inaczej wynik może zależeć od kolejności napływu. | |
 | Rozmiar mapy | Zmierzyć wagę kafelków dzielnicy (cała paczka idzie przez hotspot przy instalacji). Jeśli to dziesiątki MB, zmniejszyć zakres zoomu. | |
 | Oszczędzanie energii (kryterium 20%) | Ciemny motyw i brak animacji wziąć do DEMO (~0,5 h), resztę UC-46 zostawić w P1. | |
+
+**Propozycja:** wszystkie cztery przyjąć. Ciemny motyw w DEMO to tanie punkty za kryterium energii.
 
 #### C7. Połączenie telefonu z laptopem: ryzyka do sprawdzenia w pierwszym teście T-02
 | Ryzyko | Co zrobić |
@@ -216,6 +295,7 @@ W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w krok
 | `@noble/ed25519` w wersji async używa `crypto.subtle`, którego nie ma poza secure context | Ustawić `ed.etc.sha512Sync` z `@noble/hashes/sha512` i używać metod synchronicznych. |
 | Dane nie są szyfrowane, tylko podpisywane: paczkę QR może odczytać każdy, kto ją sfilmuje | Na demo akceptujemy. Na slajd: dane kryzysowe są współdzielone z założenia; pola prywatne (profil ICE, UC-04) w przyszłości szyfrowane kluczem publicznym sztabu. |
 
+- **Propozycja:** test robi Os. 1 w ramach T-02, przed 16:00, od razu na wszystkich telefonach demo.
 - **Decyzja:** kto robi test połączenia: ______
 
 #### C8. Niepewna pozycja (dodana w commicie `e7c5202`)
@@ -223,6 +303,7 @@ Pomysł jest dobry: okrąg zamiast pinezki uczciwie pokazuje, czego nie wiemy, i
 1. **`PROXIMITY_FIX` mówi o pozycji nadawcy paczki, a nie autora SOS.** Kurier C przekazujący SOS telefonu A przez QR albo hotspot daje pozycję C. Fix wolno stosować tylko do zdarzeń, których autorem jest nadawca, i tylko z wiekiem liczonym od chwili przekazania.
 2. **Ponowne klastrowanie zmienia skład incydentów.** Zob. B15.
 3. **Budżet.** Na demo pozycje pochodzą z danych startowych, więc większość tej funkcji nie będzie widoczna, a kosztuje 1,5 h przy budżecie na styk. Propozycja: w DEMO tylko wzór na promień i okrąg na mapie sztabu. Pytanie „Czy jesteś w tym miejscu?” i `PROXIMITY_FIX` przenieść do MVP. Jeśli chcemy to pokazać, dodać do danych startowych jedno zgłoszenie ze starą pozycją. (USE_CASES ma już uproszczenie US-03 na liście cięcia DEMO.)
+- **Uzupełnienie:** przyjąć punkt 3 od razu, a nie dopiero przy cięciu. W DEMO zostaje wzór na promień, okrąg na mapie sztabu i jedno zgłoszenie ze starą pozycją w danych startowych.
 - **Decyzja:** ______
 
 #### C9. Deduplikacja (A10) nie działa dla zgłoszeń ze schronu
@@ -245,4 +326,4 @@ A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka
 
 ## Następne kroki
 - [ ] Wpisać decyzje do USE_CASES.md, USER_STORIES.md i PROPOZYCJE.md.
-- [ ] Punkt kontrolny **16:00**: HTTPS + `wss://` na telefonie, format zdarzenia ustalony (B5, `core/events.ts`), sieć demo ustalona (B13).
+- [ ] Punkt kontrolny **16:00**: szkielet repo (B20), HTTPS + `wss://` na telefonie, format zdarzenia ustalony (B5, `core/events.ts`), sieć demo ustalona (B13), decyzja o `core/` dla deduplikacji (B8, C5).
