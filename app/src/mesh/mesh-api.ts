@@ -1,7 +1,7 @@
 // Prawdziwa warstwa mesh za kontraktem UI `MeshApi` A3 (app/src/api/mesh.ts): torba w Dexie,
 // sesje plotki przez wtyczkę Nearby i sync z węzłem. Zastępuje `FakeMesh` na telefonie.
 import { toHex } from '@iskra/core';
-import type { BagItem, Fix, LinkName, LinkState, MeshApi, MeshStatus, PermissionsState, Role } from '../api/mesh.ts';
+import type { BagItem, Fix, LinkName, LinkState, MeshApi, MeshStatus, PermissionKind, PermissionsState, Role } from '../api/mesh.ts';
 import { HOLD_MS, Mesh } from './mesh.ts';
 import type { NearbyPermissions } from './nearby.ts';
 
@@ -20,10 +20,29 @@ export function toPermissionsState(p: NearbyPermissions, asked = false): Permiss
   };
 }
 
+/**
+ * Zgody poza Nearby (`notifications`, `battery`): wtyczka `Mesh` w Kotlinie (MeshPlugin.kt) już je obsługuje.
+ * Na Androidzie < 13 zgody na powiadomienia nie ma i wtyczka zwraca „granted”.
+ */
+export type SystemPermissions = {
+  checkPermissions(): Promise<PermissionsState>;
+  requestPermissions(o: { kinds: PermissionKind[] }): Promise<PermissionsState>;
+};
+
+/** Zgody, o które pytamy wtyczkę `Mesh`, a nie `Nearby`. */
+const SYSTEM_KINDS: readonly PermissionKind[] = ['notifications', 'battery'];
+
+function pickSystem(p: Partial<PermissionsState>): Partial<PermissionsState> {
+  const out: Partial<PermissionsState> = {};
+  for (const k of SYSTEM_KINDS) if (p[k]) out[k] = p[k];
+  return out;
+}
+
 export type MeshApiOptions = {
   fix?: () => Fix | undefined;
   battery?: () => number | undefined;
   now?: () => number;
+  system?: SystemPermissions;
 };
 
 type Publishable = Parameters<MeshApi['publish']>[0]['type'];
@@ -49,11 +68,25 @@ export class TsMeshApi implements MeshApi {
   }
 
   async permissions(): Promise<PermissionsState> {
-    return toPermissionsState(await this.mesh.checkPermissions());
+    return { ...toPermissionsState(await this.mesh.checkPermissions()), ...(await this.systemState()) };
   }
 
-  async requestPermissions(): Promise<PermissionsState> {
-    return toPermissionsState(await this.mesh.requestPermissions(), true);
+  /** Bez `kinds`: `nearby` i `location` (jak w DEMO). `sms` nie ma jeszcze wtyczki: zostaje bez zmian. */
+  async requestPermissions(o?: { kinds: PermissionKind[] }): Promise<PermissionsState> {
+    const kinds = o?.kinds ?? ['nearby', 'location'];
+    const radio = kinds.includes('nearby') || kinds.includes('location');
+    const base = radio ? toPermissionsState(await this.mesh.requestPermissions(), true) : toPermissionsState(await this.mesh.checkPermissions());
+    const sys = kinds.filter((k) => SYSTEM_KINDS.includes(k));
+    if (!sys.length || !this.o.system) return { ...base, ...(await this.systemState()) };
+    // Kotlin odpowiada po zamknięciu okna systemu (także okna wyjątku z optymalizacji baterii).
+    const s = pickSystem(await this.o.system.requestPermissions({ kinds: sys }));
+    for (const k of sys) if (s[k] !== 'granted') s[k] = 'denied';
+    return { ...base, ...s };
+  }
+
+  private async systemState(): Promise<Partial<PermissionsState>> {
+    if (!this.o.system) return {};
+    return pickSystem(await this.o.system.checkPermissions().catch(() => ({}) as PermissionsState));
   }
 
   async identity(): Promise<{ publicKey: string }> {

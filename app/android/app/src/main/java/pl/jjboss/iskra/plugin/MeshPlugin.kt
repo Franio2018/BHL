@@ -14,12 +14,14 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Base64
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
@@ -236,26 +238,40 @@ class MeshPlugin : Plugin() {
     @PluginMethod
     override fun checkPermissions(call: PluginCall) = call.resolve(permissionsResult())
 
-    /** `kinds`: nearby, location, notifications, battery (domyślnie nearby + location jak w DEMO). */
+    /**
+     * `kinds`: nearby, location, notifications, battery (domyślnie nearby + location jak w DEMO).
+     * `battery`: systemowe okno wyjątku z optymalizacji to osobna aktywność; odpowiadamy dopiero
+     * po jej zamknięciu ([batteryDone]), inaczej UI uznałby „jeszcze nie” za odmowę.
+     */
     @SuppressLint("BatteryLife") // wyjątek z optymalizacji: PROTOKOL_MESH.md, pkt 10 (Samsung usypia aplikacje)
     @PluginMethod
     override fun requestPermissions(call: PluginCall) {
-        val kinds = call.getArray("kinds")?.toList<String>() ?: listOf("nearby", "location")
+        val kinds = kindsOf(call)
+        if ("battery" in kinds && !batteryExempt()) {
+            val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            val intent = if (ask.resolveActivity(context.packageManager) != null) ask else fallback
+            try {
+                return startActivityForResult(call, intent, "batteryDone")
+            } catch (_: Exception) {
+                // brak ekranu w systemie: idź dalej bez wyjątku z optymalizacji
+            }
+        }
+        requestRuntime(call, kinds)
+    }
+
+    @ActivityCallback
+    private fun batteryDone(call: PluginCall, @Suppress("UNUSED_PARAMETER") result: ActivityResult) = requestRuntime(call, kindsOf(call))
+
+    private fun kindsOf(call: PluginCall): List<String> = call.getArray("kinds")?.toList<String>() ?: listOf("nearby", "location")
+
+    /** Zgody czasu działania (okno systemu przez Capacitora). */
+    private fun requestRuntime(call: PluginCall, kinds: List<String>) {
         val sdk = Build.VERSION.SDK_INT
         val aliases = ArrayList<String>()
         if ("location" in kinds || "nearby" in kinds) aliases += NearbyPermissions.ALIAS_LOCATION
         if ("nearby" in kinds) aliases += NearbyPermissions.aliases(sdk).filter { it != NearbyPermissions.ALIAS_LOCATION }
         if ("notifications" in kinds && sdk >= 33) aliases += ALIAS_NOTIFICATIONS
-        if ("battery" in kinds && !batteryExempt()) {
-            try {
-                context.startActivity(
-                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (_: Exception) {
-                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        }
         val todo = aliases.distinct().filter { getPermissionState(it) != PermissionState.GRANTED }
         if (todo.isEmpty()) return call.resolve(permissionsResult())
         requestPermissionForAliases(todo.toTypedArray(), call, "permissionsDone")
