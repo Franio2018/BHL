@@ -187,7 +187,12 @@ Ten sam błąd zatopił Secure Scuttlebutt: pełna replikacja logów, których n
 - **Co tracimy:** telefon, który nigdy nie był przy węźle, widzi tylko swoje zdarzenia i to, co przyniósł mu kurier. W modelu pełnej replikacji było tak samo.
 - **Na slajd (wartość wdrożeniowa):** „telefon nosi tylko to, czego sztab jeszcze nie ma, i aktualny obraz sytuacji; historia jest na węzłach”. Odpowiedź na pytanie jury „co po tygodniu kryzysu w mieście?”.
 - **Koszt:** dla Os. 1 raczej oszczędność niż dodatkowa praca (prostszy protokół, bez flagi `atNode`); ~0,5 h na migawkę po stronie węzła. Decyzja musi zapaść **przed 16:00**, bo zmienia T-01, US-07 i US-08.
-- **Kto:** Os. 1 (+ Os. 3 przy migawce i B8) · **Decyzja:** ______
+- **Kto:** Os. 1 (+ Os. 3 przy migawce i B8) · **Decyzja:** ✅ **przyjęte** w całości, razem z `remove(ids)`, polem `v` i limitami importu. Uzupełnienia:
+  - pierwsza migawka liczona z `seed.json` jest dołączona do aplikacji, żeby telefon bez kontaktu z węzłem nie miał pustej mapy,
+  - migawka ma dwa widoki: `resident` (bez SOS i kluczy autorów) i `staff`,
+  - TTL skrzynki według typu: `SOS` i `SURVEY` bez limitu, reszta 24 h, limit ~500 zdarzeń, a SOS nigdy nie jest usuwany.
+
+  Wpisane do [MODEL_DANYCH.md](MODEL_DANYCH.md) (sekcje 1, 5–7).
 
 ### 🟡 Do 22:00 (doprecyzowanie logiki)
 

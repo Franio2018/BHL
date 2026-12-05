@@ -1,15 +1,14 @@
 # Model danych: ISKRA
 
-> Kontrakt dla całego zespołu: na tych typach piszemy telefon, węzeł i dashboard. Rozwija decyzje A1–A3, A6, B5 z [DECYZJE.md](DECYZJE.md). Na jego podstawie powstaje `core/events.ts`.
+> Kontrakt dla całego zespołu: na tych typach piszemy telefon, węzeł i dashboard. Rozwija decyzje A1–A3, A6, B5, B12 i B22 z [DECYZJE.md](DECYZJE.md). Na jego podstawie powstaje `core/events.ts`.
 >
-> Ustalone 5.12: `ts` to zegar urządzenia · ID punktu to `id` zdarzenia `POINT` · żywność w racjach, leki w sztukach · pozycja jako `lat/lon + acc + fixTs`.
->
-> ⚠️ **Zależy od B22 (do decyzji przed 16:00).** Sekcje 5–7 opisują wariant „pełny dziennik na każdym telefonie”. [DECYZJE.md B22](DECYZJE.md) proponuje, żeby telefon trzymał tylko skrzynkę nadawczą i migawkę stanu, a pełny dziennik był w SQLite na węźle. Jeśli B22 zostanie przyjęte, sekcje 5–7 trzeba przepisać. Sekcje 1–4 (koperta, typy, przykłady) obowiązują w obu wariantach, z dodatkami z B22: pole `v` (wersja formatu) w podpisanej treści, odrzucanie zdarzeń z `ts` > 5 min w przyszłości i z `data` > ~1 KB.
+> Ustalone 5.12: `ts` to zegar urządzenia · ID punktu to `id` zdarzenia `POINT` · żywność w racjach, leki w sztukach · pozycja jako `lat/lon + acc + fixTs` · **podział danych według B22**: pełny dziennik na węźle, a na telefonie skrzynka nadawcza i migawka stanu.
 
 ## Zasady
-1. **Wszystko jest zdarzeniem.** Zdarzeń nie zmieniamy ani nie usuwamy, tylko dopisujemy nowe. Scalanie danych z dwóch urządzeń to suma zbiorów po `id` (G-Set).
-2. **Przechowujemy surowe dane, a stan liczymy przy odczycie.** Zapasy, statusy, incydenty, wiarygodność, prognozy i promień niepewności pozycji nie są nigdzie zapisane. Liczą je czyste funkcje w `core/` z listy zdarzeń, te same na telefonie i w sztabie.
-3. **Kody po angielsku, etykiety po polsku.** W danych jest `flood`, a w interfejsie „Zalanie”.
+1. **Wszystko jest zdarzeniem.** Zdarzeń nie zmieniamy ani nie usuwamy z dziennika, tylko dopisujemy nowe. Scalanie danych to suma zbiorów po `id` (G-Set).
+2. **Pełny dziennik jest tylko na węźle (B22).** Telefon tworzy i podpisuje zdarzenia, nosi te, których węzeł jeszcze nie ma (**skrzynka nadawcza**), i dostaje od węzła gotowy obraz sytuacji (**migawka**). Cudzej historii nie przechowuje.
+3. **Stan liczymy, a nie zapisujemy.** Zapasy, statusy, incydenty, wiarygodność i prognozy liczą czyste funkcje w `core/`. Węzeł liczy z nich migawkę, a telefon tym samym kodem nakłada na nią własną skrzynkę (np. własne zgłoszenie widać na mapie przed synchronizacją). Promień niepewności pozycji liczymy przy wyświetlaniu.
+4. **Kody po angielsku, etykiety po polsku.** W danych jest `flood`, a w interfejsie „Zalanie”.
 
 ---
 
@@ -17,7 +16,8 @@
 
 ```ts
 type Event = {
-  id: string;      // hex SHA-256 z kanonicznego JSON {type, author, ts, data}
+  v: 1;            // wersja formatu, w podpisanej treści (B22)
+  id: string;      // hex SHA-256 z kanonicznego JSON {v, type, author, ts, data}
   type: EventType;
   author: string;  // klucz publiczny Ed25519 urządzenia, hex (64 znaki)
   ts: number;      // ms od epoki, zegar urządzenia (B10)
@@ -28,7 +28,14 @@ type Event = {
 
 **Kanoniczny JSON:** klucze posortowane alfabetycznie na każdym poziomie, bez spacji, bez pól `undefined`. Ta sama funkcja liczy `id` przy tworzeniu zdarzenia, przy imporcie z WebSocketu i przy odbiorze z QR.
 
-**Weryfikacja przy każdym imporcie** (UC-30): przelicz `id` z treści → sprawdź, czy zgadza się z podanym → sprawdź `sig` kluczem `author`. Jeśli coś się nie zgadza, zdarzenie jest odrzucane i logowane.
+**Weryfikacja przy każdym imporcie** (UC-30, B22), na węźle i na telefonie odbierającym QR. Zdarzenie jest odrzucane i logowane, jeśli:
+1. `v` jest nieznana,
+2. przeliczone `id` nie zgadza się z podanym,
+3. `sig` nie pasuje do klucza `author`,
+4. `ts` jest ponad 5 min w przyszłości względem zegara odbiorcy (inaczej takie zdarzenie wygrywałoby „ostatni zapis wygrywa” na zawsze, B10),
+5. `data` po serializacji ma ponad ~1 KB.
+
+**Wersja formatu jest w podpisanej treści**, więc dodanie pola w przyszłości nie zmienia hashy starych zdarzeń: stare mają `v: 1`, nowe `v: 2`. To trzeba mieć od pierwszego zdarzenia, bo później zmiana formatu „rozjedzie” wszystkie `id`.
 
 ## 2. Typy pomocnicze
 
@@ -93,7 +100,7 @@ type PointStatus    = 'open' | 'full' | 'closed';
 **Punkt z danych startowych:**
 ```json
 {
-  "id": "9f2c…e1", "type": "POINT", "author": "seed…", "ts": 1765000000000,
+  "v": 1, "id": "9f2c…e1", "type": "POINT", "author": "seed…", "ts": 1765000000000,
   "data": {
     "name": "Schron SP 12", "kind": "shelter",
     "pos": { "lat": 52.219812, "lon": 20.982311, "acc": 5, "fixTs": 1765000000000 },
@@ -107,18 +114,18 @@ type PointStatus    = 'open' | 'full' | 'closed';
 
 **Zgłoszenie zalania i „Są ranni” z drugiego telefonu:**
 ```json
-{ "id": "b71a…", "type": "HAZARD", "author": "4e1d…", "ts": 1765003600000,
+{ "v": 1, "id": "b71a…", "type": "HAZARD", "author": "4e1d…", "ts": 1765003600000,
   "data": { "category": "flood", "battery": 63,
             "pos": { "lat": 52.221004, "lon": 20.985120, "acc": 12, "fixTs": 1765003595000 } },
   "sig": "…" }
 
-{ "id": "c03f…", "type": "SURVEY", "author": "4e1d…", "ts": 1765003602000,
+{ "v": 1, "id": "c03f…", "type": "SURVEY", "author": "4e1d…", "ts": 1765003602000,
   "data": { "ref": "b71a…", "injured": true }, "sig": "…" }
 ```
 
 **SOS ze starą pozycją (ostatni fix 14 min wcześniej, więc promień ≈ 1,2 km):**
 ```json
-{ "id": "e5d2…", "type": "SOS", "author": "77ab…", "ts": 1765004440000,
+{ "v": 1, "id": "e5d2…", "type": "SOS", "author": "77ab…", "ts": 1765004440000,
   "data": { "battery": 8,
             "pos": { "lat": 52.218500, "lon": 20.990010, "acc": 20, "fixTs": 1765003600000 } },
   "sig": "…" }
@@ -126,62 +133,144 @@ type PointStatus    = 'open' | 'full' | 'closed';
 
 **Dwie zmiany zapasu wody zapisane offline (100 − 10 − 5 = 85 l po synchronizacji):**
 ```json
-{ "type": "STOCK_DELTA", "author": "aa01…", "data": { "ref": "9f2c…e1", "resource": "water", "delta": -10 }, … }
-{ "type": "STOCK_DELTA", "author": "bb02…", "data": { "ref": "9f2c…e1", "resource": "water", "delta": -5 }, … }
+{ "v": 1, "type": "STOCK_DELTA", "author": "aa01…", "data": { "ref": "9f2c…e1", "resource": "water", "delta": -10 }, … }
+{ "v": 1, "type": "STOCK_DELTA", "author": "bb02…", "data": { "ref": "9f2c…e1", "resource": "water", "delta": -5 }, … }
 ```
 
-## 5. Przechowywanie
+## 5. Przechowywanie (B22)
+
+Jedna baza na urządzenie i jeden wspólny kod w `core/`. Zapis zdarzeń idzie przez interfejs `EventStore` z B22:
+
+```ts
+// core/store.ts
+interface EventStore {
+  put(events: Event[]): Promise<string[]>  // id przyjętych (nowych lub już znanych)
+  has(id: string): Promise<boolean>
+  all(): Promise<Event[]>
+  remove(ids: string[]): Promise<void>     // tylko telefon: potwierdzone przez węzeł albo przeterminowane
+}
+// app/:    DexieStore  → skrzynka nadawcza na telefonie
+// server/: SqliteStore → pełny dziennik na węźle (zapas: JsonlStore)
+// testy:   MemoryStore → Vitest dla core/
+```
 
 ### Telefon: IndexedDB przez Dexie
 
 ```
-events: id (klucz główny), type, ts, author, ref
-        + kolumny lokalne: atNode (0/1), via ('self' | 'ws' | 'qr'), receivedAt
-meta:   key (klucz główny) → value
+outbox:   id (klucz), type, ts, author, ref + lokalne: via ('self'|'qr'), receivedAt
+snapshot: jeden wiersz: ostatnia migawka od węzła (zastępowana w całości przy każdym sync)
+meta:     key (klucz) → value
 ```
 
-- `ref` jest skopiowany z `data.ref` do osobnej kolumny, żeby dało się go indeksować („wszystkie zmiany zapasów punktu X”). Indeksy: `type`, `ts`, `author`, `ref`, `atNode`.
-- **Kolumny lokalne są poza podpisaną treścią** (B17). Zmiana `atNode` nie rusza ani `id`, ani podpisu. Przy wysyłce dalej wysyłamy tylko `{id, type, author, ts, data, sig}`.
-- **„Czeka” w pasku stanu** (UC-25) = zdarzenia z `atNode = 0` i `ts` starszym niż 5 s. Przez pierwsze 5 s działa „Cofnij” (B4) i zdarzenie nie wychodzi z telefonu. Nie ma osobnej skrzynki nadawczej.
-- `meta` trzyma: klucz prywatny i publiczny urządzenia, adres węzła, rolę (A13), filtry mapy i czas ostatniej synchronizacji.
+- **`outbox` to skrzynka nadawcza**, czyli `EventStore` na telefonie. Trafiają do niej własne zdarzenia (`via: 'self'`) i cudze, odebrane przez QR (`via: 'qr'`), które telefon niesie jako kurier. Zdarzenie znika ze skrzynki, gdy węzeł potwierdzi jego przyjęcie (`ack`) albo gdy się przeterminuje.
+- **Kolumny lokalne są poza podpisaną treścią.** Przy wysyłce dalej wysyłamy tylko `{v, id, type, author, ts, data, sig}`.
+- **Przez pierwsze 5 s zdarzenie nie wychodzi z telefonu**, bo działa „Cofnij” (B4). „Cofnij” po prostu usuwa je ze skrzynki.
+- **„Czeka” w pasku stanu** (UC-25) to liczba zdarzeń w skrzynce. Flaga `atNode` z wcześniejszej wersji nie jest potrzebna (B17).
+- **Przeterminowanie skrzynki** (TTL, wzór `stale` z CoT, zob. JAKOSC_DANYCH.md). Czas liczony lokalnie według typu, nie zapisywany w zdarzeniu:
 
-### Węzeł (laptop): `events.jsonl`
-- Jedno zdarzenie na linię, tylko dopisywanie. Przy starcie węzeł wczytuje cały plik do pamięci (`Map<id, Event>`). Przy kilkuset zdarzeniach to ułamek sekundy, a restart nie gubi danych (US-08).
-- Węzeł weryfikuje każde zdarzenie przed zapisem, tak samo jak telefon.
+  | Typ | Ile czeka w skrzynce |
+  |---|---|
+  | `SOS`, `SURVEY` | bez limitu, do potwierdzenia przez węzeł |
+  | `HAZARD`, `LOCATION_UPDATE` | 24 h (nowszy `LOCATION_UPDATE` do tego samego `ref` zastępuje starszy) |
+  | `STOCK_DELTA`, `POINT_STATUS` | 24 h |
+
+  Limit rozmiaru skrzynki: ~500 zdarzeń. Po jego przekroczeniu usuwamy najpierw najstarsze o najniższym priorytecie (odwrotność `prioritize`), a SOS nigdy.
+- **`meta`** trzyma: klucz prywatny i publiczny urządzenia, adres węzła, rolę (A13), filtry mapy i czas ostatniej synchronizacji.
+
+### Migawka (snapshot)
+
+Gotowy obraz sytuacji policzony przez węzeł. Telefon go nie zmienia, tylko wyświetla i nakłada na niego własną skrzynkę.
+
+```ts
+type Snapshot = {
+  nodeId: string;        // klucz publiczny węzła
+  generatedAt: number;   // ms
+  view: 'resident' | 'staff';
+  points: PointState[];
+  incidents: Incident[];
+  sos?: SosState[];      // tylko w widoku 'staff'
+};
+
+type PointState = {
+  id: string; name: string; kind: PointKind; pos: Pos;
+  status: PointStatus; people: number; capacity: number; generator: boolean;
+  stock: { water: number; food: number; fuel: number; meds: number };
+  updatedAt: number;                                  // świeżość (UC-51)
+  forecast: { hours: number; resource: Resource; color: 'red' | 'yellow' | 'green' };
+};
+
+type Incident = {
+  id: string;            // id najstarszego zgłoszenia według (ts, id) (B15)
+  category: HazardCategory; pos: Pos; uncertain: boolean;
+  reports: number; score: number; label: 'verified' | 'uncertain' | 'false_alarm';
+  injured: boolean; firstTs: number; lastTs: number;
+  reportIds: string[];   // potrzebne do „to zgłoszenie już istnieje” (C5) i do CONFIRM/DENY
+};
+
+type SosState = { id: string; pos?: Pos; battery?: number; injured?: boolean; ts: number };
+```
+
+- **Dwa widoki** (B22, UC-52 w wersji minimalnej): mieszkaniec dostaje `resident` bez listy SOS i bez kluczy autorów; sztab i ekipy dostają `staff`. Węzeł wybiera widok według roli z `hello`.
+- **Pierwsza migawka jest dołączona do aplikacji.** Przy budowaniu PWA liczymy migawkę z `seed.json` i zapisujemy ją jako plik w cache. Bez tego telefon, który nigdy nie połączył się z węzłem, miałby pustą mapę zasobów.
+
+### Węzeł (laptop): SQLite przez `node:sqlite` (B12)
+
+```sql
+CREATE TABLE events (
+  id TEXT PRIMARY KEY, v INTEGER, type TEXT, author TEXT, ts INTEGER,
+  ref TEXT, data TEXT, sig TEXT,          -- data jako JSON
+  receivedAt INTEGER, via TEXT            -- lokalne: 'ws' | 'qr' | 'seed'
+);
+CREATE INDEX events_type_ts ON events(type, ts);
+CREATE INDEX events_ref ON events(ref);
+```
+
+- Dziennik tylko rośnie (`remove` nie jest używane). `id` jako klucz główny sam odrzuca duplikaty, a transakcja chroni przed uciętym zapisem.
+- Węzeł weryfikuje każde zdarzenie przed zapisem (punkt 1).
+- Jeśli `node:sqlite` nie zadziała w wersji Node z `.nvmrc`, zapas to `JsonlStore`: jedno zdarzenie na linię w `events.jsonl` (B12).
+
+### Dashboard sztabu: bez własnego magazynu (B22)
+Widok w tej samej PWA. Pokazuje migawkę `staff` od węzła i dostaje zmiany na żywo. Swoje akcje (np. przydział ekipy) wysyła do węzła jako zdarzenia. Nie zapisuje niczego w IndexedDB, żeby nie powstała druga kopia danych obok bazy węzła.
 
 ### Dane startowe: `seed.json`
-- Lista punktów i ekip **bez podpisów**. Przy pierwszym uruchomieniu zamieniamy je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, więc przechodzą tę samą ścieżkę co reszta (T-03).
+- Lista punktów i ekip **bez podpisów**. Węzeł przy pierwszym starcie zamienia je na zdarzenia `POINT` i `TEAM` podpisane kluczem „seed”, więc przechodzą tę samą ścieżkę co reszta (T-03). Z tych samych zdarzeń powstaje pierwsza migawka dołączona do aplikacji.
 - Klucz prywatny „seed” leży w repo. Na demo to w porządku. W prawdziwym wdrożeniu dane punktów podpisuje klucz sztabu (UC-55).
 
 ## 6. Stan liczony z dziennika (`core/`)
 
-Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. Przy setkach zdarzeń liczymy wszystko od nowa po każdej zmianie, bez pamięci podręcznej.
+Funkcje bez efektów ubocznych: dostają listę zdarzeń i zwracają stan. **Węzeł** liczy nimi migawkę z całego dziennika po każdej zmianie. **Telefon** używa tych samych funkcji, żeby nałożyć własną skrzynkę na migawkę: wynik to `merge(snapshot, outbox)`.
 
-| Funkcja | Zwraca | Kto używa |
+| Funkcja | Zwraca | Gdzie |
 |---|---|---|
-| `points(events)` | punkty: dane z `POINT` + zapasy (stan początkowy + Σ `delta`) + status (LWW po `(ts, author)`) + czas ostatniej aktualizacji | telefon (mapa), operator, sztab |
-| `forecast(point, norms)` | godziny na każdy zasób, minimum z nazwą zasobu, kolor (< 12 h czerwony, < 24 h żółty) | operator, sztab |
-| `incidents(events)` | incydenty: zgłoszenia `HAZARD` połączone według A10, najlepsza znana pozycja, wynik i etykieta wiarygodności (B1), czy są ranni | telefon (C5), sztab |
-| `sosList(events)` | SOS (nigdy nie łączone, B14) + najnowsza pozycja + odpowiedzi z `SURVEY` | sztab |
-| `prioritize(events, budgetBytes?)` | kolejność wysyłki: SOS → medyczne (`HAZARD` z `SURVEY.injured`) → zasoby → reszta (UC-21) | WebSocket, QR |
+| `points(events)` | `PointState[]`: dane z `POINT` + zapasy (stan początkowy + Σ `delta`) + status (LWW po `(ts, author)`) + `updatedAt` | węzeł |
+| `forecast(point, norms)` | godziny na każdy zasób, minimum z nazwą zasobu, kolor (< 12 h czerwony, < 24 h żółty) | węzeł, telefon operatora (natychmiastowy podgląd po `STOCK_DELTA`) |
+| `incidents(events)` | `Incident[]`: zgłoszenia `HAZARD` połączone według A10, najlepsza znana pozycja, wynik i etykieta wiarygodności (B1), czy są ranni | węzeł; telefon dla własnych zgłoszeń (C5) |
+| `sosList(events)` | `SosState[]`: SOS (nigdy nie łączone, B14) + najnowsza pozycja + `SURVEY` | węzeł (widok `staff`) |
+| `merge(snapshot, outbox)` | migawka z naniesionymi zdarzeniami ze skrzynki: własne zgłoszenia na mapie, zmiany zapasów operatora, „to zgłoszenie już istnieje” | telefon |
+| `snapshot(events, view)` | `Snapshot` dla danego widoku | węzeł, build PWA (pierwsza migawka) |
+| `prioritize(events, budgetBytes?)` | kolejność wysyłki: SOS → medyczne (`HAZARD` z `SURVEY.injured`) → zasoby → reszta (UC-21) | telefon (WebSocket, QR, limit skrzynki) |
 | `radius(pos, now)` | promień niepewności w metrach | mapy |
 
 ## 7. Na łączach
 
 **WebSocket** (JSON, ten sam serwer i port co PWA):
 ```
-telefon → węzeł:  { t: 'have',   ids: [...] }        // co mam
-węzeł → telefon:  { t: 'events', events: [...] }     // czego ci brakuje
-węzeł → telefon:  { t: 'need',   ids: [...] }        // czego mi brakuje
-telefon → węzeł:  { t: 'events', events: [...] }
-węzeł → wszyscy:  { t: 'events', events: [...] }     // nowe zdarzenia na żywo
+telefon → węzeł:  { t: 'hello',    device, role }          // przy połączeniu
+telefon → węzeł:  { t: 'push',     events: [...] }         // zawartość skrzynki, w kolejności z prioritize
+węzeł → telefon:  { t: 'ack',      ids: [...] }            // przyjęte (nowe lub już znane) → telefon je usuwa
+węzeł → telefon:  { t: 'reject',   ids: [...], reason }    // odrzucone przy weryfikacji → telefon je usuwa i loguje
+węzeł → telefon:  { t: 'snapshot', snapshot }              // świeża migawka dla roli z hello
+węzeł → wszyscy:  { t: 'snapshot', snapshot }              // na żywo po każdej zmianie (US-08)
 ```
-Po każdym `events` od węzła i po odpowiedzi na `need` telefon ustawia `atNode = 1` dla tych zdarzeń.
+- Na demo węzeł rozsyła na żywo **całą migawkę**: przy kilkudziesięciu punktach i incydentach to kilka KB. Wysyłanie samych zmian to optymalizacja na później.
+- Sync uruchamia się co 10 s i po zdarzeniu `online` (A7), a także od razu po dodaniu zdarzenia do skrzynki (po 5 s na „Cofnij”).
+- To mniej kodu niż wymiana list `id` w obie strony: nie ma `have`/`need` ani flagi `atNode`.
 
-**Paczka QR** (A8): CBOR z listą zdarzeń **bez pola `id`**, bo odbiorca przelicza je z treści (C6, ~18% mniej klatek). Potem deflate i podział na klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`. Nadajemy tylko zdarzenia z `atNode = 0`, maksymalnie ~8 KB, w kolejności z `prioritize` (B16).
+**Paczka QR** (A8, B16): CBOR z **zawartością skrzynki** nadawcy, bez pola `id`, bo odbiorca przelicza je z treści (C6, ~18% mniej klatek). Maksymalnie ~8 KB w kolejności z `prioritize`. Potem deflate i podział na klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`. Odbiorca weryfikuje każde zdarzenie (punkt 1) i dopisuje je do **swojej** skrzynki z `via: 'qr'`, czyli od tej chwili niesie je dalej. Nadawca niczego nie usuwa, bo nie wie, czy zdarzenia dotrą do węzła. Usunie je dopiero po własnym `ack`.
 
 ## 8. Świadome uproszczenia (na pytania jury)
 - **Zegar urządzenia zamiast zegara logicznego.** Rozjechany zegar może zaburzyć „ostatni zapis wygrywa” i okno deduplikacji. Na demo zegary są zsynchronizowane, a zegar Lamporta jest w planach rozwoju (B10).
 - **Klucz prywatny urządzenia leży w IndexedDB jako zwykły tekst.** Biblioteka `@noble` nie daje kluczy, których nie da się wyciągnąć. W aplikacji natywnej klucz trafi do systemowego magazynu kluczy (keystore).
 - **Każdy może zmienić zapasy dowolnego punktu.** Podpis mówi, kto to zrobił, ale nie sprawdza uprawnień. Tokeny ról są w P1.
+- **Telefon bez kontaktu z węzłem widzi tylko swoje zdarzenia, to, co przyniósł mu kurier, i migawkę z ostatniej synchronizacji** (albo pierwszą, dołączoną do aplikacji). Przy pełnej replikacji byłoby tak samo, a za to telefon nie zapcha się historią całego kryzysu (B22). Na slajd: „telefon nosi tylko to, czego sztab jeszcze nie ma, i aktualny obraz sytuacji; historia jest na węzłach”.
 - **Dane są podpisywane, ale nie szyfrowane.** Informacje kryzysowe są współdzielone z założenia. Pola prywatne (profil ICE, UC-04) będą w przyszłości szyfrowane kluczem sztabu.
