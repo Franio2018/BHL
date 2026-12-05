@@ -25,7 +25,8 @@
 - **Ekran czekania** ze stanem każdego kanału (telefony obok, węzeł, LoRa, SMS, latarnia).
 - Pozycja do podyktowania dyspozytorowi 112, dużymi cyframi, z dokładnością i wiekiem odczytu.
 - Przycisk „Jestem bezpieczny” zamyka SOS (`CLOSE`).
-- Potwierdzenie „✓ Sztab otrzymał twoje SOS (14:02)”, a w E6 także „Ekipa w drodze”.
+- Potwierdzenie „✓ Sztab otrzymał twoje SOS (14:02)”.
+- **„🚑 Ekipa w drodze: OSP Ekipa 1 (14:07)”** po przydziale ekipy przez sztab, z wibracją i powiadomieniem (E3). To samo na liście „Moje” przy zgłoszeniach zagrożeń.
 
 ### Zgłaszanie zagrożeń (E1)
 - Sześć kafelków: Pożar, Zalanie, Zawalenie, Wyciek gazu, Blokada drogi, Wypadek. Zapis po jednym dotknięciu.
@@ -115,7 +116,7 @@
 - Licznik przetrwania punktów, najbardziej zagrożone na górze.
 - Stan kanałów: bramka LoRa, bramka SMS, liczba odrzuconych fałszywek.
 - Odświeżanie na żywo przez WebSocket.
-- „Wyślij pomoc”: przydział ekipy, który płynie siecią do poszkodowanego (E6).
+- **„Wyślij pomoc”** przy SOS i incydencie: wybór ekipy i jedno kliknięcie. Węzeł podpisuje przydział (`ASSIGN`), który płynie siecią telefonów (a dla SOS z LoRa i SMS tym samym kanałem) do zgłaszającego (E3).
 
 ## 7. Logika stanu (`core/`, wspólna dla telefonu, węzła i dashboardu)
 
@@ -130,7 +131,7 @@
 
 - Każde zdarzenie jest podpisane. Pośrednik może je przekazać, ale nie może go zmienić.
 - Limity na autora: do 60 zdarzeń na godzinę, w tym do 5 SOS. Do tego limity torby i przeskoków.
-- Potwierdzenia i migawki przyjmujemy tylko od zaufanych węzłów.
+- Potwierdzenia, przydziały ekip i migawki przyjmujemy tylko od zaufanych węzłów.
 - Odrzucamy zdarzenia z czasem ponad 5 min w przyszłości i większe niż 1 KB.
 - Nearby szyfruje połączenie. Sama treść zgłoszeń jest w wersji 1 jawna; szyfrowanie dokładnej pozycji SOS kluczem sztabu dopiero w E6 (O-3 w [DECYZJE.md](DECYZJE.md)).
 
@@ -138,10 +139,10 @@
 
 - „Też to widzę” / „Już nieaktualne” (`CONFIRM` / `DENY`).
 - Sygnał życia po SOS co ~10 min (`HEARTBEAT`).
-- Przydział ekipy i statusy zadań (`ASSIGN`, `TASK_STATUS`).
+- Widok ekipy i statusy zadań na jej telefonie (`TASK_STATUS`). Sam przydział (`ASSIGN`) jest już w E3.
 - Kafelki mapy offline.
 - Przekazanie aplikacji telefon → telefon przez Quick Share i strona z APK na węźle.
 
 ## Zakres na demo 6.12
 
-Przy zamrożeniu kodu o 09:00 na scenie realnie pokazujemy sekcje 1, 2 i 5 oraz podstawę sekcji 6 (scenariusz „pokój pełen ludzi” z potwierdzeniem, [SCENARIUSZE.md](SCENARIUSZE.md), kroki 0–4). Daleki zasięg (sekcja 3) i rozszerzenia (sekcja 9) trafiają na slajdy, chyba że zostanie czas.
+Przy zamrożeniu kodu o 09:00 na scenie realnie pokazujemy sekcje 1, 2 i 5 oraz podstawę sekcji 6 z „Wyślij pomoc” (scenariusz „pokój pełen ludzi” z potwierdzeniem i reakcją sztabu, [SCENARIUSZE.md](SCENARIUSZE.md), kroki 0–6). Przejście „od zgłoszenia do reakcji” jest wymagane przez kryterium „Praktyczne zastosowanie”, więc „Wyślij pomoc” → „Ekipa w drodze” nie podlega cięciu. Daleki zasięg (sekcja 3) i rozszerzenia (sekcja 9) trafiają na slajdy, chyba że zostanie czas.

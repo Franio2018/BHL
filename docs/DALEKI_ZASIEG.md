@@ -30,11 +30,12 @@ Dla zwykłych zgłoszeń (`HAZARD` bez rannych) używamy tylko meshu, węzła i 
 ```
 POST /api/sync
   żądanie:   { role, items: [raw…], snaps: [[node8, gen]…] }      // torba w kolejności priorytetu, ≤ 256 KB
-  odpowiedź: { acks: [raw NODE_ACK…], reject: [[id8, powód]…], snap?: raw }
+  odpowiedź: { acks: [raw NODE_ACK…], reject: [[id8, powód]…], snap?: raw, out: [raw…] }
 ```
+- `out`: zdarzenia, które **węzeł** chce rozesłać do sieci telefonów. Na start tylko `ASSIGN` z ostatnich 24 h (kilkanaście–kilkadziesiąt zdarzeń). Telefon przyjmuje je przez `Ingest` i niesie dalej, więc „Ekipa w drodze” dociera do poszkodowanego tą samą drogą co potwierdzenie.
 - Telefon wysyła wszystko, co ma do rozsyłania (własne i cudze). Węzeł przyjmuje, weryfikuje, zapisuje, odpowiada potwierdzeniami i migawką nowszą niż ta, którą telefon zna.
 - Telefon przyjmuje `NODE_ACK` przez `Ingest`, więc torba czyści się tak samo, jak przy potwierdzeniu z meshu.
-- Częstotliwość: od razu po pojawieniu się sieci, potem co 30 s, gdy torba ma niepotwierdzone zdarzenia, i co 5 min dla świeżej migawki.
+- Częstotliwość: od razu po pojawieniu się sieci; w sieci lokalnej węzła co **10 s** (żeby `ASSIGN` szybko trafiał do meshu); przez internet co 30 s, gdy torba ma niepotwierdzone zdarzenia, i co 5 min dla świeżej migawki i nowych `ASSIGN`.
 - Ruch HTTP w sieci lokalnej wymaga `network_security_config` z `cleartextTrafficPermitted` dla sieci prywatnych. Internet tylko przez HTTPS.
 - Telefon, który ma węzeł, ustawia bit2 we flagach `endpointInfo`, więc inne telefony wiedzą, że to dobry kurier.
 
@@ -80,7 +81,7 @@ Obie strony muszą obsługiwać Coded PHY, żeby zyskać zasięg. Samochód prze
 | Moduły | zob. [SPRZET_I_SRODOWISKO.md](SPRZET_I_SRODOWISKO.md), pkt 2 |
 
 ### Co wysyłamy
-- Tylko klasa 0–1: `SOS`, `SURVEY.injured`, medyczne `HAZARD`, `NODE_ACK` (≤ 10 id). Każde jako **jeden pakiet** z surowym `Wire` (≤ 220 B, pilnuje test jednostkowy).
+- Tylko klasa 0–1: `SOS`, `SURVEY.injured`, medyczne `HAZARD`, `NODE_ACK` (≤ 10 id), `ASSIGN`. Każde jako **jeden pakiet** z surowym `Wire` (≤ 220 B, pilnuje test jednostkowy).
 - Port aplikacji Meshtastic: `PRIVATE_APP` (256).
 - Kanał: osobny kanał „ISKRA” z kluczem wpisanym w aplikację i w bramkę węzła. 🔎 Sprawdzić (S-7), czy obce moduły Meshtastic przekazują pakiety z naszego kanału dalej; jeśli tak, istniejąca społeczność Meshtastic w Polsce staje się naszym przekaźnikiem.
 - Limit: najwyżej 1 pakiet na 30 s z jednego telefonu; SOS powtarzane co 5 min do potwierdzenia.
@@ -96,7 +97,7 @@ Zalecenie: **A na start**, B, jeśli A okaże się niestabilne.
 ### Bramka LoRa przy węźle
 - Moduł Meshtastic podłączony do laptopa przez USB.
 - Skrypt bramki (`tools/lora-gateway/`) czyta pakiety z portu `PRIVATE_APP` i wysyła je do węzła (`POST /api/ingest`, `via = lora`). Najprostsza implementacja: biblioteka Python `meshtastic` (subskrypcja odebranych pakietów); alternatywa: biblioteka JS Meshtastic z transportem szeregowym.
-- W drugą stronę bramka nadaje `NODE_ACK` przez LoRa, żeby poszkodowany zobaczył „✓”.
+- W drugą stronę bramka nadaje przez LoRa `NODE_ACK` (poszkodowany widzi „✓”) i `ASSIGN` dla SOS, które przyszły przez LoRa (poszkodowany widzi „Ekipa w drodze”).
 
 ### Wizja wdrożenia (slajd)
 Bramki LoRa z panelem słonecznym na remizach OSP, wieżach ciśnień i masztach. Moduły w samochodach ratowników i wolontariuszy. Każdy taki moduł obejmuje kilka kilometrów pustkowia.
@@ -111,6 +112,7 @@ Bramki LoRa z panelem słonecznym na remizach OSP, wieżach ciśnień i masztach
 ### Bramka SMS
 - **Telefon z Androidem i kartą SIM**, z ISKRĄ w roli „bramka SMS” (uprawnienie `RECEIVE_SMS`). Odbiera wiadomości `ISK1`, składa części, oddaje do `Ingest` z `via = sms`. To zwykły telefon ISKRY, więc dalej sam wysyła je do węzła przez `NodeLink`.
 - Odpowiedź: SMS „ISKRA: sztab otrzymał twoje SOS 14:02” + `ISK1` z `NODE_ACK`, więc telefon poszkodowanego też dostaje potwierdzenie.
+- Po „Wyślij pomoc”: SMS „ISKRA: ekipa w drodze (OSP Ekipa 1), 14:07” + `ISK1` z `ASSIGN`, dla SOS, które przyszły SMS-em.
 - Alternatywa w sztabie: modem GSM na USB przy laptopie (komendy AT). Nie na start.
 
 ### Satelita: co jest możliwe naprawdę

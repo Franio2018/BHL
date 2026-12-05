@@ -25,12 +25,12 @@ Pierwszeństwo przy sprzeczności: MODEL_DANYCH.md → PROTOKOL_MESH.md → DECY
 - **Podpisujemy bajty.** `id` = SHA-256 bajtów `body` dokładnie takich, jakie przyszły. **Nigdy nie koduj ponownie cudzego zdarzenia** (nie dekoduj → koduj → wysyłaj). Przechowuj i wysyłaj `raw`.
 - **Pośrednik nie zmienia treści.** Przeskoki, czas odbioru i kanał są poza podpisem.
 - **Tylko liczby całkowite w treści zdarzenia** (mikrostopnie, ms, jednostki z MODEL_DANYCH.md).
-- **`NODE_ACK` i migawki tylko od zaufanych węzłów.** Każda ścieżka przyjmowania idzie przez jeden `Ingest`.
+- **`NODE_ACK`, `ASSIGN` i migawki tylko od zaufanych węzłów.** Każda ścieżka przyjmowania idzie przez jeden `Ingest`.
 - **Co musi działać przy zgaszonym ekranie, jest w Kotlinie** (`MeshService`). WebView może być w każdej chwili zabity.
 - **`core/` nie importuje niczego z przeglądarki, Node ani Capacitora.** Działa w `app/`, `dashboard/`, `server/` i testach.
 - **`@noble/ed25519` 3.x:** `ed.hashes.sha512 = sha512` (import z `@noble/hashes/sha2.js`); `ed.etc.sha512Sync` to API v2.
 - **Nowa funkcja formatu = nowy wektor testowy** w `testvectors/`, sprawdzany w TS i w Kotlinie.
-- **Zdarzenia dla LoRa i SMS** (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`) mają `Wire` ≤ 220 B. Nie dokładaj do nich pól bez sprawdzenia testu rozmiaru.
+- **Zdarzenia dla LoRa i SMS** (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`, `ASSIGN`) mają `Wire` ≤ 220 B. Nie dokładaj do nich pól bez sprawdzenia testu rozmiaru.
 - **Offline-first:** każda funkcja telefonu działa w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi. Zapis do torby przed pokazaniem sukcesu.
 - **Kody po angielsku, etykiety po polsku** (w danych `flood`, w interfejsie „Zalanie”).
 - **Interfejs:** ciemne tło, wysoki kontrast, elementy dotykowe ≥ 48 px, tekst ≥ 16 px, bez zbędnych animacji.

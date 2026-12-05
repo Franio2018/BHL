@@ -64,10 +64,11 @@ Zdarzenie jest odrzucane (i liczone w statystykach odrzuceń), jeśli:
 | `SOS` z pozycją i baterią | ~180 B | pakiet LoRa (~230 B), 2 SMS-y, ogłoszenie BLE 5 |
 | `HAZARD` z pozycją | ~195 B | jw. |
 | `SURVEY` | ~150 B | jw. |
+| `ASSIGN` z 2 id w `also` | ~215 B | jw. |
 | `NODE_ACK` z 16 krótkimi id | ~260 B | mesh, SMS (3 części); w LoRa najwyżej 10 id |
 | Migawka dzielnicy | 5–25 KB | tylko mesh i węzeł (ramka Nearby do 32 KB) |
 
-Typy, które mają szansę iść przez LoRa i SMS (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`), muszą zmieścić się w **≤ 220 B** `Wire`. Test jednostkowy to pilnuje.
+Typy, które mają szansę iść przez LoRa i SMS (`SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE`, `ASSIGN`), muszą zmieścić się w **≤ 220 B** `Wire`. Test jednostkowy to pilnuje.
 
 ## 2. Typy pomocnicze
 
@@ -112,10 +113,13 @@ Kolumna **Prio** to klasa w kolejce wysyłki ([LOGIKA.md](LOGIKA.md), `prioritiz
 | `POINT` | `{ name, kind, pos, capacity, generator, stock: {water, food, fuel, meds}, people }` | dane startowe (klucz „seed”) | 4 | nie trafia do torby |
 | `STOCK_DELTA` | `{ ref, resource, delta }` | operator punktu | 2 | 24 h |
 | `POINT_STATUS` | `{ ref, status }` | operator punktu | 2 | 24 h |
+| `TEAM` | `{ name }` | dane startowe (klucz „seed”) | 4 | nie trafia do torby |
+| `ASSIGN` | `{ ref, team: ShortId, also?: ShortId[] }` | **tylko zaufany węzeł**, po kliknięciu „Wyślij pomoc” na dashboardzie | 0 | 24 h; nowszy do tego samego `ref` zastępuje starszy |
 
 - `ch` w `SOS`: kanał, którym SOS po raz pierwszy wyszło z telefonu autora (`mesh` / `node` / `lora` / `sms` / `beacon`). Pole tylko informacyjne, ustawiane przy tworzeniu, jeśli wiadomo.
 - `battery`: procent 0–100. Na Androidzie zawsze dostępny (`BatteryManager`).
 - Bez `pos` zgłoszenie ma „miejsce nieznane” i nie jest łączone z innymi.
+- **`ASSIGN` to „reakcja”:** sztab wysłał ekipę. `ref` = `id` zgłoszenia, któremu przydzielono pomoc: dla SOS samo SOS, dla incydentu jego `id` (najstarsze zgłoszenie). `team` = krótkie id zdarzenia `TEAM`. `also` = krótkie id najwyżej 2 innych zgłoszeń z tego samego incydentu, żeby ich autorzy też zobaczyli „Ekipa w drodze” bez migawki (więcej nie, bo `ASSIGN` musi się zmieścić w pakiecie LoRa; pozostali zgłaszający widzą status z migawki). Ponowny przydział do tego samego `ref` to nowe `ASSIGN`: wygrywa najnowsze według `(ts, id)`.
 
 ### Etapy 4–6 (rozszerzenia)
 
@@ -123,9 +127,7 @@ Kolumna **Prio** to klasa w kolejce wysyłki ([LOGIKA.md](LOGIKA.md), `prioritiz
 |---|---|---|
 | `CONFIRM` / `DENY` | `{ ref }` | „Też to widzę” / „Już nieaktualne”; zasilają wiarygodność |
 | `HEARTBEAT` | `{ ref, pos?, battery?, awake? }` | co ~10 min po SOS; w torbie tylko najnowszy od autora |
-| `TEAM` | `{ name }` | dane startowe |
-| `ASSIGN` | `{ ref, team }` | sztab przydziela incydent ekipie (podpisuje węzeł) |
-| `TASK_STATUS` | `{ ref, status }` | `accepted` / `en_route` / `done` |
+| `TASK_STATUS` | `{ ref, status }` | ekipa: `accepted` / `en_route` / `done` (`ref` = `ASSIGN`) |
 | `NODE_CERT` | `{ node: bstr32, name, until }` | klucz sztabu poświadcza nowy węzeł (zastępuje listę zaufanych węzłów, pkt 4) |
 | `PROXIMITY_FIX` | `{ subject: bstr32, pos, radius, via }` | telefon B widział telefon A w zasięgu radia: pozycja A ≈ pozycja B ± zasięg (Nearby ~50 m, latarnia ~300 m). Tylko dla zdarzeń, których autorem jest `subject`. |
 
@@ -138,6 +140,7 @@ Kolumna **Prio** to klasa w kolejce wysyłki ([LOGIKA.md](LOGIKA.md), `prioritiz
   - wersja 1: lista kluczy publicznych węzłów wkompilowana w aplikację (`seed/nodes.json`, tylko klucze publiczne),
   - etap 6: `NODE_CERT` podpisany kluczem sztabu, którego klucz publiczny jest w aplikacji.
 - `NODE_ACK` od niezaufanego klucza: odrzucony i niezapisany.
+- **Ta sama zasada dotyczy `ASSIGN`.** Fałszywe „Ekipa w drodze” mogłoby sprawić, że poszkodowany przestanie wzywać pomocy, więc przyjmujemy je tylko od zaufanego węzła. Dashboard nie podpisuje niczego sam: wysyła prośbę do węzła, a węzeł tworzy `ASSIGN` swoim kluczem.
 - Jedno `NODE_ACK` zawiera najwyżej **16** krótkich id. Węzeł wystawia ich tyle, ile trzeba.
 
 ## 5. Migawka
@@ -170,11 +173,13 @@ type Incident = {
   reportIds: string[];   // krótkie id zgłoszeń (hex 16), do „to zgłoszenie już istnieje” i CONFIRM/DENY
   hopsMin?: number;      // najmniejsza liczba przeskoków, z jaką zgłoszenie dotarło do węzła
   via?: string[];        // kanały, którymi przyszły zgłoszenia (mesh, lora, sms…)
+  assigned?: { team: string; teamName: string; at: number };   // najnowszy ASSIGN do zgłoszenia z incydentu
 };
 
 type SosState = {
   id: string; pos?: Pos; battery?: number; injured?: boolean; ts: number;
   via?: string; hops?: number; status?: 'received' | 'assigned' | 'closed';
+  assigned?: { team: string; teamName: string; at: number };
 };
 ```
 

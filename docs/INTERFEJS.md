@@ -59,8 +59,23 @@
 └──────────────────────────────────┘
 ```
 
-5. Po potwierdzeniu: **„✓ Sztab otrzymał twoje SOS (14:02). Zostań na miejscu, jeśli możesz.”** Jeśli sztab przydzielił ekipę (etap 6): „Ekipa w drodze”.
-6. Bez fixu GPS SOS i tak wychodzi (`noLocation`). Gdy fix się pojawi, telefon dosyła `LOCATION_UPDATE`.
+5. Po potwierdzeniu: **„✓ Sztab otrzymał twoje SOS (14:02). Zostań na miejscu, jeśli możesz.”**
+6. Po przydziale ekipy (`ASSIGN`) ekran czekania zmienia się na zielony nagłówek, z wibracją i powiadomieniem nawet przy zgaszonym ekranie:
+
+```
+┌──────────────────────────────────┐
+│  🚑 EKIPA W DRODZE                │
+│  OSP Ekipa 1 · wysłana 14:07      │
+│                                  │
+│  Zostań na miejscu, jeśli możesz. │
+│  Twoja pozycja dla ekipy i 112:  │
+│  52.21850 N  20.99001 E  ±20 m   │
+│                                  │
+│  [ 📞 Zadzwoń 112 ]               │
+│  [ Jestem bezpieczny ]           │
+└──────────────────────────────────┘
+```
+7. Bez fixu GPS SOS i tak wychodzi (`noLocation`). Gdy fix się pojawi, telefon dosyła `LOCATION_UPDATE`.
 
 ## 4. Zgłaszam
 1. „Zgłaszam” → siatka 2×3:
@@ -70,7 +85,7 @@
 ```
 2. Dotknięcie kafelka zapisuje zgłoszenie od razu. Ekran: „✓ Zgłoszono: Wypadek” + duży przycisk **🩹 SĄ RANNI** + „Cofnij (5)”.
 3. Jeśli w pobliżu (≤ 200 m, to samo okno czasu) jest już takie zgłoszenie w torbie albo migawce: „To zdarzenie już zgłoszono (2 osoby). Twoje zgłoszenie je potwierdza.”
-4. Status zgłoszenia na liście „Moje”: „czeka · przekazano 3 telefonom” → „✓ dotarło do sztabu 14:05”.
+4. Status zgłoszenia na liście „Moje”: „czeka · przekazano 3 telefonom” → „✓ dotarło do sztabu 14:05” → „🚑 ekipa w drodze 14:07”.
 
 ## 5. Mapa
 - Leaflet. Na start ciemne tło z siatką i skalą (bez podkładu), potem kafelki jednej dzielnicy w aplikacji (PMTiles), gdy będzie czas.
@@ -104,4 +119,4 @@ Dotknięcie paska otwiera szczegóły: lista łączy i ich stan, liczba odebrany
 - Panel boczny: lista „pilne” w kolejności `prioritize`, przy każdej pozycji kanał i liczba przeskoków („przyszło przez LoRa”, „mesh, 4 przeskoki”) i jednozdaniowy powód wiarygodności („2 niezależne zgłoszenia”).
 - Licznik przetrwania punktów (czerwone na górze).
 - Pasek kanałów węzła: „bramka LoRa: OK, ostatni pakiet 2 min temu”, „bramka SMS: OK”, „odrzucone fałszywki: 3”.
-- Akcja „Wyślij pomoc” (etap 6): przydział ekipy, czyli `ASSIGN` podpisany przez węzeł, który płynie do sieci jak każde zdarzenie.
+- **„Wyślij pomoc”** przy każdym SOS i incydencie na liście „pilne” i w dymku na mapie: wybór ekipy z listy (ekipy z danych startowych) i jedno kliknięcie „Wyślij”. Węzeł tworzy `ASSIGN` podpisany swoim kluczem, który płynie do sieci jak każde zdarzenie. Pozycja dostaje „🚑 OSP Ekipa 1 · 14:07” i schodzi pod pozycje bez przydziału. Ponowne kliknięcie zmienia ekipę (nowe `ASSIGN`).

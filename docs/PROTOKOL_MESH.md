@@ -100,8 +100,9 @@ Jedna ścieżka dla wszystkich łączy (mesh, węzeł, LoRa, SMS, latarnia):
 4. weryfikacja: v, podpis, ts ≤ teraz + 5 min                     → inaczej odrzuć
 5. limity autora (okno 1 h, liczone tylko dla cudzych):
      ≤ 60 zdarzeń, w tym ≤ 5 SOS                                  → inaczej odrzuć
-6. NODE_ACK: autor na liście zaufanych węzłów?                    → inaczej odrzuć
-            tak: wyczyść torbę (MODEL_DANYCH.md, pkt 4)
+6. NODE_ACK, ASSIGN: autor na liście zaufanych węzłów?            → inaczej odrzuć
+            NODE_ACK: wyczyść torbę (MODEL_DANYCH.md, pkt 4)
+            ASSIGN dotyczy mojego zdarzenia (ref albo also)? → UI: „Ekipa w drodze”
 7. zapisz w torbie (prio, TTL, via, hops)
 8. SURVEY.injured → podnieś prio zgłoszenia, którego dotyczy
 9. powiadom UI (zdarzenie wtyczki `bag`) i plotka gorliwa (pkt 6)
@@ -109,7 +110,7 @@ Jedna ścieżka dla wszystkich łączy (mesh, węzeł, LoRa, SMS, latarnia):
 ```
 
 ## 8. Kolejność wysyłki
-- `have` i `events` są uporządkowane przez `prioritize` ([LOGIKA.md](LOGIKA.md)): SOS i `NODE_ACK` → medyczne → zgłoszenia → zasoby → reszta, a w klasie starsze najpierw.
+- `have` i `events` są uporządkowane przez `prioritize` ([LOGIKA.md](LOGIKA.md)): SOS, `NODE_ACK` i `ASSIGN` → medyczne → zgłoszenia → zasoby → reszta, a w klasie starsze najpierw.
 - Na wąskich łączach (LoRa, SMS, latarnia) wysyłamy tylko klasę 0–1 ([DALEKI_ZASIEG.md](DALEKI_ZASIEG.md)).
 
 ## 9. Bezpieczeństwo
@@ -119,6 +120,7 @@ Jedna ścieżka dla wszystkich łączy (mesh, węzeł, LoRa, SMS, latarnia):
 | Sąsiad zalewa sieć zdarzeniami | limity autora (pkt 7), limity torby, limit przeskoków |
 | Sąsiad generuje wiele kluczy (Sybil) | limity na klucz nie wystarczą; wiarygodność liczy też bliskość i potwierdzenia ([LOGIKA.md](LOGIKA.md)); tokeny ról później |
 | Fałszywe potwierdzenie uciszające SOS | `NODE_ACK` tylko od zaufanych węzłów (MODEL_DANYCH.md, pkt 4) |
+| Fałszywe „Ekipa w drodze” | `ASSIGN` tylko od zaufanych węzłów |
 | Fałszywa migawka | migawka podpisana kluczem zaufanego węzła |
 | Śledzenie osoby po identyfikatorze w ogłoszeniu | losowy identyfikator sesji zmieniany co godzinę; klucz autora nie jest w ogłoszeniu |
 | Podsłuch | Nearby szyfruje połączenie, ale każdy uczestnik sieci czyta treść (O-3 w [DECYZJE.md](DECYZJE.md)) |
