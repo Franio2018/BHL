@@ -1,6 +1,6 @@
 // Obraz sytuacji sztabu z dziennika węzła (widok `staff`). Czyste funkcje, testy w dashboard/test.
 import {
-  credibilityText, decodeWire, fromBase64, incidents, points, shortIdHex, sosList,
+  credibilityText, decodeWire, DEFAULT_NORMS, fromBase64, incidents, points, shortIdHex, sosList,
   type Event, type EventMeta, type HazardCategory, type Incident, type PointState, type Pos, type SosState,
 } from '@iskra/core';
 
@@ -143,9 +143,28 @@ export function stockLine(p: PointState): string {
     .join(' · ') || 'brak zapasów';
 }
 
-/** Punkty (W-12.1): `POINT` tylko od klucza „seed”, zapasy z `STOCK_DELTA` (W-22.3). */
+/**
+ * Punkty (W-12.1): `POINT` tylko od klucza „seed”, zapasy z `STOCK_DELTA` (W-22.3).
+ * Licznik przetrwania (W-33.1): najkrócej starczające na górze, punkty bez prognozy na końcu.
+ */
 export function pointList(log: Log, seedAuthors: ReadonlySet<string>): PointState[] {
-  return points(log.events, { seedAuthors });
+  const h = (p: PointState) => p.forecast?.hours ?? Infinity;
+  return points(log.events, { seedAuthors }).sort((a, b) => h(a) - h(b) || a.name.localeCompare(b.name, 'pl'));
+}
+
+const FORECAST_RES = { water: 'woda', food: 'żywność', fuel: 'paliwo' } as const;
+
+/** „⏳ 10 h · kończy się paliwo”, „⏳ 2 d 4 h · kończy się woda”; bez zużycia: undefined. */
+export function forecastText(p: PointState): string | undefined {
+  const f = p.forecast;
+  if (!f) return undefined;
+  const t = f.hours >= 48 ? `${Math.floor(f.hours / 24)} d ${f.hours % 24} h` : `${f.hours} h`;
+  return `⏳ ${t} · kończy się ${FORECAST_RES[f.resource]}`;
+}
+
+/** „⚡ prąd z agregatu: 10 h” (W-33.1). */
+export function generatorText(p: PointState): string | undefined {
+  return p.generator ? `⚡ prąd z agregatu: ${Math.floor(p.stock.fuel / DEFAULT_NORMS.fuelPerHour)} h` : undefined;
 }
 
 export function teams(log: Log): { id8: string; name: string }[] {

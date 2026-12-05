@@ -101,6 +101,31 @@ body,
   cursor: default;
 }
 
+.forecast {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.fc-red {
+  color: #ff6b7a;
+}
+
+.fc-yellow {
+  color: #f0b429;
+}
+
+.fc-green {
+  color: #3fb950;
+}
+
+.item.point.fc-border-red {
+  border-color: #ff3b4f;
+}
+
+.item.point.fc-border-yellow {
+  border-color: #f0b429;
+}
+
 .status-open {
   color: #2ea043;
 }

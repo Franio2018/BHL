@@ -3,6 +3,7 @@
 // (LWW: najnowszy `ts`, remis rozstrzyga większy `author`).
 import type { Event, PointKind, PointStatus, Pos } from '../events.ts';
 import { posOf, refHex, sorted } from './common.ts';
+import { forecast, type Forecast } from './forecast.ts';
 
 /** Dane starsze niż 6 h: „dane mogą być nieaktualne” (W-51.1). */
 export const POINT_STALE_MS = 6 * 3_600_000;
@@ -20,6 +21,8 @@ export type PointState = {
   generator: boolean;
   stock: Stock;
   updatedAt: number; // najnowszy ts zmiany punktu (albo POINT)
+  /** Brak, gdy punkt nic nie zużywa (0 osób, bez agregatu); MODEL_DANYCH.md ma to pole zawsze. */
+  forecast?: Forecast;
 };
 
 const STOCK_KEYS = ['water', 'food', 'fuel', 'meds'] as const;
@@ -76,6 +79,8 @@ export function points(events: Iterable<Event>, o: { seedAuthors?: ReadonlySet<s
   for (const p of map.values()) {
     for (const k of STOCK_KEYS) p.stock[k] = Math.max(0, p.stock[k]);
     p.people = Math.max(0, p.people);
+    const f = forecast(p);
+    if (f) p.forecast = f;
   }
   return [...map.values()];
 }

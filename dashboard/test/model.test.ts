@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, channelText, emptyLog, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, channelText, emptyLog, forecastText, generatorText, pointList, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -73,5 +73,25 @@ describe('dziennik z /ws', () => {
     const log = addItems(addItems(emptyLog(), items), items);
     expect(log.events).toHaveLength(items.length);
     expect(addItems(log, [], true).events).toHaveLength(0);
+  });
+});
+
+describe('licznik przetrwania (W-33.1)', () => {
+  it('punkty od najkrócej starczających, tekst licznika i agregatu', () => {
+    const seed = generateKeyPair();
+    const pt = (name: string, people: number, generator: boolean, stock: Record<string, number>) =>
+      createEvent({ secretKey: seed.secretKey, publicKey: seed.publicKey, type: 'POINT', ts: T0, data: {
+        name, kind: 'shelter', pos: pos(0, T0), capacity: 0, generator, people, stock: { water: 0, food: 0, fuel: 0, meds: 0, ...stock },
+      } });
+    const water = pt('Punkt wody', 0, false, { water: 100 });
+    const shelter = pt('Schronienie', 64, false, { water: 600, food: 200 });
+    const hospital = pt('Szpital polowy', 40, true, { water: 400, food: 80, fuel: 20 });
+    const log = { events: [water, shelter, hospital], meta: new Map() };
+    const list = pointList(log, new Set([toHex(seed.publicKey)]));
+    expect(list.map((p) => p.name)).toEqual(['Szpital polowy', 'Schronienie', 'Punkt wody']);
+    expect(forecastText(list[0]!)).toBe('⏳ 10 h · kończy się paliwo');
+    expect(generatorText(list[0]!)).toBe('⚡ prąd z agregatu: 10 h');
+    expect(forecastText(list[1]!)).toBe('⏳ 3 d 3 h · kończy się woda');
+    expect(forecastText(list[2]!)).toBeUndefined();
   });
 });
