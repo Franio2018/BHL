@@ -6,6 +6,15 @@
 
 ## 1. Błędy krytyczne (mogą wyłożyć demo albo kontrakt danych)
 
+> **Stan 5.12.2026 wieczorem: K-1…K-7 rozwiązane** na gałęzi `docs/assign-reakcja` (decyzje P16–P21 w [DECYZJE.md](DECYZJE.md), do zatwierdzenia przez zespół):
+> - ✅ **K-1:** MODEL_DANYCH.md pkt 4 „Potwierdzenia się nie zapętlają”, PROTOKOL_MESH.md pkt 5 („niepotwierdzone”), DALEKI_ZASIEG.md pkt 1 (telefon nie wysyła zdarzeń węzła, węzeł zwraca istniejący `NODE_ACK`).
+> - ✅ **K-2:** `Ingest` (PROTOKOL_MESH.md pkt 7) sprawdza zaufanie w kroku 5, przed limitami autora; zaufane węzły nie mają limitów.
+> - ✅ **K-3:** LOGIKA.md pkt 2–3: promień zgłoszenia `ts − fixTs` do łączenia, promień od „teraz” tylko na mapie.
+> - ✅ **K-4:** typ jako liczba 1–23, klucze w kolejności RFC 8949 pkt 4.2.1, `NODE_ACK` przez LoRa ≤ 8 id; nowa tabela rozmiarów w MODEL_DANYCH.md pkt 2 (wszystkie ≤ 220 B).
+> - ✅ **K-5:** LOGIKA.md pkt 3 „Kto może zamknąć”, przycisk „Zamknij” w INTERFEJS.md pkt 9, wiersz w PROTOKOL_MESH.md pkt 9.
+> - ✅ **K-6:** PLAN.md pkt 0.5: ten sam kod 2.0 bez radia, React z węzła po HTTP (bez trybu offline na iPhone'ach), symulator.
+> - ✅ **K-7:** SCENARIUSZE.md pkt 3 na 2 Androidy (łańcuch jako wariant rozszerzony), PLAN.md 0.3 i ryzyka, DECYZJE.md O-1.
+
 ### K-1. `NODE_ACK` potwierdza sam siebie: pętla bez końca i zalanie sieci
 - MODEL_DANYCH.md pkt 3: `NODE_ACK` ma „Prio 0, TTL 48 h”, czyli leży w torbie i rozchodzi się plotką.
 - DALEKI_ZASIEG.md pkt 1: „Telefon wysyła wszystko, co ma do rozsyłania (własne i cudze)… co 30 s, gdy torba ma niepotwierdzone zdarzenia”.

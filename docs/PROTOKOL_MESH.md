@@ -82,6 +82,8 @@ Nearby przez cały czas zużywa baterię, więc tryb zależy od tego, czy telefo
 | **Oszczędny** | bateria < 15% i brak własnego niepotwierdzonego SOS | 10 s co 60 s | wyłączone |
 | **Latarnia** | własne niepotwierdzone SOS i nikogo w pobliżu przez 2 min | jak aktywny + latarnia BLE ([DALEKI_ZASIEG.md](DALEKI_ZASIEG.md), pkt 2) | stale, potem co 30 s, gdy bateria < 30% |
 
+**„Niepotwierdzone”** to tylko `SOS`, `HAZARD`, `SURVEY`, `LOCATION_UPDATE`, `CLOSE` i zasoby od zwykłych autorów, bez `NODE_ACK`. Zdarzenia zaufanych węzłów (`NODE_ACK`, `ASSIGN`, migawka) nigdy nie są niepotwierdzone: telefon je niesie i rozsyła plotką, ale nie przełączają trybu na aktywny na dłużej niż zwykłe nowe zdarzenie (10 min) i nie wracają do węzła (MODEL_DANYCH.md, pkt 4).
+
 **Dlaczego to działa w pokoju:** telefony w czuwaniu stale się ogłaszają, więc aktywny telefon świadka znajduje je od razu. Telefon, który właśnie dostał nowe zgłoszenie, sam przechodzi w tryb aktywny na 10 min i szuka dalej. Fala sama się rozchodzi.
 
 Liczby (10 s, 60 s, 10 min) to wartości startowe. Ustalamy je po pomiarze baterii i czasu rozchodzenia (spike S-3, test T-ROOM w [PLAN.md](PLAN.md)).
@@ -98,11 +100,13 @@ Jedna ścieżka dla wszystkich łączy (mesh, węzeł, LoRa, SMS, latarnia):
 2. id = SHA-256(body); id8 na liście nagrobków?                   → pomiń po cichu
 3. id w torbie?                                                    → zaktualizuj hops = min(...), koniec
 4. weryfikacja: v, podpis, ts ≤ teraz + 5 min                     → inaczej odrzuć
-5. limity autora (okno 1 h, liczone tylko dla cudzych):
-     ≤ 60 zdarzeń, w tym ≤ 5 SOS                                  → inaczej odrzuć
-6. NODE_ACK, ASSIGN: autor na liście zaufanych węzłów?            → inaczej odrzuć
+5. zaufanie: autor na liście zaufanych węzłów?
+     NODE_ACK, ASSIGN (i migawka) od niezaufanego                 → odrzuć
+     od zaufanego: bez limitów autora, przejdź do 7
             NODE_ACK: wyczyść torbę (MODEL_DANYCH.md, pkt 4)
             ASSIGN dotyczy mojego zdarzenia (ref albo also)? → UI: „Ekipa w drodze”
+6. limity autora (okno 1 h, tylko cudzy, niezaufany autor):
+     ≤ 60 zdarzeń, w tym ≤ 5 SOS                                  → inaczej odrzuć
 7. zapisz w torbie (prio, TTL, via, hops)
 8. SURVEY.injured → podnieś prio zgłoszenia, którego dotyczy
 9. powiadom UI (zdarzenie wtyczki `bag`) i plotka gorliwa (pkt 6)
@@ -120,6 +124,7 @@ Jedna ścieżka dla wszystkich łączy (mesh, węzeł, LoRa, SMS, latarnia):
 | Sąsiad zalewa sieć zdarzeniami | limity autora (pkt 7), limity torby, limit przeskoków |
 | Sąsiad generuje wiele kluczy (Sybil) | limity na klucz nie wystarczą; wiarygodność liczy też bliskość i potwierdzenia ([LOGIKA.md](LOGIKA.md)); tokeny ról później |
 | Fałszywe potwierdzenie uciszające SOS | `NODE_ACK` tylko od zaufanych węzłów (MODEL_DANYCH.md, pkt 4) |
+| Fałszywe „Ekipa w drodze” albo zamknięcie cudzego SOS | `ASSIGN` tylko od zaufanych węzłów (`Ingest`, krok 5); `CLOSE` liczy się tylko od autora `ref` albo zaufanego węzła ([LOGIKA.md](LOGIKA.md), pkt 3) |
 | Fałszywe „Ekipa w drodze” | `ASSIGN` tylko od zaufanych węzłów |
 | Fałszywa migawka | migawka podpisana kluczem zaufanego węzła |
 | Śledzenie osoby po identyfikatorze w ogłoszeniu | losowy identyfikator sesji zmieniany co godzinę; klucz autora nie jest w ogłoszeniu |

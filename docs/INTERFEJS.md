@@ -120,3 +120,4 @@ Dotknięcie paska otwiera szczegóły: lista łączy i ich stan, liczba odebrany
 - Licznik przetrwania punktów (czerwone na górze).
 - Pasek kanałów węzła: „bramka LoRa: OK, ostatni pakiet 2 min temu”, „bramka SMS: OK”, „odrzucone fałszywki: 3”.
 - **„Wyślij pomoc”** przy każdym SOS i incydencie na liście „pilne” i w dymku na mapie: wybór ekipy z listy (ekipy z danych startowych) i jedno kliknięcie „Wyślij”. Węzeł tworzy `ASSIGN` podpisany swoim kluczem, który płynie do sieci jak każde zdarzenie. Pozycja dostaje „🚑 OSP Ekipa 1 · 14:07” i schodzi pod pozycje bez przydziału. Ponowne kliknięcie zmienia ekipę (nowe `ASSIGN`).
+- **„Zamknij”** przy każdej pozycji (z potwierdzeniem „Na pewno?”): węzeł tworzy `CLOSE` z `reason: resolved`, podpisany swoim kluczem. Tylko takie `CLOSE` (albo `CLOSE` autora zgłoszenia) zamyka incydent lub SOS ([LOGIKA.md](LOGIKA.md), pkt 3).
