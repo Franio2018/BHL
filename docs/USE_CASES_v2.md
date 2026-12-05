@@ -83,7 +83,6 @@
 | UC-23 | Sync między węzłami (schron ↔ schron ↔ sztab) | System | Wymiana danych między węzłami brzegowymi, gdy pojawi się dowolne łącze. | P1 | 1 | |
 | UC-24 | Wygasanie danych i limit pamięci | System | Stare i zamknięte zdarzenia są kompaktowane, żeby nie zapchać telefonu. | P2 | 1 | |
 | UC-25 | **Wskaźnik stanu sieci** | Wszyscy | Np. „OFFLINE • 12 czeka • sync 4 min temu”. | MVP | 3 | |
-| UC-53 | Transport przez LoRa (Meshtastic) | System | Przeglądarka łączy się z radiem Meshtastic przez Web Bluetooth lub Web Serial. Pakiet SMS (≤116 B) mieści się w ramce LoRa bez zmian: jeden format pakietu, cztery kanały. | P2 | 2 | |
 
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | Gotowe, gdy… |
