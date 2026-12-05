@@ -17,7 +17,7 @@
 | | Galaxy S24 | Android | tak | | tak |
 | | iPhone | iOS | nie | nie dotyczy | tylko w planie awaryjnym (strona z węzła po HTTP) |
 | | iPhone | iOS | nie | nie dotyczy | tylko w planie awaryjnym (strona z węzła po HTTP) |
-| | Galaxy A3 (2016) | Android 7.0 (API 24) | ___ | nie | tak, jeśli przejdzie S-1 |
+| | Galaxy A3 (2016) | Android 7.0 (API 24) | tak | nie | tak (S-1 przeszło 5.12) |
 
 Skąd wziąć brakujące: telefony rodziny i znajomych na czas testów, używane telefony z Androidem 10+ (najtańsze modele z Bluetooth 5 wystarczą). **iPhone'y się nie nadają** (zob. [ARCHITEKTURA.md](ARCHITEKTURA.md), pkt 6).
 

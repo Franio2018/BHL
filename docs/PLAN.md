@@ -6,13 +6,17 @@
 
 ## 0. Wersja minimalna na hackathon (do zamrożenia kodu 6.12, 09:00)
 
-**Stan 5.12 wieczorem:** w repo nie ma kodu, zespół ma **1 telefon z Androidem (Galaxy S24) i 2 iPhone'y**, zespół nie zna Kotlina, a audyt wykonalności wersji 1 (`docs/WYKONALNOSC.md` w tagu `v1-pwa`) już dla starego, mniejszego planu wyliczył lukę ~25%. Pełny plan (Kotlin, Room, BouncyCastle, CBOR w dwóch językach, latarnia, LoRa, SMS, mDNS, symulator) jest kilka razy większy. Dlatego na jutro budujemy tylko rdzeń, który pokazuje to, o co prosił mentor: **dwa obce telefony same wymieniają zgłoszenia, bez klikania**.
+**Stan 5.12 ok. 19:00: zaczynamy kodowanie.** Bramka go / no-go przeszła: mamy **2 telefony z Androidem (Galaxy S24 i Galaxy A3 z Androidem 7.0)**, a spike S-1 (`spikes/s1-nearby`) pokazał, że same się znajdują, łączą bez kliknięcia i wymieniają dane w trybie samolotowym. Budujemy plan A (radio). **Co dokładnie budujemy, z kryteriami i godzinami: [PRZYPADKI_UZYCIA.md](PRZYPADKI_UZYCIA.md).**
+
+**Stan 5.12 po południu (dla kontekstu):** w repo nie było kodu, zespół miał **1 telefon z Androidem (Galaxy S24) i 2 iPhone'y**, zespół nie zna Kotlina, a audyt wykonalności wersji 1 (`docs/WYKONALNOSC.md` w tagu `v1-pwa`) już dla starego, mniejszego planu wyliczył lukę ~25%. Pełny plan (Kotlin, Room, BouncyCastle, CBOR w dwóch językach, latarnia, LoRa, SMS, mDNS, symulator) jest kilka razy większy. Dlatego na jutro budujemy tylko rdzeń, który pokazuje to, o co prosił mentor: **dwa obce telefony same wymieniają zgłoszenia, bez klikania**.
 
 ### 0.1 Bramka go / no-go
 | Kiedy | Co | Gotowe, gdy | Jeśli nie |
 |---|---|---|---|
-| **do ~21:00** | **pożyczyć drugi telefon z Androidem** i Usługami Google Play (inna drużyna, mentor, organizatorzy, rodzina). iPhone'y się nie liczą: iOS nie ma Nearby Connections. Emulator Androida też nie: nie ma Bluetootha ani Wi-Fi Direct, więc Nearby w nim nie działa. Równolegle zainstalować Android Studio i zrobić pierwszy build Gradle, póki jest internet | 2 telefony z Androidem w tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; `npx cap run android` działa | **plan awaryjny z sekcji 0.5** |
-| **do ~22:00** | spike S-1 w wersji minimalnej: Capacitor + wtyczka Nearby, dwa telefony w trybie samolotowym z włączonym Bluetooth i Wi-Fi wysyłają sobie 1 KB w obie strony, **bez kliknięcia** | log z czasem połączenia | **plan awaryjny z sekcji 0.5**, a przebudowa idzie na slajd „następna wersja” |
+| ✅ **do ~21:00** | **pożyczyć drugi telefon z Androidem** i Usługami Google Play (inna drużyna, mentor, organizatorzy, rodzina). iPhone'y się nie liczą: iOS nie ma Nearby Connections. Emulator Androida też nie: nie ma Bluetootha ani Wi-Fi Direct, więc Nearby w nim nie działa. Równolegle zainstalować Android Studio i zrobić pierwszy build Gradle, póki jest internet | 2 telefony z Androidem w tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; `npx cap run android` działa | **plan awaryjny z sekcji 0.5** |
+| ✅ **do ~22:00** | spike S-1 w wersji minimalnej: Capacitor + wtyczka Nearby, dwa telefony w trybie samolotowym z włączonym Bluetooth i Wi-Fi wysyłają sobie 1 KB w obie strony, **bez kliknięcia** | log z czasem połączenia | **plan awaryjny z sekcji 0.5**, a przebudowa idzie na slajd „następna wersja” |
+
+**Wynik bramki (5.12):** obie pozycje spełnione. Drugi Android to Galaxy A3 (2016, API 24, P22). S-1 przeszło na S24 + A3; poprawka po teście: po rozłączeniu z telefonem, który zniknął z wyszukiwania, szukanie trzeba uruchomić od nowa, bo Nearby nie zgłasza go drugi raz (#28). Wtyczka `Nearby` w `app/` startuje z kodu spike'a.
 
 ### 0.2 Co robimy inaczej niż w pełnym planie
 | Pełny plan | Wersja minimalna | Dlaczego |
@@ -27,6 +31,8 @@
 Bez zmian względem pełnego planu: format zdarzenia z [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1 („podpisujemy bajty”), typy zdarzeń z etapów 1–3, logika stanu z [LOGIKA.md](LOGIKA.md), węzeł Node 24 z `node:sqlite`, dashboard.
 
 ### 0.3 Zakres i kolejność
+Szczegóły, kryteria akceptacji i plan godzinowy: [PRZYPADKI_UZYCIA.md](PRZYPADKI_UZYCIA.md) (UC-1 … UC-12). Skrót:
+
 1. **Os. 1:** `core/` (codec, crypto, events, `prioritize`), węzeł `POST /api/sync` (z polem `out` dla `ASSIGN`) + SQLite + WebSocket dla dashboardu, dane startowe (z ekipami `TEAM`).
 2. **Os. 2:** szkielet Capacitor, wtyczka `Nearby`, sesja plotki w TS (N-07 bez Kotlina), torba w Dexie.
 3. **Os. 3:** ekrany SOS i Zgłaszam (N-04, N-05), dashboard (N-17) z przyciskiem „Wyślij pomoc” i ekran „Ekipa w drodze” (N-23), deduplikacja i wiarygodność (N-15), punkty i prognoza (N-16), jeśli starczy czasu.
@@ -40,11 +46,16 @@ Bez zmian względem pełnego planu: format zdarzenia z [MODEL_DANYCH.md](MODEL_D
 | Nearby łączy się wolno (kilka do kilkudziesięciu s), w sali hackathonu pełnej Bluetootha jeszcze wolniej | na scenie 2–3 telefony, nie 6; wideo zapasowe; na slajdzie zmierzone czasy, nie obietnice |
 | Kolizje, gdy obie strony jednocześnie wołają `requestConnection` (`ALREADY_CONNECTED`, `IO_ERROR`) | inicjuje strona o mniejszym identyfikatorze; błędy „już połączono” ignorujemy; ponowienie po 3 s |
 | Nearby wymaga włączonej lokalizacji albo dodatkowych zgód na danym Androidzie | sprawdza S-1; ekran zgód na starcie |
-| Pierwszy build Android Studio i Gradle zajmuje 1–2 h | instalujemy teraz, równolegle z kodem `core/` |
+| Pierwszy build Android Studio i Gradle zajmuje 1–2 h | ✅ rozwiązane: Android Studio i SDK 35 są zainstalowane, spike buduje się i instaluje na S24 przez `adb` |
+| Telefony nie łączą się ponownie po oddaleniu | ✅ rozwiązane w spike'u (#28): po rozłączeniu i co 15 s bez nikogo w zasięgu szukanie startuje od nowa; to samo przenosimy do wtyczki `Nearby` |
+| Galaxy A3 ma Androida 7.0, więc może mieć stary WebView, a od niego zależy cały interfejs w Capacitorze | sprawdzić wersję „Android System WebView” na A3 (aktualizacja ze Sklepu Play, póki jest internet) i pierwszy szkielet Capacitora uruchomić od razu na A3, nie tylko na S24 |
+| Brak internetu na laptopie w trakcie budowania (Gradle pobiera zależności) | pierwszy build `app/` robimy, póki jest internet; potem `--offline` |
 | Dwa komplety dokumentów mylą agentów | ✅ rozwiązane (O-10, #17): `CLAUDE.md` i `docs/` opisują tylko wersję 2.0, wersja 1 jest w tagu `v1-pwa` |
 | Jury pyta: „obcy czytają pozycję z mojego SOS?” | odpowiedź z O-3 na slajdzie: w kolejnej wersji dokładna pozycja szyfrowana kluczem sztabu (X25519) |
 
 ### 0.5 Plan awaryjny: 1 Android + 2 iPhone'y
+> **Nieaktywny od 5.12 wieczorem:** bramka z pkt 0.1 przeszła. Zostaje jako opis na wypadek awarii jednego z telefonów.
+
 Jeśli do ~21:00 nie ma drugiego Androida albo spike S-1 nie przejdzie, **budujemy dalej ten sam kod 2.0, tylko bez radia**: `core/` (format, podpisy, plotka, logika stanu), węzeł, dashboard i ten sam React. Nie wracamy do wersji 1 (tag `v1-pwa` zawiera same dokumenty, a jej kontrakt, kanoniczny JSON i mkcert, zastąpiły decyzje P6 i DECYZJE.md pkt 2). Dzięki temu pierwsze godziny pracy są wspólne dla planu A i B, a decyzję podejmujemy bez straty kodu.
 
 | Element | Co robimy |
@@ -71,7 +82,7 @@ Krótkie, wyrzucalne próby na prawdziwym sprzęcie. Wynik każdego wpisujemy do
 
 | # | Co sprawdzamy | Gotowe, gdy | Kto |
 |---|---|---|---|
-| S-1 | **Nearby: dwa telefony.** Minimalna aplikacja: ogłaszaj + szukaj + połącz + wyślij 1 KB w obie strony. Tryb samolotowy z Bluetooth i Wi-Fi; ekran zgaszony; lokalizacja włączona i wyłączona. | log z czasami połączenia; wiemy, które ustawienia są konieczne | Os. 2 |
+| S-1 ✅ | **Nearby: dwa telefony.** Przeszło 5.12 na S24 + A3 (`spikes/s1-nearby`). Minimalna aplikacja: ogłaszaj + szukaj + połącz + wyślij 1 KB w obie strony. Tryb samolotowy z Bluetooth i Wi-Fi; ekran zgaszony; lokalizacja włączona i wyłączona. | log z czasami połączenia; wiemy, które ustawienia są konieczne | Os. 2 |
 | S-2 | **Nearby: 4–6 telefonów** w `P2P_CLUSTER`. Ile połączeń naraz, czas od zbliżenia do danych, zachowanie przy rozłączeniach. | liczby do pkt 4 i 5 w PROTOKOL_MESH.md | Os. 2 |
 | S-3 | **Bateria:** 1 h czuwania i 1 h trybu aktywnego, ekran zgaszony. | % na godzinę dla każdego trybu | Os. 2 |
 | S-4 | **Capacitor + wtyczka Kotlin:** JS woła metodę Kotlina, Kotlin wysyła zdarzenie do JS; Leaflet działa w WebView. | „hello” w obie strony na telefonie | Os. 3 |

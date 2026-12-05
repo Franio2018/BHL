@@ -14,6 +14,7 @@
 | [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) | komponenty, stos, struktura repo |
 | [docs/INTERFEJS.md](docs/INTERFEJS.md) | ekrany i teksty |
 | [docs/FUNKCJE.md](docs/FUNKCJE.md) | lista funkcji z etapami |
+| [docs/PRZYPADKI_UZYCIA.md](docs/PRZYPADKI_UZYCIA.md) | **zakres hackathonu:** przypadki użycia UC-1…UC-12 z kryteriami i planem godzinowym |
 | [docs/PLAN.md](docs/PLAN.md) | historyjki z kryteriami, definicja „gotowe”, interfejs wtyczki `Mesh` |
 | [docs/DECYZJE.md](docs/DECYZJE.md) | decyzje i otwarte pytania |
 | [docs/SPRZET_I_SRODOWISKO.md](docs/SPRZET_I_SRODOWISKO.md) | sprzęt, narzędzia, konfiguracja telefonów i sieci demo |

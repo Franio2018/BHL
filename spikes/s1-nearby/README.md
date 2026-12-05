@@ -49,4 +49,4 @@ Inicjuje telefon o „mniejszej” nazwie; drugi dołącza po 8 s, gdyby pierwsz
 
 A3: model `SM-A310_`, Android 7.0, Usługi Google Play ___.
 
-**Wniosek dla bramki go / no-go (PLAN.md, pkt 0.1):** S-1 przeszło → budujemy radio (Nearby) / nie przeszło → plan awaryjny z PLAN.md, pkt 0.5.
+**Wniosek dla bramki go / no-go (PLAN.md, pkt 0.1):** ✅ S-1 przeszło (5.12) → budujemy radio (Nearby), zakres w [docs/PRZYPADKI_UZYCIA.md](../../docs/PRZYPADKI_UZYCIA.md). Lekcja: po rozłączeniu z telefonem, który zniknął z wyszukiwania, trzeba uruchomić szukanie od nowa (#28).
