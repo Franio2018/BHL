@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { mesh, trustedNodes } from './api/index.ts';
 import { seedAuthors, seedEvents } from './api/seed.ts';
-import type { BagItem, MeshStatus } from './api/mesh.ts';
+import type { BagItem, Fix, MeshStatus } from './api/mesh.ts';
 import { myReports, phoneIncidents, phonePoints, phoneSituation, type MyReport, type PhoneIncident } from './situation.ts';
 import type { PointState } from '@iskra/core';
 
@@ -56,4 +56,20 @@ export function useNow(ms = 1000): number {
     return () => clearInterval(t);
   }, [ms]);
   return now;
+}
+
+/** Ostatni fix GPS telefonu (odświeżany co `ms`); `undefined`, póki go nie ma. */
+export function useMyFix(ms = 5_000): Fix | undefined {
+  const [fix, setFix] = useState<Fix | undefined>();
+  useEffect(() => {
+    let alive = true;
+    const read = () => void mesh.lastFix().then((f) => alive && setFix(f ?? undefined));
+    read();
+    const t = setInterval(read, ms);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [ms]);
+  return fix;
 }

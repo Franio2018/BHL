@@ -6,7 +6,7 @@ import type { Nav } from '../App.tsx';
 import { publishDeny, vibrate } from '../create.ts';
 import { PhoneMap } from '../components/PhoneMap.tsx';
 import { PointCard } from '../components/PointCard.tsx';
-import { useIncidents, useMesh, useNow, usePoints } from '../hooks.ts';
+import { useIncidents, useMesh, useMyFix, useNow, usePoints } from '../hooks.ts';
 import { ago, CATEGORY, POINT_KIND } from '../labels.ts';
 import { parseHidden, uncertainty, visiblePoints } from '../mapview.ts';
 import { prefs } from '../prefs.ts';
@@ -19,6 +19,7 @@ export function Nearby({ nav }: { nav: Nav }) {
   const list = useIncidents(bag, snapshots);
   const all = usePoints(bag, snapshots);
   const now = useNow(30_000);
+  const me = useMyFix();
   const [hidden, setHidden] = useState(() => parseHidden(prefs.get('hiddenKinds')));
   const pts = visiblePoints(all, hidden);
   const toggle = (k: PointKind) => {
@@ -39,7 +40,7 @@ export function Nearby({ nav }: { nav: Nav }) {
           </button>
         ))}
       </div>
-      <PhoneMap points={pts} incidents={list} now={now} />
+      <PhoneMap points={pts} incidents={list} now={now} me={me} />
       <h2>💧 Woda · ⚡ prąd · 🏠 schronienie</h2>
       <ul className="list">
         {pts.map((p) => (
