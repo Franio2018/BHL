@@ -15,7 +15,7 @@
 | **Ukraina: Punkty Niezłamności (aplikacja Diia)** | Mapa punktów z ogrzewaniem, prądem i internetem, do pobrania offline. Państwo audytuje punkty. | Mapa jest tylko do czytania i aktualizuje ją centrala. |
 | **Projekty hackathonowe** (SafeTampa, CrisisOps, OpenRescue) | PWA z IndexedDB i kolejką synchronizacji. | W przejrzanych projektach hackathonowych **nie znaleźliśmy CRDT**. Jeden z autorów sam wskazuje edycję tego samego zasobu przez dwie osoby offline jako nierozwiązany problem. |
 
-**Wniosek:** CRDT i synchronizacja bez chmury już istnieją (Ditto), podobnie jak mapy offline dla służb (ATAK). Nie znaleźliśmy jednak rozwiązania, które łączy je **dla mieszkańców, na zwykłych telefonach, bez dodatkowego sprzętu i licencji**, razem z transportem przez QR i SMS oraz automatyczną weryfikacją zgłoszeń. To wyróżnik ISKRY.
+**Wniosek:** CRDT i synchronizacja bez chmury już istnieją (Ditto), podobnie jak mapy offline dla służb (ATAK). Nie znaleźliśmy jednak rozwiązania, które łączy je **dla mieszkańców, na zwykłych telefonach, bez dodatkowego sprzętu i licencji**, razem z transportem przez animowany QR (SMS w planach rozwoju) oraz automatyczną weryfikacją zgłoszeń. To wyróżnik ISKRY.
 
 ## Co przejmujemy
 
@@ -31,14 +31,19 @@
 ## Uzasadnienie wyboru CRDT
 Praca z NTNU testowała replikację opartą o CRDT (LWW-Element-Set) właśnie dla zespołów kryzysowych pracujących offline lub przy słabym łączu. To naukowe uzasadnienie naszego wyboru technologii.
 
-Używamy jednak **Automerge** zamiast prostego LWW-Element-Set. LWW przy współbieżnej edycji zostawia tylko ostatni zapis, więc gdy dwie osoby offline zmienią stan zapasów, jedna zmiana przepada. Automerge scala takie edycje (np. liczniki zapasów) i zachowuje historię zmian, co jest potrzebne przy weryfikacji zgłoszeń.
+Nie używamy jednak samego LWW-Element-Set. LWW przy współbieżnej edycji zostawia tylko ostatni zapis, więc gdy dwie osoby offline zmienią stan zapasów, jedna zmiana przepada. Dlatego składamy własny CRDT z klasycznych struktur z literatury:
+- **G-Set podpisanych zdarzeń:** zbiór niezmiennych zdarzeń, do którego tylko się dodaje. Scalanie to suma zbiorów, a historia zmian zostaje w całości, co jest potrzebne przy weryfikacji zgłoszeń.
+- **PN-Counter** dla zapasów i liczby osób: zdarzenia „zmiana o ±X”, więc równoległe edycje się sumują (100 − 10 − 5 = 85).
+- **LWW-Register** tylko tam, gdzie liczy się ostatni stan, np. status punktu.
+
+Rozważaliśmy **Automerge**, ale go odrzuciliśmy: to ciężki moduł WASM, synchronizuje dokument zamiast podpisanych zdarzeń (podpisywanie zmian wymagałoby dodatkowej warstwy), a jego formatu zmian nie da się łatwo upchnąć w kilku klatkach QR. Własny dziennik to około 100 linii kodu (szczegóły: [PROPOZYCJE.md](PROPOZYCJE.md), punkt 3).
 
 ## Powiązanie z kryteriami oceny
 
 | Kryterium (waga) | Co w ISKRZE na nie odpowiada | Inspiracja z analizy |
 |---|---|---|
 | Pomysłowość i innowacyjność (30%) | Weryfikacja zgłoszeń bez serwera (deduplikacja, wskaźnik wiarygodności, podpisy Ed25519), sync przez animowany QR, licznik przetrwania schronów | Ushahidi (wąskie gardło ręcznej weryfikacji), Apple SOS |
-| Związek z tematyką (20%) | Offline-first, CRDT, trzy kanały bez internetu, kolejka priorytetów, pakiet SMS ~140 B, ciemny motyw i tryb oszczędzania energii | Serval, Meshtastic, Apple SOS (kompresja, poziom baterii) |
+| Związek z tematyką (20%) | Offline-first, własny CRDT, sync bez internetu (Wi-Fi węzła i animowany QR), kolejka priorytetów, kompaktowe paczki (CBOR + deflate, klatki ≤ 400 B), ciemny motyw i tryb oszczędzania energii | Serval, Meshtastic, Apple SOS (kompresja, poziom baterii) |
 | Praktyczne zastosowanie (20%) | Pełna ścieżka: zgłoszenie → weryfikacja → mapa sztabu → decyzja o zaopatrzeniu; „jestem bezpieczny” | Japonia 171, Punkty Niezłamności |
 | Design i łatwość interakcji (20%) | 3 duże przyciski, zgłoszenie w ≤ 2 kliknięciach, ankieta SOS zamiast wolnego tekstu, wysoki kontrast | Apple SOS (ankieta) |
 | Kompletność i wartość wdrożeniowa (10%) | Automatyczne scalanie konfliktów po odzyskaniu sieci, działa na zwykłych telefonach bez licencji | NTNU (CRDT), Ditto (dowód, że model działa w praktyce) |
