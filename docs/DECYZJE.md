@@ -246,9 +246,9 @@ US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. 
 | Kwestia | Opcje | Rekomendacja | Kto | Decyzja |
 |---|---|---|---|---|
 | Kafelki mapy *(Q17)* | skąd i jaka biblioteka | wyciąg Protomaps (PMTiles) dla jednej dzielnicy i plugin `protomaps-leaflet`, jedna konfiguracja dla telefonu i dashboardu. Dzielnicę wybiera Os. 3 w T-03: ______ | Os. 2 + Os. 3 | |
-| Zapis na węźle | SQLite / JSONL | **SQLite przez wbudowany `node:sqlite`**: nic nie trzeba instalować ani kompilować, `id` jako klucz główny załatwia duplikaty, transakcje chronią przed uciętym zapisem, zapytania przydają się do migawki (B22). Os. 1 sprawdza przy szkielecie (B20), czy `node:sqlite` działa w wersji z `.nvmrc`. Jeśli nie: JSONL. **Nie** `better-sqlite3` (kompilacja na Windowsie). Zapis zamknięty w `EventStore` (B22), więc zamiana to jeden plik. | Os. 1 | |
-| Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy). **Nieaktualne po B22 ✅:** wymiany list `id` nie ma, sync to `push` → `ack` + migawka (MODEL_DANYCH.md, pkt 7). | Os. 1 | |
-| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł, bez własnego magazynu: stan bierze z węzła (B22) | Os. 3 | |
+| Zapis na węźle | SQLite / JSONL | **SQLite przez wbudowany `node:sqlite`**: nic nie trzeba instalować ani kompilować, `id` jako klucz główny załatwia duplikaty, transakcje chronią przed uciętym zapisem, zapytania przydają się do migawki (B22). Os. 1 sprawdza przy szkielecie (B20), czy `node:sqlite` działa w wersji z `.nvmrc`. Jeśli nie: JSONL. **Nie** `better-sqlite3` (kompilacja na Windowsie). Zapis zamknięty w `EventStore` (B22), więc zamiana to jeden plik. | Os. 1 | ✅ przez B22 (węzeł: jedna baza SQLite przez `node:sqlite`, zapas JSONL). `node:sqlite` działa w Node 24.20 (WYKONALNOSC.md, S-1). |
+| Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy). **Nieaktualne po B22 ✅:** wymiany list `id` nie ma, sync to `push` → `ack` + migawka (MODEL_DANYCH.md, pkt 7). | Os. 1 | — (nieaktualne po B22) |
+| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł, bez własnego magazynu: stan bierze z węzła (B22) | Os. 3 | ✅ przez B22 (dashboard bez własnego magazynu, migawka `staff`) |
 | `docs/DEMO_SETUP.md` | — | piszemy przy T-02 | Os. 1 | |
 | Wideo zapasowe z QR | tak / nie | tak, nagrać po punkcie 04:00 | Os. 2 | |
 
@@ -271,14 +271,14 @@ Po synchronizacji z węzłem telefon ma u siebie wszystkie zdarzenia, nie tylko 
 - **Rekomendacja:** QR nadaje tylko zdarzenia, których węzeł jeszcze nie ma (flaga z B17), z limitem ~8 KB w kolejności z UC-21.
 - **Propozycja:** przyjąć rekomendację. Zgodnie z C1 (✅) nadawanie QR (US-09) przejmuje Os. 1, więc ta decyzja też przechodzi do niej.
 - **Po B22 ✅:** flagi z B17 nie ma. Paczka QR to zawartość skrzynki nadawczej, maks. ~8 KB w kolejności `prioritize` (MODEL_DANYCH.md, pkt 7).
-- **Kto:** Os. 2 · **Decyzja:** ______
+- **Kto:** Os. 2 · **Decyzja:** ✅ **przez B22** („B16: bez zmian”): QR nadaje zawartość skrzynki nadawczej, maks. ~8 KB w kolejności `prioritize`. Nadawanie robi Os. 1 (C1).
 
 #### B17. Co oznacza „czeka” w pasku stanu (UC-25) *(Q15)*
 W dzienniku zdarzeń nie ma potwierdzeń dostarczenia.
 - **Rekomendacja:** lokalnie oznaczamy zdarzenia, które węzeł już ma. „Czeka” to wszystkie pozostałe. Tej samej flagi używa QR w B16.
 - **Propozycja:** przyjąć, z doprecyzowaniem: flaga „węzeł już to ma” jest **tylko lokalna**, trzymana poza podpisaną treścią zdarzenia (osobna kolumna w Dexie). Gdyby była w treści, zmieniłby się hash, czyli `id`, a podpis przestałby pasować.
 - **Po B22 ✅:** flaga `atNode` nie jest potrzebna. „Czeka” to liczba zdarzeń w skrzynce nadawczej, a potwierdzone przez węzeł (`ack`) znikają z telefonu (MODEL_DANYCH.md, pkt 5).
-- **Kto:** Os. 1 · **Decyzja:** ______
+- **Kto:** Os. 1 · **Decyzja:** ✅ **przez B22:** flagi nie ma, „czeka” to liczba zdarzeń w skrzynce nadawczej.
 
 #### B18. SOS czy „Zgłaszam → Są ranni”?
 Po B6 są dwie drogi, żeby zgłosić rannych. Bez podpowiedzi ludzie będą wybierać przypadkowo.
@@ -362,7 +362,7 @@ Podpis chroni przed *zmianą* cudzego zdarzenia, ale każdy może wygenerować 1
 W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w kroku 4, bo deduplikację liczy sztab. Jury zapamiętuje to, co widzi.
 - **Propozycja:** B8 (ten sam moduł deduplikacji i wiarygodności na telefonie) przenieść do decyzji przed 16:00. Wtedy telefon B od razu pokazuje „to zgłoszenie już istnieje, potwierdziłeś je”.
 - **Uzupełnienie:** przyjąć (zob. propozycję w B8). To najlepszy moment demo, więc nie może czekać do kroku 4.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przez B22 i B8:** telefon liczy incydenty tym samym kodem z `core/` (`merge(snapshot, outbox)`), więc widzi „to zgłoszenie już istnieje”, jeśli zgłoszenie jest w jego migawce albo skrzynce. Ograniczenie: telefon B bez kontaktu z węzłem nie zna zgłoszenia telefonu A, więc w kroku 2 demo połączenie i tak widać dopiero po kroku 4 (USE_CASES, uwaga pod scenariuszem).
 
 #### C6. Drobne poprawki
 | Kwestia | Propozycja | Decyzja |

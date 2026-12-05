@@ -280,4 +280,4 @@ UC-05 SOS (offline)                         [DEMO]
 | 5 | Dwie osoby offline zmieniły ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu. | UC-32, UC-22 |
 | 6 *(jeśli MVP gotowe)* | Sztab przydziela incydent ekipie, ekipa go zamyka, mieszkaniec widzi status. | UC-38, UC-44, UC-45, UC-15 |
 
-Uwaga do kroku 2: deduplikację i wiarygodność liczy sztab, więc efekt widać dopiero po kroku 4. Na scenie mówimy o tym w kroku 2, a pokazujemy w kroku 4.
+Uwaga do kroku 2: deduplikację i wiarygodność liczy węzeł, a telefon B bez kontaktu z węzłem nie zna zgłoszenia telefonu A (C5), więc efekt widać dopiero po kroku 4. Na scenie mówimy o tym w kroku 2, a pokazujemy w kroku 4.
