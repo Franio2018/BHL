@@ -345,7 +345,7 @@ Strona z publicznego HTTPS nie dostanie zaufanego certyfikatu dla `192.168.x.x`,
 Podpis chroni przed *zmianą* cudzego zdarzenia, ale każdy może wygenerować 10 kluczy i potwierdzić własny fałszywy alarm. Wzór „+1 za każde unikalne urządzenie” jest na to bezbronny. README obiecuje, że „nie da się podrobić potwierdzeń”.
 - **Propozycja:** w README i na scenie mówić: „podpisy gwarantują, że nikt nie zmieni cudzego zgłoszenia; przed sztucznym tłumem chronią bliskość, tokeny ról i reputacja (plan rozwoju)”.
 - **Uzupełnienie:** przyjąć i poprawić zdanie w README od razu, bo jury czyta README jako dokumentację.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przyjęte (5.12).** Zdanie w README poprawione.
 
 #### C5. Najważniejszy moment demo jest odroczony
 W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w kroku 4, bo deduplikację liczy sztab. Jury zapamiętuje to, co widzi.

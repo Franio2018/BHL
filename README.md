@@ -40,7 +40,7 @@ Wiadomości idą w kolejności **SOS → medyczne → zasoby → reszta**. Przy 
 - Zgłoszenia bliskie w czasie i miejscu są łączone w jeden incydent, więc duplikaty znikają.
 - Mieszkańcy w promieniu 500 m mogą jednym dotknięciem potwierdzić incydent („też to widzę”) albo mu zaprzeczyć („już nieaktualne”).
 - Każdy incydent ma **wskaźnik wiarygodności**: ile niezależnych urządzeń go zgłosiło lub potwierdziło, czy potwierdzający był fizycznie blisko i ile było zaprzeczeń. Reputacja zgłaszających jest w planach rozwoju.
-- Każde urządzenie podpisuje zdarzenia kluczem **Ed25519**, a zdarzenia ze złym podpisem są odrzucane przy imporcie, więc nie da się podrobić potwierdzeń.
+- Każde urządzenie podpisuje zdarzenia kluczem **Ed25519**, a zdarzenia ze złym podpisem są odrzucane przy imporcie, więc nikt nie zmieni cudzego zgłoszenia po drodze. Przed sztucznym tłumem (wiele kluczy w rękach jednej osoby) chronią bliskość potwierdzających, a w planach rozwoju tokeny ról i reputacja.
 - Sztab widzi mapę incydentów: zweryfikowane, niepewne, prawdopodobny fałszywy alarm.
 
 ### 4. Licznik przetrwania schronów
