@@ -225,6 +225,22 @@ Pomysł jest dobry: okrąg zamiast pinezki uczciwie pokazuje, czego nie wiemy, i
 3. **Budżet.** Na demo pozycje pochodzą z danych startowych, więc większość tej funkcji nie będzie widoczna, a kosztuje 1,5 h przy budżecie na styk. Propozycja: w DEMO tylko wzór na promień i okrąg na mapie sztabu. Pytanie „Czy jesteś w tym miejscu?” i `PROXIMITY_FIX` przenieść do MVP. Jeśli chcemy to pokazać, dodać do danych startowych jedno zgłoszenie ze starą pozycją. (USE_CASES ma już uproszczenie US-03 na liście cięcia DEMO.)
 - **Decyzja:** ______
 
+#### C9. Deduplikacja (A10) nie działa dla zgłoszeń ze schronu
+A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka na ulicy to prawda, ale w schronie, gdzie zbiera się najwięcej zgłoszeń, przestaje działać. Na demo to nie wpływa (pozycje są z danych startowych), ale jury może o to zapytać.
+1. **Pozycja zgłoszenia to pozycja schronu, a nie zagrożenia.** Ludzie w schronie zgłaszają to, co widzieli po drodze, a telefon zapisuje pozycję schronu. Trzy różne pożary zgłoszone ze schronu leżą „w promieniu 200 m”, więc A10 robi z nich jeden incydent w złym miejscu. Reguła „niepewna pozycja się nie łączy” nie pomaga, bo pozycja jest dokładna, tylko dotyczy telefonu. `PROXIMITY_FIX` z hotspotu schronu (50 m) jeszcze to pogarsza.
+2. **Zgłoszenia ze schronu nie są niezależne.** Dziesięć osób w schronie powtarza tę samą plotkę, więc wynik to +10 i „zweryfikowane”, choć źródło jest jedno. UC-27 zakłada, że różne urządzenia to różni świadkowie.
+3. **Okno 30 min tnie trwałe zagrożenia.** Zalanie czy blokada drogi trwają godzinami, a zgłoszenia przychodzą falami, gdy kurier dotrze do schronu. Przerwa dłuższa niż 30 min tworzy nowy incydent dla tej samej ulicy.
+
+| Problem | Propozycja | Kiedy | Decyzja |
+|---|---|---|---|
+| Pozycja schronu w zgłoszeniu | `PROXIMITY_FIX` stosować tylko do `SOS` (gdzie jest osoba), nigdy do `HAZARD` (gdzie jest zagrożenie). | DEMO, jedna linijka | |
+| Zgłoszenie „z pamięci” | `HAZARD` bierze tylko świeży fix GPS (< 2 min). Bez niego zgłoszenie dostaje „miejsce nieznane” i nie jest łączone. Wskazanie miejsca na mapie (UC-11) zostaje w P1. | DEMO, ~0,5 h | |
+| Plotka powtarzana w schronie | Zgłoszenia z urządzeń połączonych w chwili zgłoszenia z tym samym węzłem liczyć jako jedno źródło. | P1; na slajd jako znane ograniczenie | |
+| Trwałe zagrożenia | Okno zależne od kategorii: pożar 30 min; zalanie, zawalenie, blokada drogi np. 6 h. | DEMO, stała w kodzie | |
+
+- **Uwaga:** próg „ostatnio widziany” w A6 zmieniono tu na 15 min, ale USE_CASES (założenie 4) i US-03 nadal mają 30 min. Trzeba ujednolicić. Okno deduplikacji w A10 to osobny parametr i nadal wynosi 30 min.
+- **Kto:** Os. 3 (deduplikacja) + Os. 2 (pozycja zgłoszenia) · **Decyzja:** ______
+
 ---
 
 ## Następne kroki
