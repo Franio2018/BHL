@@ -121,7 +121,7 @@ Windows zwykle nie włączy „Hotspotu mobilnego”, jeśli laptop sam nie ma �
 #### B20. Struktura repo, narzędzia i praca z gitem
 Nikt jeszcze nie napisał linijki kodu, a 3 osoby zaczną równolegle. Bez wspólnego szkieletu każdy postawi projekt po swojemu, a o 22:00 integracja zamieni się w przepisywanie.
 - **Propozycja:**
-  - jedno repo, **npm workspaces**: `core/` (czysty TypeScript: zdarzenia, podpisy, scalanie, kolejka, deduplikacja, wiarygodność, prognoza), `app/` (Vite + React PWA: widoki telefonu, operatora i sztabu), `server/` (Node: HTTPS/HTTP, WebSocket, JSONL),
+  - jedno repo, **npm workspaces**: `core/` (czysty TypeScript: zdarzenia, podpisy, scalanie, kolejka, deduplikacja, wiarygodność, prognoza), `app/` (Vite + React PWA: widoki telefonu, operatora i sztabu), `server/` (Node: HTTPS/HTTP, WebSocket, SQLite przez `node:sqlite`, zapas JSONL, zob. B12),
   - TypeScript wszędzie, testy w **Vitest** (od razu dla `core/`: scalanie 100 − 10 − 5 = 85, deduplikacja, wiarygodność, kolejka),
   - wspólna wersja Node (LTS) zapisana w `.nvmrc`,
   - git: pracujemy na `main`, małe commity, **przed każdym pushem `git pull --rebase`**, każdy edytuje głównie swój katalog. Bez pull requestów, bo nie ma na nie czasu. Dokumenty edytuje naraz jedna osoba.
@@ -154,6 +154,30 @@ Ten sam błąd zatopił Secure Scuttlebutt: pełna replikacja logów, których n
     - **B16:** bez zmian. QR i tak nadaje tylko zdarzenia, których węzeł nie ma, czyli zawartość skrzynki.
     - **B17:** flaga `atNode` przestaje być potrzebna. „Czeka” w pasku stanu to rozmiar skrzynki, a potwierdzone zdarzenia znikają z telefonu.
     - **B8 / C5:** deduplikacja na telefonie liczona z migawki i zdarzeń ze skrzynki, tym samym kodem z `core/`.
+  - **Magazyny danych:** jedna baza na urządzenie, jeden wspólny kod.
+
+    | Gdzie | Magazyn | Co trzyma |
+    |---|---|---|
+    | Telefon (mieszkaniec, kurier, operator, ekipa) | IndexedDB przez Dexie (A3, bez zmian) | skrzynka nadawcza i migawka |
+    | Węzeł (laptop w schronie lub sztabie) | **jedna** baza SQLite przez `node:sqlite` (B12), zapas: JSONL | pełny dziennik, źródło prawdy dla tego węzła |
+    | Dashboard sztabu (przeglądarka na laptopie lub innym komputerze w sieci schronu) | **brak własnego magazynu** | pokazuje stan przysłany przez węzeł i dostaje zmiany na żywo (US-08); swoje akcje (np. przydział ekipy) wysyła do węzła jako zdarzenia |
+
+    Dashboard to widok w tej samej PWA (B12), a PWA ma kod Dexie. Bez tej zasady przeglądarka na laptopie zbudowałaby drugą kopię danych w IndexedDB obok bazy węzła i obie mogłyby się rozjechać. Kilka węzłów to nadal kilka baz, po jednej na laptop, bo schrony też są od siebie odcięte; wymieniają zdarzenia przez UC-23 (P1).
+
+    IndexedDB na węźle nie wchodzi w grę, bo to API przeglądarki, a węzeł jest serwerem Node. SQLite na telefonie (WASM + OPFS) jest możliwe, ale dodaje ~1 MB do aplikacji i wymaga Web Workera, a skrzynka i migawka są małe, więc SQL nic tam nie daje.
+
+    Wspólny jest kod, a nie silnik bazy. Format zdarzenia, podpisy, weryfikacja, scalanie, deduplikacja i liczenie migawki są w `core/`. Zapis idzie przez jeden interfejs:
+    ```ts
+    // core/store.ts
+    interface EventStore {
+      put(events: Event[]): Promise<string[]>   // id przyjętych (nowych lub już znanych)
+      has(id: string): Promise<boolean>
+      all(): Promise<Event[]>
+    }
+    // app/:    DexieStore   → IndexedDB na telefonie
+    // server/: SqliteStore  → node:sqlite na węźle (zapas: JsonlStore)
+    // testy:   MemoryStore  → Vitest dla core/
+    ```
   - **Przy okazji, w formacie zdarzenia (B5), bo później zmiana rozjedzie hashe:** pole `v` (wersja formatu) w podpisanej treści; przy imporcie odrzucać zdarzenia z `ts` więcej niż 5 min w przyszłości (inaczej wygrywają LWW na zawsze, zob. B10) i z `data` powyżej ~1 KB.
 - **Wpływ na demo:** żaden widoczny. Krok 3 (QR) przenosi skrzynkę jak dotąd. W kroku 4 telefon oddaje skrzynkę i dostaje migawkę, więc mapa i licznik przetrwania wyglądają tak samo. W kroku 5 dwie zmiany `STOCK_DELTA` sumują się na węźle, a oba telefony dostają 85 l w migawce: „scalanie bez konfliktów” zostaje.
 - **Co tracimy:** telefon, który nigdy nie był przy węźle, widzi tylko swoje zdarzenia i to, co przyniósł mu kurier. W modelu pełnej replikacji było tak samo.
@@ -212,9 +236,9 @@ US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. 
 | Kwestia | Opcje | Rekomendacja | Kto | Decyzja |
 |---|---|---|---|---|
 | Kafelki mapy *(Q17)* | skąd i jaka biblioteka | wyciąg Protomaps (PMTiles) dla jednej dzielnicy i plugin `protomaps-leaflet`, jedna konfiguracja dla telefonu i dashboardu. Dzielnicę wybiera Os. 3 w T-03: ______ | Os. 2 + Os. 3 | |
-| Zapis na węźle | SQLite / JSONL | JSONL (zero zależności natywnych) | Os. 1 | |
+| Zapis na węźle | SQLite / JSONL | **SQLite przez wbudowany `node:sqlite`**: nic nie trzeba instalować ani kompilować, `id` jako klucz główny załatwia duplikaty, transakcje chronią przed uciętym zapisem, zapytania przydają się do migawki (B22). Os. 1 sprawdza przy szkielecie (B20), czy `node:sqlite` działa w wersji z `.nvmrc`. Jeśli nie: JSONL. **Nie** `better-sqlite3` (kompilacja na Windowsie). Zapis zamknięty w `EventStore` (B22), więc zamiana to jeden plik. | Os. 1 | |
 | Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy) | Os. 1 | |
-| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł | Os. 3 | |
+| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł, bez własnego magazynu: stan bierze z węzła (B22) | Os. 3 | |
 | `docs/DEMO_SETUP.md` | — | piszemy przy T-02 | Os. 1 | |
 | Wideo zapasowe z QR | tak / nie | tak, nagrać po punkcie 04:00 | Os. 2 | |
 
