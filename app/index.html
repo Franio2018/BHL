@@ -8,6 +8,25 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Stary WebView (np. Galaxy A3 z fabrycznym WebView 64) nie ma BigInt (podpisy Ed25519) ani `??`.
+      // Zamiast pustego ekranu: co zrobić. Kod w ES5, żeby zadziałał wszędzie.
+      (function () {
+        var ok = typeof BigInt === 'function';
+        try { new Function('return null ?? 1')(); } catch (e) { ok = false; }
+        if (!ok) {
+          var m = navigator.userAgent.match(/Chrome\/([0-9]+)/);
+          document.getElementById('root').innerHTML =
+            '<div style="padding:16px;font-size:18px">' +
+            '<h1 style="font-size:22px">Zaktualizuj Chrome</h1>' +
+            '<p>ISKRA potrzebuje nowszej przeglądarki wbudowanej w system (masz wersję ' + (m ? m[1] : '?') + ', potrzeba co najmniej 87).</p>' +
+            '<p>Android 7–9: Sklep Play → <b>Google Chrome</b> → Aktualizuj (to Chrome wyświetla strony w aplikacjach).</p>' +
+            '<p>Android 10+: Sklep Play → <b>Android System WebView</b> → Aktualizuj.</p>' +
+            '<p>Potem uruchom ISKRĘ ponownie.</p></div>';
+          window.__ISKRA_OLD_WEBVIEW__ = true;
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
