@@ -1,9 +1,9 @@
 // Od zgłoszenia do reakcji na prawdziwym węźle A1 (w pamięci): W-06.6, W-15.1, W-15.2.
 import { describe, expect, it } from 'vitest';
-import { createEvent, decodeWire, fromHex, generateKeyPair, hazardData, points, toHex, type Pos } from '@iskra/core';
+import { createEvent, credibilityText, decodeWire, fromHex, generateKeyPair, hazardData, incidents, points, toHex, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
 import { FakeMesh, memoryKV, type SyncTransport } from '../src/api/fake-mesh.ts';
-import { myReports, phonePoints, statusText } from '../src/situation.ts';
+import { myReports, phoneIncidents, phonePoints, statusText } from '../src/situation.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -89,6 +89,27 @@ describe('od zgłoszenia do reakcji (atrapa + węzeł A1)', () => {
     for (const p of [a, b]) expect(phonePoints(await p.bag(), [point], seedAuthors)[0]!.stock.water).toBe(85);
     const log = s.node.store.all().map((e) => decodeWire(e.raw));
     expect(points([point, ...log], { seedAuthors })[0]!.stock.water).toBe(85);
+  });
+
+  it('„Już nieaktualne”: A zgłasza, B oznacza, po dotarciu B do węzła sztab widzi fałszywy alarm (W-07.2)', async () => {
+    const s = await setup();
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const b = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const h = await a.publish({ type: 'HAZARD', data: hazardData({ category: 'flood', pos: pos(0, T0) }) });
+    s.tick(6_000);
+    await b.receive((await a.bag())[0]!.event.raw, 'mesh', 1);
+    const before = phoneIncidents(await b.bag(), s.trusted)[0]!;
+    expect(before.mine).toBe(false);
+    expect(before.deniedByMe).toBe(false);
+    await b.publish({ type: 'DENY', data: { ref: fromHex(h.id) } });
+    const after = phoneIncidents(await b.bag(), s.trusted)[0]!;
+    expect(after.deniedByMe).toBe(true);
+    expect(after.label).toBe('false_alarm');
+    await b.syncWith(s.send);
+    const log = s.node.store.all().map((e) => decodeWire(e.raw));
+    const [i] = incidents(log, { trustedNodes: s.trusted });
+    expect(i!.label).toBe('false_alarm');
+    expect(credibilityText(i!)).toBe('fałszywy alarm (1 × „już nieaktualne”)');
   });
 
   it('węzeł nieosiągalny: status zostaje „czeka”, a stan pokazuje brak węzła', async () => {

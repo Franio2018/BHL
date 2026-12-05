@@ -1,7 +1,9 @@
 // Mapa: woda, prąd, schronienie (W-12.1) i zgłoszenia w okolicy. Cudze zgłoszenia mają znaczek
 // „📡 z sieci telefonów, N przeskoków” (W-12.2), własne nie.
+import { useState } from 'react';
 import { credibilityText } from '@iskra/core';
 import type { Nav } from '../App.tsx';
+import { publishDeny, vibrate } from '../create.ts';
 import { PhoneMap } from '../components/PhoneMap.tsx';
 import { PointCard } from '../components/PointCard.tsx';
 import { useIncidents, useMesh, useNow, usePoints } from '../hooks.ts';
@@ -59,6 +61,31 @@ function IncidentRow({ i, now }: { i: PhoneIncident; now: number }) {
       </div>
       {i.fromMesh && i.foreignHops !== undefined && <div className="badge">{meshBadge(i.foreignHops)}</div>}
       {!i.pos && <div className="muted">miejsce nieznane</div>}
+      <DenyButton i={i} />
     </li>
+  );
+}
+
+/** „Już nieaktualne” (W-07.2): tylko przy cudzym zgłoszeniu, raz na incydent. */
+function DenyButton({ i }: { i: PhoneIncident }) {
+  const [busy, setBusy] = useState(false);
+  if (i.mine) return null;
+  if (i.deniedByMe) return <div className="muted">✓ Oznaczyłeś jako już nieaktualne</div>;
+  return (
+    <button
+      className="btn deny"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await publishDeny(i.id); // zapis w torbie; stan odświeży się z torby
+          vibrate(60);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      🚫 Już nieaktualne
+    </button>
   );
 }
