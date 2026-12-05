@@ -68,5 +68,7 @@ export function useNode() {
     error,
     /** „Wyślij pomoc”: węzeł tworzy ASSIGN swoim kluczem (W-38.1, W-38.2). */
     assign: (ref: string, team: string, also: string[]) => send({ t: 'assign', ref, team, also }),
+    /** Zamknij: węzeł podpisuje CLOSE {ref, resolved} swoim kluczem, jedno na zgłoszenie (W-37.6). */
+    close: (refs: string[]) => refs.forEach((ref) => send({ t: 'close', ref })),
   };
 }
