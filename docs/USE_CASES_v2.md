@@ -7,6 +7,7 @@
 > - nowe UC‑55 (zaufany klucz sztabu); UC‑51 rozszerzony o zgłaszanie nieaktualnego punktu przez mieszkańca,
 > - kolumny **Os.** (osoba 1–4 z README) i **Gotowe, gdy…** (dla DEMO),
 > - UC‑05: przytrzymanie zamiast kliknięcia, UC‑06: bez zdjęcia, UC‑22: bez historii zmian,
+> - UC‑18: klatki QR kodowane fontanną Luby Transform, więc zgubione klatki nie blokują odbioru,
 > - mapowanie scenariusza demo na UC.
 
 ## Aktorzy
@@ -75,7 +76,7 @@
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | Gotowe, gdy… |
 |---|---|---|---|---|---|---|
 | UC-17 | **Automatyczny sync z węzłem brzegowym** | System | Wykrycie hotspotu lub LAN uruchamia wymianę brakujących zdarzeń. | DEMO | 1 | Po podłączeniu telefonu do hotspotu laptopa brakujące zdarzenia przechodzą w obie strony w < 5 s, bez żadnej akcji użytkownika. Połączenie działa na prawdziwym telefonie (`wss://`). |
-| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. | DEMO | 2 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s. Zdarzenie z naruszonym podpisem zostaje odrzucone. |
+| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. Klatki kodowane fontanną Luby Transform, więc zgubione klatki nie blokują odbioru (zob. niżej). | DEMO | 2 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem zostaje odrzucone. |
 | UC-19 | Sync przez SMS | System | Skompresowany pakiet tylko z danymi krytycznymi. Aplikacja otwiera SMS z gotową treścią (`sms:`), użytkownik wysyła go do bramki sztabu. | P2 | 2 | |
 | UC-20 | Tryb kuriera (data mule) | Wolontariusz | Telefon przenosi cudze zdarzenia. Węzeł docelowy potwierdza dostarczenie, a potwierdzenie wraca do nadawcy. | P1 | 1 | |
 | UC-21 | **Kolejka priorytetów** | System | Kolejność SOS → medyczne → zasoby → reszta, a w obrębie kategorii starsze najpierw. Przy wąskim kanale idą tylko dane krytyczne. | DEMO | 1 | Test: przy limicie kanału (np. 1 KB) jako pierwsze wychodzą wszystkie SOS, potem medyczne itd. Przy kanale QR z małą liczbą klatek nie wychodzą zdarzenia z kategorii „reszta”. |
@@ -83,6 +84,28 @@
 | UC-23 | Sync między węzłami (schron ↔ schron ↔ sztab) | System | Wymiana danych między węzłami brzegowymi, gdy pojawi się dowolne łącze. | P1 | 1 | |
 | UC-24 | Wygasanie danych i limit pamięci | System | Stare i zamknięte zdarzenia są kompaktowane, żeby nie zapchać telefonu. | P2 | 1 | |
 | UC-25 | **Wskaźnik stanu sieci** | Wszyscy | Np. „OFFLINE • 12 czeka • sync 4 min temu”. | MVP | 3 | |
+
+### Poprawka do UC-18: kodowanie Luby Transform zamiast stałej sekwencji klatek
+**Problem.** Przy prostym podziale danych na N klatek odbiornik musi złapać każdą z nich. Kamera gubi klatki (rozmycie, odblask, drżąca ręka, za wolny skaner), więc nadawca musi kręcić całą pętlę od nowa, a odbiorca czeka na tę jedną brakującą klatkę. Nie ma kanału zwrotnego, żeby powiedzieć, której brakuje.
+
+**Pomysł.** Kod fontannowy Luby Transform (LT):
+1. Paczka danych (już po kolejce priorytetów z UC-21 i kompresji) dzielona jest na K bloków źródłowych o równej długości.
+2. Nadawca generuje nieskończony strumień klatek. Każda klatka to XOR losowo wybranych bloków źródłowych. Liczbę bloków (stopień) losujemy z rozkładu Robust Soliton.
+3. Nagłówek klatki zawiera: ID paczki, K, długość danych i seed generatora. Z seeda odbiornik odtwarza, które bloki zostały zXOR-owane, więc nie przesyłamy listy indeksów.
+4. Odbiornik dekoduje metodą „peelingu”: klatka stopnia 1 odsłania blok, który następnie usuwamy XOR-em z pozostałych klatek, i tak dalej, aż odtworzy wszystkie K bloków.
+5. Po zdekodowaniu sprawdzamy hash całej paczki i podpisy zdarzeń (UC-30), a skaner pokazuje „odebrano ✓”.
+
+**Co to daje.**
+- **Kolejność i straty nie mają znaczenia.** Wystarczy dowolne ok. K·(1+ε) klatek (w praktyce 5–15% narzutu), a nie konkretne N.
+- **Brak kanału zwrotnego nie przeszkadza.** Nadawca nie musi wiedzieć, co zgubiono, bo po prostu nadaje dalej.
+- **Wielu odbiorców naraz.** Kilka telefonów może skanować ten sam ekran (np. w schronie) i każdy kończy, gdy zbierze swoje klatki.
+- **Postęp jest uczciwy.** Pasek „zdekodowano X/K bloków” rośnie przy każdej przydatnej klatce, zamiast stać na 99%.
+
+**Ograniczenia i ustalenia.**
+- Dla małych paczek (K < ~10) LT ma duży narzut, więc wysyłamy wtedy po prostu wszystkie klatki w pętli, a fontannę włączamy od progu.
+- Pierwsze K klatek można nadać jako systematyczne (blok i w klatce i), a dopiero potem klatki LT. Przy dobrym skanowaniu odbiór kończy się bez narzutu.
+- Rozmiar bloku dobieramy pod pojemność QR przy poziomie korekcji M lub L: korekcja wewnątrz QR chroni przed uszkodzonymi modułami, a LT przed całymi zgubionymi klatkami.
+- Implementacja to kilkadziesiąt linii (PRNG z seedem, rozkład Robust Soliton, XOR na `Uint8Array`) bez nowych zależności obok `qrcode` + `jsQR`.
 
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | Gotowe, gdy… |
