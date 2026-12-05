@@ -6,7 +6,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 
 **Status:** koncepcja. Implementacja w toku.
 
-📋 Pełna lista przypadków użycia: [docs/USE_CASES_v2.md](docs/USE_CASES_v2.md)
+📋 Pełna lista przypadków użycia: [docs/USE_CASES.md](docs/USE_CASES.md)
 🔍 Analiza podobnych rozwiązań: [docs/RESEARCH.md](docs/RESEARCH.md)
 
 ---
