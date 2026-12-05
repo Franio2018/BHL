@@ -72,14 +72,16 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 6. *(jeśli MVP gotowe)* Sztab przydziela incydent ekipie, ekipa go zamyka, a mieszkaniec widzi status.
 
 ## Plan prac
-- **Osoba 1:** fundament: model zdarzeń, IndexedDB, sync przez WebSocket, kolejka priorytetów, serwer węzła
-- **Osoba 2:** przesył przez QR, kryptografia, HTTPS na węźle, widok ekipy terenowej
-- **Osoba 3:** interfejs PWA mieszkańca i mapa offline
-- **Osoba 4:** dashboard sztabu, deduplikacja i wiarygodność, punkty i prognoza przetrwania
+Zespół ma **3 osoby** (~51 h pracy łącznie). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
+- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację.
+- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR.
+- **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. Prowadzi prezentację (szkic do ~20:00).
 
-Prezentację i dokumentację robimy wspólnie po zamrożeniu kodu. Budżet godzin i punkty kontrolne są w [docs/USE_CASES.md](docs/USE_CASES.md).
+**Zakres:** poziom DEMO (12 UC) w całości, z MVP tylko praca offline PWA (UC-01) i pasek stanu sieci (UC-25). Demo kończy się na kroku 5. Reszta MVP to rezerwa po punkcie kontrolnym o 04:00, w kolejności: potwierdzenia i odsiewanie fałszywego alarmu (UC-07) → ankieta SOS i bateria (UC-49/50) → zamknięcie zgłoszenia i świeżość punktów (UC-10/51) → przydział i zamknięcie przez ekipę (UC-38/44/45/15).
 
-**Kolejność cięcia MVP przy opóźnieniu:** ankieta SOS (UC-49) → świeżość punktów (UC-51) → potwierdzenia (UC-07) → przydział i zamknięcie przez ekipę (UC-44/45/15/38). Poziomu DEMO nie tniemy.
+**Punkty kontrolne:** 16:00 HTTPS i `wss://` działają na telefonie · 20:00 szkic prezentacji · 22:00 zdarzenie z telefonu dociera do laptopa, a QR przesyła paczkę · 04:00 cały scenariusz demo działa · 09:00 zamrożenie kodu · 11:45 prezentacja wysłana.
+
+Szczegóły (budżet godzin, przypisania UC i historyjek, kolejność cięcia DEMO) są w [docs/USE_CASES.md](docs/USE_CASES.md) i [docs/USER_STORIES.md](docs/USER_STORIES.md).
 
 ## Plany rozwoju (poza zakresem hackathonu)
 - **Kodowanie fontannowe Luby Transform** dla QR: odbiornik kończy po dowolnych ~K·(1+ε) klatkach, w dowolnej kolejności, i kilka telefonów może skanować jeden ekran naraz. Przydatne przy większych paczkach (zob. [UC-18](docs/USE_CASES.md)).

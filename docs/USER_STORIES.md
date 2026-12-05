@@ -23,14 +23,14 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Moduł wspólny dla PWA i serwera węzła (Node).
 
 ### T-02 · HTTPS i WebSocket w sieci bez internetu
-`Os. 2` · `2h` · UC-17, UC-18, UC-05 · **punkt kontrolny 16:00**
+`Os. 1` · `2h` · UC-17, UC-18, UC-05 · **punkt kontrolny 16:00**
 - [ ] Laptop wystawia hotspot, a serwer Node serwuje PWA i `wss://` z certyfikatem `mkcert`.
 - [ ] Główny certyfikat `mkcert` zainstalowany na wszystkich telefonach demo. Instrukcja krok po kroku w `docs/DEMO_SETUP.md`.
 - [ ] Telefon bez internetu otwiera PWA z laptopa, ma dostęp do kamery i geolokalizacji, a połączenie `wss://` działa.
 - [ ] Plan awaryjny przetestowany: flaga `unsafely-treat-insecure-origin-as-secure`.
 
 ### T-03 · Dane startowe
-`Os. 4` · `1h` · UC-12, UC-26, UC-32, UC-33, UC-37
+`Os. 3` · `1h` · UC-12, UC-26, UC-32, UC-33, UC-37
 - [ ] `seed.json`: 8–10 punktów w wybranej dzielnicy (woda, ładowanie, schron, apteka) z zapasami i liczbą osób.
 - [ ] Normy zużycia: woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h na agregat.
 - [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo.
@@ -41,7 +41,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-05 · Wyślij SOS
 
 ### US-01 · SOS jednym przytrzymaniem
-`Os. 3` · `1,5h`
+`Os. 2` · `1,5h`
 
 **Jako** mieszkaniec w niebezpieczeństwie **chcę** wezwać pomoc, przytrzymując jeden duży przycisk, **aby** w stresie nie musieć niczego pisać ani szukać w menu.
 - [ ] Przycisk SOS zajmuje co najmniej 1/3 ekranu głównego i jest czerwony.
@@ -51,7 +51,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Działa w trybie samolotowym.
 
 ### US-02 · Cofnięcie przypadkowego SOS
-`Os. 3` · `0,5h`
+`Os. 2` · `0,5h`
 
 **Jako** mieszkaniec **chcę** móc cofnąć SOS w ciągu 5 sekund, **aby** przypadkowe wezwanie nie angażowało służb.
 - [ ] Po wysłaniu przez 5 s widać duży przycisk „Cofnij” z odliczaniem.
@@ -59,7 +59,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Po 5 s przycisk znika, a zdarzenie można już tylko zamknąć (UC-10, MVP).
 
 ### US-03 · SOS bez fixu GPS
-`Os. 3` · `1,5h`
+`Os. 2` · `1,5h`
 
 **Jako** mieszkaniec w budynku bez zasięgu GPS **chcę**, żeby SOS i tak zostało wysłane, **aby** brak satelitów nie opóźniał wezwania pomocy.
 
@@ -76,7 +76,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-06 · Zgłoś zagrożenie
 
 ### US-04 · Zgłoszenie zagrożenia dwoma dotknięciami
-`Os. 3` · `1,5h`
+`Os. 2` · `1,5h`
 
 **Jako** świadek zdarzenia **chcę** zgłosić zagrożenie dwoma dotknięciami, **aby** szybko przekazać informację i wrócić do własnego bezpieczeństwa.
 - [ ] Ekran główny ma przycisk „Zgłaszam”, który otwiera siatkę 5 kategorii z dużymi ikonami: pożar, zalanie, zawalenie, gaz, blokada drogi.
@@ -87,7 +87,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-12 · Mapa zasobów
 
 ### US-05 · Mapa punktów bez internetu
-`Os. 3` · `3h`
+`Os. 2` · `3h`
 
 **Jako** mieszkaniec bez internetu **chcę** zobaczyć na mapie najbliższe punkty z wodą, prądem, schronieniem i lekami, **aby** wiedzieć, dokąd iść.
 - [ ] Kafelki jednej dzielnicy (zoom 12–17) są dołączone do aplikacji. W trybie samolotowym mapa się renderuje i nie pokazuje szarych pól w obszarze demo.
@@ -96,7 +96,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Widać własną pozycję oraz własne zgłoszenia.
 
 ### US-06 · Filtr typów punktów
-`Os. 3` · `1h`
+`Os. 2` · `1h`
 
 **Jako** mieszkaniec **chcę** jednym dotknięciem pokazać tylko jeden typ punktu, np. wodę, **aby** nie szukać na zatłoczonej mapie.
 - [ ] Nad mapą są przełączniki typów (woda, prąd, schron, apteka), wszystkie domyślnie włączone.
@@ -148,7 +148,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {device: nadawca, pos: pozycja odbiorcy, ts}` z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swoje ID urządzenia. To często dokładniejsza pozycja niż stary GPS nadawcy.
 
 ### US-11 · Odrzucanie sfałszowanych danych
-`Os. 2` · `0,5h`
+`Os. 1` · `0,5h`
 
 **Jako** koordynator **chcę**, żeby zdarzenia ze złym podpisem przesłane przez QR zostały odrzucone, **aby** nikt nie mógł podrzucić fałszywych zgłoszeń.
 - [ ] Przełącznik deweloperski „uszkodź 1 zdarzenie” zmienia bajt w treści jednego zdarzenia po podpisaniu.
@@ -187,7 +187,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-26 · Deduplikacja i klastrowanie
 
 ### US-15 · Jeden incydent zamiast wielu zgłoszeń
-`Os. 4` · `2h`
+`Os. 3` · `2h`
 
 **Jako** koordynator **chcę** widzieć jeden incydent zamiast pięciu zgłoszeń o tym samym, **aby** nie wysłać dwóch ekip w jedno miejsce.
 - [ ] Zgłoszenia przetwarzane są w kolejności czasu. Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
@@ -204,7 +204,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-27 · Ocena wiarygodności
 
 ### US-16 · Wskaźnik wiarygodności incydentu
-`Os. 4` · `1,5h`
+`Os. 3` · `1,5h`
 
 **Jako** koordynator **chcę** widzieć, na ile incydent jest wiarygodny i dlaczego, **aby** najpierw reagować na potwierdzone zgłoszenia i nie tracić ludzi na fałszywe alarmy.
 - [ ] Punktacja: +1 za każde unikalne urządzenie zgłaszające, +1 za każde unikalne potwierdzenie, +0,5 jeśli potwierdzający był ≤ 300 m od incydentu, −1 za każde zaprzeczenie.
@@ -215,7 +215,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-32 · Aktualizacja zapasów i liczby osób
 
 ### US-17 · Szybka zmiana stanu zapasów
-`Os. 4` · `1,5h`
+`Os. 3` · `1,5h`
 
 **Jako** operator schronu **chcę** zmienić stan zapasu albo liczbę osób w najwyżej 3 kliknięciach, **aby** dane były aktualne, mimo że mam pełne ręce roboty.
 - [ ] Widok operatora jest w PWA, po przełączeniu roli w ustawieniach. Musi działać na telefonie offline, bo wymaga tego krok 5 demo.
@@ -226,7 +226,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-33 · Prognoza czasu przetrwania
 
 ### US-18 · Na ile starczy zasobów
-`Os. 4` · `1,5h`
+`Os. 3` · `1,5h`
 
 **Jako** operator schronu **chcę** widzieć, na ile godzin wystarczy każdego zasobu, **aby** z wyprzedzeniem prosić o dostawę.
 - [ ] Woda i żywność: zapas ÷ (norma na osobę na godzinę × liczba osób). Paliwo: zapas ÷ zużycie agregatu na godzinę, niezależnie od liczby osób.
@@ -237,7 +237,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-37 · Obraz sytuacji
 
 ### US-19 · Mapa sytuacji w sztabie
-`Os. 4` · `3,5h`
+`Os. 3` · `3,5h`
 
 **Jako** koordynator **chcę** mieć jedną mapę z incydentami i punktami, **aby** w kilka sekund ocenić sytuację w dzielnicy.
 - [ ] Dashboard na laptopie (przeglądarka, ta sama baza co węzeł).
@@ -249,7 +249,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Ciemny motyw o wysokim kontraście, czytelny z kilku metrów, czyli z projektora na scenie.
 
 ### US-20 · Szczegóły incydentu
-`Os. 4` · `1h`
+`Os. 3` · `1h`
 
 **Jako** koordynator **chcę** kliknąć incydent i zobaczyć jego szczegóły, **aby** podjąć decyzję bez szukania informacji.
 - [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem; US-03) oraz źródło danych: WebSocket albo QR przez kuriera.
@@ -261,18 +261,17 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 | Os. | Historyjki | h |
 |---|---|---|
-| 1 | T-01, US-07, US-08, US-12, US-13, US-14 | 10,5 |
-| 2 | T-02, US-09, US-10, US-11 | 7,5 |
-| 3 | US-01…US-06 | 9 |
-| 4 | T-03, US-15…US-20 | 12 |
+| 1 · dane i węzeł | T-01, T-02, US-07, US-08, US-11, US-12, US-13, US-14 | 13 |
+| 2 · telefon mieszkańca | US-01…US-06, US-09, US-10 | 14 |
+| 3 · sztab i schron | T-03, US-15…US-20 | 12 |
 | **Razem** | 3 zadania techniczne + 20 historyjek | **39** |
 
-Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu.
+Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu. Poza historyjkami osoba 1 robi UC-25 (1h), a osoba 3 UC-01 (1,5h) i szkic prezentacji.
 
-Osoba 2 ma najmniej pracy na poziomie DEMO, bo jej przypadki MVP (UC-02, 15, 30, 44, 45, 50) czekają w kolejce. Jeśli skończy wcześniej, pomaga osobom 1 i 4, które mają najcięższe zadania.
+**Zespół 3-osobowy:** nie ma rezerwy czasu. Kto skończy wcześniej, najpierw pomaga przy integracji na telefonach, a dopiero potem bierze rezerwę MVP (kolejność w USE_CASES.md). Gdy o 22:00 jesteśmy w tyle, tniemy w kolejności: US-06 → US-20 → US-14 → uproszczone US-03.
 
 ## Kolejność realizacji
-1. **Do 16:00:** T-01, T-02, T-03 (bez nich nic nie działa).
+1. **Do 16:00:** T-01, T-02 (osoba 1) i T-03 (osoba 3), bez nich nic nie działa. Osoba 2 w tym czasie składa ekrany telefonu na danych z T-03.
 2. **Do 22:00:** US-01, US-04, US-05, US-07, US-08, US-09, US-10, US-12, US-13 (podstawowy przepływ danych).
 3. **Do 04:00:** pozostałe historyjki i przejście całego scenariusza demo.
 
