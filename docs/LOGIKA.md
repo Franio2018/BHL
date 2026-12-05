@@ -13,6 +13,7 @@
 | `forecast(point, norms)` | godziny na zasób, minimum, kolor | węzeł, UI operatora |
 | `incidents(events)` | `Incident[]` | węzeł, UI telefonu |
 | `sosList(events)` | `SosState[]` | węzeł (widok `staff`) |
+| `assignments(events, trustedNodes)` | najnowszy przydział ekipy dla każdego `ref` | węzeł, UI telefonu |
 | `snapshot(events, view, nodeKey)` | podpisana migawka | węzeł, build aplikacji (pierwsza migawka) |
 | `merge(snapshots, bag)` | obraz sytuacji na telefonie | UI telefonu |
 | `radius(pos, now)` | promień niepewności w m | mapy |
@@ -23,7 +24,7 @@ Wszystkie wyniki **nie zależą od kolejności napływu zdarzeń**: przed przetw
 
 | Klasa | Co |
 |---|---|
-| 0 | `SOS`, `SURVEY` z `injured`, `NODE_ACK` |
+| 0 | `SOS`, `SURVEY` z `injured`, `NODE_ACK`, `ASSIGN` |
 | 1 | `HAZARD` z rannymi (jest `SURVEY.injured` z `ref` do niego), `CLOSE` |
 | 2 | `STOCK_DELTA`, `POINT_STATUS`, `SURVEY` bez rannych |
 | 3 | pozostałe `HAZARD`, `LOCATION_UPDATE` (dziedziczy klasę po `ref`, jeśli wyższa) |
@@ -52,6 +53,12 @@ Zgłoszenia `HAZARD` łączą się w jeden incydent, gdy:
 - **ID incydentu** = `id` najstarszego zgłoszenia według `(ts, id)`. Potwierdzenia i przydziały wskazują konkretne zgłoszenie (`ref`), a nie incydent.
 - Incydent jest „medyczny”, gdy któreś zgłoszenie ma `SURVEY.injured`.
 - Incydent znika z aktywnych po `CLOSE` dowolnego zgłoszenia z `reason: resolved` od ekipy albo węzła, albo gdy wszyscy autorzy zgłoszeń zamknęli swoje.
+
+## 3a. Reakcja (`assignments`)
+- `assignments(events)` zwraca dla każdego `ref` najnowsze `ASSIGN` według `(ts, id)`, tylko od zaufanych węzłów, z nazwą ekipy z `TEAM`.
+- Incydent dostaje `assigned`, gdy `ref` albo `also` któregoś `ASSIGN` wskazuje dowolne zgłoszenie incydentu. SOS dostaje `status: 'assigned'` i `assigned`.
+- Kolejność statusu SOS: `received` (jest w dzienniku węzła) → `assigned` (jest `ASSIGN`) → `closed` (jest `CLOSE`).
+- Na dashboardzie pozycje z przydziałem schodzą na liście „pilne” pod pozycje bez przydziału w tej samej klasie.
 
 ## 4. Wiarygodność
 ```
@@ -88,6 +95,8 @@ merge(snapshots, bag):
      (ich id8 nie ma w `acked` ani w `reportIds`)
   3. przelicz incidents() na sumie: zgłoszenia z migawki (jako gotowe incydenty) + zgłoszenia z torby
   4. zapasy: stan z migawki + STOCK_DELTA z torby
+  5. status moich zdarzeń: „✓ dotarło” (NODE_ACK) i „🚑 Ekipa w drodze” (ASSIGN z torby
+     z moim id w ref/also albo `assigned` incydentu z migawki, który zawiera moje zgłoszenie)
 ```
 Dzięki temu w pokoju bez węzła wszyscy widzą wypadek, który przyniósł świadek, a operator widzi swoją zmianę zapasów od razu.
 
