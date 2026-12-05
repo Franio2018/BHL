@@ -32,7 +32,7 @@
 | A7 | Protokół sync | Telefon wysyła listę znanych `id`, węzeł odsyła brakujące i prosi o swoje. Próba co 10 s i po zdarzeniu `online`. | UC-17, US-07 |
 | A8 | QR | CBOR + deflate, klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`, 5 fps, korekcja M, Wake Lock. Skan: `BarcodeDetector`, zapas `jsQR` w Web Workerze. **Luby Transform w P1.** | UC-18, US-09, US-10 |
 | A9 | Kolejka priorytetów | SOS → medyczne → zasoby → reszta, w kategorii starsze najpierw. | UC-21 |
-| A10 | Deduplikacja | Ta sama kategoria, ≤ 200 m od pierwszego zgłoszenia, ≤ 30 min od ostatniego, liczone z najlepszej znanej pozycji. Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie („pozycja niepewna”). Wynik niezależny od kolejności napływu. | UC-26, US-15 |
+| A10 | Deduplikacja | Ta sama kategoria, ≤ 200 m od pierwszego zgłoszenia, ≤ 10 min od ostatniego, liczone z najlepszej znanej pozycji. Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie („pozycja niepewna”). Wynik niezależny od kolejności napływu. | UC-26, US-15 |
 | A11 | Prognoza przetrwania | Woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h niezależnie od liczby osób. Prognoza = minimum. Czerwony < 12 h, żółty < 24 h. | UC-33, US-18 |
 | A12 | SOS | Przytrzymanie 2 s, potem 5 s na „Cofnij”. | UC-05 |
 | A13 | Role | W MVP przełącznik w ustawieniach. Tokeny ról w P1. | UC-03 |
