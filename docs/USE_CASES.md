@@ -9,6 +9,7 @@
 > - **Przypisanie osób** zmienione tak, żeby wyrównać obciążenie (osoba 3 miała ~20h).
 > - **UC-53** (LoRa) usunięty: brak sprzętu i czasu.
 > - **Zespół 3-osobowy (5.12, ~14:00):** zakres przeliczony na ~51 h. Robimy DEMO w całości, a z MVP tylko UC-01 i UC-25. Reszta MVP to rezerwa po punkcie kontrolnym o 04:00 (zob. „Budżet czasu”). Przypisania w kolumnie `Os.` zaktualizowane.
+> - **Przebudowa po audycie wykonalności (5.12, ~17:00, [B25](DECYZJE.md)):** UC-38 i UC-15 w okrojonych wersjach w DEMO („Wyślij pomoc” i status dla zgłaszającego), mapa bez kafelków, demo na 1 telefonie (S24) i PWA na drugim laptopie jako „telefon A”, QR laptop → S24, cięcia (US-06, US-14, US-20 do MVP), okno deduplikacji zależne od kategorii (C9), nowe punkty kontrolne. Budżet i podział przeliczone niżej.
 
 ## Aktorzy
 | Aktor | Opis |
@@ -31,11 +32,11 @@
 ## Osoby
 | Os. | Zakres |
 |---|---|
-| **1** | **Dane i węzeł:** model zdarzeń, podpisy i ich weryfikacja, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR (C1). Prowadzi integrację. |
-| **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR |
-| **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. |
+| **1** | **Dane i węzeł:** szkielet repo, model zdarzeń, podpisy i ich weryfikacja, IndexedDB (`DexieStore`), HTTPS na laptopie, serwer węzła i jego strona sync, kolejka priorytetów, scalanie, nadawanie animowanego QR (C1), praca offline PWA (UC-01, B25). Prowadzi integrację. |
+| **2** | **Telefon mieszkańca:** powłoka aplikacji i ustawienia (T-04) z paskiem stanu sieci, SOS, zgłoszenia, obsługa pozycji, mapa offline, klient sync na telefonie, odbiór animowanego QR, status własnych zgłoszeń (US-22) (B25) |
+| **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, migawka (`points`, `snapshot`), dashboard z przyciskiem „Wyślij pomoc” (US-21) (B25). |
 
-Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` (zdarzenia, podpisy, magazyn, kolejka, scalanie, migawka) i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard, widok operatora i funkcje stanu w `core/`: deduplikacja, wiarygodność, lista SOS, prognoza (B8).
+Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` (zdarzenia, podpisy, magazyn, kolejka, scalanie, migawka) i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard, widok operatora i funkcje stanu w `core/`: deduplikacja, wiarygodność, lista SOS, prognoza (B8), a po B25 także `points` i `snapshot`.
 
 **Prezentację robimy wspólnie.** Szkic narracji (problem, rozwiązanie, odniesienie do kryteriów) ma być gotowy do ~20:00, bo do finału jury wybiera na podstawie prezentacji i kodu. Każdy dopisuje slajd o swojej części. Zrzuty ekranu i dokumentację uzupełniamy po zamrożeniu kodu.
 
@@ -55,6 +56,7 @@ Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to
 ### 2. Platforma demo: Android + Chrome
 - Na iOS nie ma `BarcodeDetector` (jest `jsQR` jako fallback) ani Battery API.
 - Na demo używamy telefonów z Androidem. iOS zostaje na slajd z planami rozwoju.
+- **Potwierdzony jest 1 telefon (Galaxy S24), który wystawia też hotspot** (B13), więc nie wchodzi w tryb samolotowy. Rolę „telefonu A” gra ta sama PWA w Chrome na drugim laptopie, a QR idzie laptop → S24 (B25).
 
 ### 3. Bezpieczny kontekst (HTTPS) w sieci bez internetu: **największe ryzyko**
 Service Worker, kamera i geolokalizacja działają tylko przez HTTPS. Strona z `https://` nie może też łączyć się z `ws://`. W hotspocie bez internetu nie ma publicznego DNS ani Let’s Encrypt.
@@ -80,7 +82,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## A. Uruchomienie i tożsamość
 | ID | Przypadek użycia | Aktor | Opis i ograniczenie kryzysowe | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-01 | Instalacja aplikacji do pracy offline | Wszyscy | Aplikacja i mapa trafiają do cache przy pierwszym uruchomieniu (`vite-plugin-pwa`). Później działa w 100% bez sieci. | MVP | 3 | 1,5 | Po instalacji i włączeniu trybu samolotowego aplikacja startuje z mapą. |
+| UC-01 | Instalacja aplikacji do pracy offline | Wszyscy | Aplikacja i mapa trafiają do cache przy pierwszym uruchomieniu (`vite-plugin-pwa`). Później działa w 100% bez sieci. Offline testujemy tylko na buildzie. | MVP | 1 | 1,5 | Po instalacji i włączeniu trybu samolotowego aplikacja startuje z mapą. |
 | UC-02 | Utworzenie tożsamości urządzenia | System | Klucz Ed25519 generowany lokalnie (`@noble/ed25519`), zapisany w IndexedDB. Bez rejestracji i bez serwera. | MVP | 1 | 1 | Każde zdarzenie ma podpis i ID autora. |
 | UC-55 | Zaufany klucz sztabu | System | Klucz publiczny sztabu wpisany na stałe w aplikację. Na jego podstawie telefon weryfikuje komunikaty (UC-14) i tokeny ról (UC-03). | P1 | 1 | | |
 | UC-03 | Nadanie roli (operator, sztab, ekipa) | Koordynator | Token roli podpisany kluczem sztabu (UC-55), przekazywany kodem QR. **W MVP rolę wybiera się przełącznikiem w ustawieniach.** | P1 | 1 | | |
@@ -103,10 +105,10 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## C. Informacje dla mieszkańca
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-12 | **Mapa zasobów** | Mieszkaniec | Woda, punkty ładowania, schronienia, apteki, z filtrami. Leaflet + kafelki **jednej dzielnicy** (zoom 12–17) dołączone do aplikacji. Nie pobieramy masowo kafelków z serwerów OSM, bo zabrania tego ich regulamin. | DEMO | 2 | 4 | W trybie samolotowym mapa pokazuje punkty z ostatniego sync. Filtr po typie punktu działa. |
+| UC-12 | **Mapa zasobów** | Mieszkaniec | Woda, punkty ładowania, schronienia, apteki. Leaflet z jednym obrazkiem dzielnicy (`L.imageOverlay`) albo bez podkładu (B25); kafelki i filtry (US-06) w MVP. Nie pobieramy masowo kafelków z serwerów OSM, bo zabrania tego ich regulamin. | DEMO | 2 | 2 | Bez internetu mapa pokazuje punkty z ostatniego sync. |
 | UC-13 | Nawiguj do najbliższego punktu | Mieszkaniec | Trasa omija zgłoszone blokady i zalane ulice. | P1 | 2 | | |
 | UC-14 | Odbierz komunikat sztabu | Mieszkaniec | Komunikat podpisany kluczem sztabu (UC-55), więc fałszywy komunikat zostanie odrzucony. | P1 | 1 | | |
-| UC-15 | Sprawdź status zgłoszenia | Mieszkaniec | Przyjęte, ekipa w drodze, zamknięte. Status wyliczany ze zdarzeń UC-38 i UC-45. | MVP | 2 | 1 | Po sync telefon zgłaszającego pokazuje „ekipa w drodze”. |
+| UC-15 | **Sprawdź status zgłoszenia** | Mieszkaniec | **DEMO (okrojone, B25):** „czeka w telefonie”, „dotarło do sztabu”, „pomoc w drodze” z pola `mine` w migawce (US-22). **MVP:** „zamknięte” (UC-45) i status przez kuriera (`receipts`). | DEMO | 2 | 1 | Po sync telefon zgłaszającego pokazuje „pomoc w drodze”. |
 | UC-16 | Check-in rodzinny i szukanie osoby (wzór: Japonia 171) | Mieszkaniec | „Jestem bezpieczny” z **numerem telefonu jako kluczem**. | P1 | 2 | | |
 | UC-51 | **Świeżość punktów** (wzór: Ukraina, Diia) | Mieszkaniec | Każdy punkt pokazuje czas ostatniej aktualizacji od operatora, a po 6h ostrzeżenie „dane mogą być nieaktualne”. Zgłaszanie „punkt nieaktualny” przez mieszkańca: P1. | MVP | 2 | 1 | Punkt bez aktualizacji ponad 6h ma ostrzeżenie. |
 | UC-54 | Pasywna mapa zasięgu | System | Telefony zapisują, gdzie ostatnio miały zasięg. | P2 | 1 | | |
@@ -114,20 +116,20 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## D. Synchronizacja i transport danych (rdzeń)
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-17 | **Automatyczny sync z węzłem brzegowym** | System | Wykrycie węzła uruchamia sync. Protokół według B22 ([MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 7): telefon wysyła skrzynkę nadawczą (`push`), węzeł odpowiada `ack` (telefon usuwa przyjęte ze skrzynki) albo `reject` i odsyła migawkę stanu dla roli telefonu. Wymaga HTTPS z założenia 3. | DEMO | 1 | 5 | Po podłączeniu telefonu do hotspotu skrzynka trafia do węzła, a migawka wraca na telefon w < 5 s, bez akcji użytkownika, na prawdziwym telefonie (`wss://`). |
-| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. **DEMO:** pętla klatek z nagłówkiem `(ID paczki, nr, K, hash)` (A8), a odbiornik zbiera brakujące numery. Kodowanie Luby Transform: P1 (zob. niżej). *(MVP, decyzja C8)* Odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy (skan wymaga odległości ~1 m). | DEMO | 2 | 5,5 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem (przełącznik deweloperski) zostaje odrzucone. |
+| UC-17 | **Automatyczny sync z węzłem brzegowym** | System | Wykrycie węzła uruchamia sync (węzeł: Os. 1, klient na telefonie: Os. 2, B25). Protokół według B22 ([MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 7): telefon wysyła skrzynkę nadawczą (`push`), węzeł odpowiada `ack` (telefon usuwa przyjęte ze skrzynki) albo `reject` i odsyła migawkę stanu dla roli telefonu. Wymaga HTTPS z założenia 3. | DEMO | 1 | 5 | Po podłączeniu telefonu do hotspotu skrzynka trafia do węzła, a migawka wraca na telefon w < 5 s, bez akcji użytkownika, na prawdziwym telefonie (`wss://`). |
+| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa urządzenia bez żadnej sieci wymieniają dane przez sekwencję kodów QR. Na demo nadaje „telefon A” (PWA na laptopie), odbiera S24 przez `BarcodeDetector` (B25). **DEMO:** pętla klatek z nagłówkiem `(ID paczki, nr, K, hash)` (A8), a odbiornik zbiera brakujące numery. Kodowanie Luby Transform: P1 (zob. niżej). *(MVP, decyzja C8)* Odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy (skan wymaga odległości ~1 m). | DEMO | 2 | 4 | 20 zdarzeń przechodzi z ekranu laptopa na S24 bez sieci w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem zostaje odrzucone (test jednostkowy, B25). |
 | UC-19 | Sync przez SMS | System | Skompresowany pakiet tylko z danymi krytycznymi (`sms:` z gotową treścią). | P2 | 1 | | |
 | UC-20 | Tryb kuriera (data mule) | Wolontariusz | Telefon przenosi cudze zdarzenia. W modelu zdarzeń dzieje się to automatycznie (telefon C przekazuje dalej to, co dostał od A). Potwierdzenie dostarczenia: P1. | P1 | 1 | | |
-| UC-21 | **Kolejka priorytetów** | System | Kolejność SOS → medyczne → zasoby → reszta, a w obrębie kategorii starsze najpierw. Przy wąskim kanale idą tylko dane krytyczne. | DEMO | 1 | 1,5 | Test jednostkowy: przy limicie 1 KB jako pierwsze wychodzą wszystkie SOS, potem medyczne itd. |
-| UC-22 | **Scalanie bez konfliktów** | System | Suma zbiorów zdarzeń (założenie 1). Zapasy jako zmiany +/−, status jako ostatni zapis wygrywa. | DEMO | 1 | 2 | Stan wody 100 l. Dwa urządzenia offline zapisują −10 l i −5 l. Po sync oba urządzenia pokazują 85 l. |
+| UC-21 | **Kolejka priorytetów** | System | Kolejność SOS → medyczne → zasoby → reszta, a w obrębie kategorii starsze najpierw. Przy wąskim kanale idą tylko dane krytyczne. | DEMO | 1 | 1 | Test jednostkowy: przy limicie 1 KB jako pierwsze wychodzą wszystkie SOS, potem medyczne itd. |
+| UC-22 | **Scalanie bez konfliktów** | System | Suma zbiorów zdarzeń (założenie 1). Zapasy jako zmiany +/−, status jako ostatni zapis wygrywa (test konfliktu statusu, US-14, w MVP, B25). | DEMO | 1 | 1,5 | Stan wody 100 l. Dwa urządzenia offline zapisują −10 l i −5 l. Po sync oba urządzenia pokazują 85 l. |
 | UC-23 | Sync między węzłami (schron ↔ schron ↔ sztab) | System | Ten sam protokół co UC-17, tylko węzeł–węzeł. | P1 | 1 | | |
 | UC-24 | Wygasanie danych i limit pamięci | System | Kompaktowanie starych i zamkniętych zdarzeń. | P2 | 1 | | |
-| UC-25 | **Wskaźnik stanu sieci** | Wszyscy | Np. „OFFLINE • 12 czeka • sync 4 min temu”. | MVP | 1 | 1 | Licznik spada do 0 po sync. |
+| UC-25 | **Wskaźnik stanu sieci** | Wszyscy | Np. „12 czeka • sync 4 min temu”, sam tekst w ekranie głównym (T-04, B25). | MVP | 2 | 0,5 | Licznik spada do 0 po sync. |
 
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-26 | **Deduplikacja i klastrowanie** | System | Deterministycznie, żeby każdy węzeł dostał ten sam wynik. Zgłoszenia przetwarzamy w kolejności `(ts, id)`. Zgłoszenie dołącza do istniejącego incydentu tej samej kategorii, jeśli leży w promieniu 200 m od pierwszego zgłoszenia incydentu i nie później niż 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent. Zgłoszenia z promieniem niepewności > 200 m nie są łączone automatycznie (założenie 4). | DEMO | 3 | 2 | Dwa zgłoszenia „zalanie” 50 m od siebie tworzą jeden incydent. Zgłoszenie „pożar” w tym samym miejscu albo „zalanie” 1 km dalej tworzy osobny. |
+| UC-26 | **Deduplikacja i klastrowanie** | System | Deterministycznie, żeby każdy węzeł dostał ten sam wynik. Zgłoszenia przetwarzamy w kolejności `(ts, id)`. Zgłoszenie dołącza do istniejącego incydentu tej samej kategorii, jeśli leży w promieniu 200 m od pierwszego zgłoszenia incydentu i mieści się w oknie od ostatniego: 30 min dla `fire`, `gas`, `accident`, 6 h dla `flood`, `collapse`, `roadblock` (C9, B25). W przeciwnym razie tworzy nowy incydent. Zgłoszenia z promieniem niepewności > 200 m nie są łączone automatycznie (założenie 4). | DEMO | 3 | 2 | Dwa zgłoszenia „zalanie” 50 m od siebie tworzą jeden incydent. Zgłoszenie „pożar” w tym samym miejscu albo „zalanie” 1 km dalej tworzy osobny. |
 | UC-27 | **Ocena wiarygodności** | System | Wynik = +1 za każde unikalne urządzenie zgłaszające, +1 za każde unikalne potwierdzenie (UC-07), +0,5 dodatkowo, jeśli potwierdzający był w promieniu 300 m, −1 za każde zaprzeczenie. Progi: **≥ 2** zweryfikowane, **0 < wynik < 2** niepewne, **≤ 0** prawdopodobny fałszywy alarm. | DEMO | 3 | 1,5 | Jedno zgłoszenie: niepewne. Dwa niezależne zgłoszenia: zweryfikowane. Jedno zgłoszenie z jednym zaprzeczeniem: fałszywy alarm. |
 | UC-28 | Ręczna weryfikacja | Koordynator | Oznaczenie zgłoszenia jako potwierdzone lub fałszywe. | P1 | 3 | | |
 | UC-29 | Reputacja urządzeń i wyciszanie spamu | System | Urządzenia z historią fałszywych zgłoszeń mają mniejszą wagę. | P2 | 3 | | |
@@ -146,8 +148,8 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## G. Sztab kryzysowy
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-37 | **Obraz sytuacji** | Koordynator | Mapa incydentów z kolorem wiarygodności, stan punktów z prognozą. Niepewna pozycja rysowana jako okrąg zamiast pinezki. Mapa cieplna: P1. Odświeżanie przez WebSocket. | DEMO | 3 | 4,5 | Incydenty mają kolor według UC-27. Punkty pokazują prognozę z UC-33. Widok odświeża się po sync bez przeładowania strony. |
-| UC-38 | Triage i przydział do ekipy | Koordynator | Zdarzenie „przydział” wiąże incydent z ekipą (lista ekip z danych startowych). | MVP | 3 | 1,5 | Przydzielony incydent pojawia się na liście ekipy po sync. |
+| UC-37 | **Obraz sytuacji** | Koordynator | Mapa incydentów z kolorem wiarygodności, stan punktów z prognozą. Niepewna pozycja rysowana jako okrąg zamiast pinezki. Mapa cieplna: P1. Odświeżanie przez WebSocket. Panel szczegółów (US-20) w MVP (B25). | DEMO | 3 | 2,5 | Incydenty mają kolor według UC-27. Punkty pokazują prognozę z UC-33. Widok odświeża się po sync bez przeładowania strony. |
+| UC-38 | **Triage i przydział pomocy** | Koordynator | **DEMO (okrojone, B25):** przycisk „Wyślij pomoc” tworzy `ASSIGN {ref}` bez ekipy (US-21). **MVP:** wybór ekipy z danych startowych i lista zadań ekipy (UC-44). | DEMO | 3 | 1 | Po kliknięciu SOS lub incydent ma znaczek „pomoc wysłana”, a telefon zgłaszającego po sync pokazuje „pomoc w drodze” (UC-15). |
 | UC-39 | Komunikat do strefy | Koordynator | Komunikat podpisany kluczem sztabu (UC-55) do wybranego obszaru, np. „ewakuacja ul. X”. | P1 | 3 | | |
 | UC-40 | Oznaczenie stref i zamkniętych dróg | Koordynator | Wpływa na trasy z UC-13. | P1 | 3 | | |
 | UC-41 | Planowanie dostaw | Koordynator | Punkty uszeregowane od najkrótszego prognozowanego czasu przetrwania. | P2 | 3 | | |
@@ -164,7 +166,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## I. Odporność urządzenia
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-46 | Tryb oszczędzania baterii | Wszyscy | Rzadszy GPS, brak animacji, ciemny motyw. | P1 | 2 | | |
+| UC-46 | Tryb oszczędzania baterii | Wszyscy | Rzadszy GPS, brak animacji, ciemny motyw. Ciemny motyw i brak zbędnych animacji są w DEMO jako część definicji „gotowe” (C6, B25); reszta w P1. | P1 | 2 | | |
 | UC-47 | Wiele języków (PL, UA, EN) | Mieszkaniec | Interfejs zrozumiały także dla osób nie mówiących po polsku. | P2 | 2 | | |
 | UC-48 | Backup węzła brzegowego | Operator | Eksport i odtworzenie bazy, np. z pendrive’a. | P2 | 1 | | |
 
@@ -207,51 +209,56 @@ LT warto dodać (P1), gdy paczki urosną, np. przy synchronizacji pełnej mapy p
 
 ## Budżet czasu
 
+Po przebudowie B25 (5.12, ~17:00). Poprzednia wersja liczyła 51 h od 13:00; do ~17:00 nie powstał kod, więc liczymy od nowa.
+
 | Pozycja | h |
 |---|---|
-| DEMO (12 UC, historyjki US-01…US-20) | 34 |
-| Fundament spoza UC: model zdarzeń z podpisami, IndexedDB, HTTPS, dane startowe (T-01…T-03) | 5 |
-| MVP w planie: UC-01 (praca offline PWA), UC-25 (pasek stanu sieci) | 2,5 |
-| Integracja i testy na prawdziwych telefonach | 5 |
-| Prezentacja, dokumentacja, nagranie zapasowego wideo z demo | 4,5 |
-| **Razem** | **51** |
-| **Dostępne:** 3 osoby × ~17 h efektywnej pracy (13:00 → 11:45, minus sen i jedzenie) | **~51** |
+| DEMO (14 UC, historyjki US-01…US-22 bez US-06, US-14, US-20) | 29,5 |
+| Fundament spoza UC: model zdarzeń z podpisami, IndexedDB, HTTPS, dane startowe, powłoka aplikacji (T-01…T-04) | 7 |
+| MVP w planie: UC-01 (praca offline PWA), UC-25 (pasek stanu sieci) | 2 |
+| Funkcje stanu poza historyjkami: `points()`, `snapshot()` | 1 |
+| Integracja i testy na S24 i drugim laptopie | 5 |
+| **Razem kod i integracja** | **44,5** |
+| **Dostępne do 09:00:** 3 osoby × ~12 h (17:00 → 09:00 minus sen i jedzenie) | **~36** |
+| Prezentacja, dokumentacja, wideo zapasowe (po części po 09:00) | 4,5 |
 
-Plan jest na styk i **nie ma rezerwy**, więc trzymamy się punktów kontrolnych. UC-02 i UC-30 (tożsamość i weryfikacja podpisów) są w fundamencie: T-01, US-08 i US-11. UC-31 to dane startowe z T-03.
+**Brakuje ~8 h.** Liczymy na to, że agenci przyspieszą kod szablonowy (podpisy, magazyny, typy), ale plan nie ma zapasu. UC-02 i UC-30 (tożsamość i weryfikacja podpisów) są w fundamencie: T-01, US-08 i US-11. UC-31 to dane startowe z T-03.
 
-| Os. | DEMO | Fundament i MVP | Razem kodu | Integracja / prezentacja |
-|---|---|---|---|---|
-| 1 | UC-17, 21, 22 + US-09, US-11 (11h) | T-01, T-02 (4h), UC-25 (1h) | 16 | prowadzi integrację; prezentacja (~3h) |
-| 2 | UC-05, 06, 12, 18 bez US-09 i US-11 (12h) | — | 12 | integracja i prezentacja (~3h) |
-| 3 | UC-26, 27, 32, 33, 37 (11h) | T-03 (1h), UC-01 (1,5h) | 13,5 | integracja i prezentacja (~3,5h) |
+| Os. | DEMO | Fundament i MVP | Razem kodu |
+|---|---|---|---|
+| 1 | UC-17 węzeł + US-08 (3,5h), UC-18: US-09 i US-11 (2h), UC-21 (1h), UC-22 (1,5h) | T-01, T-02 (4h), UC-01 (1,5h) | 13,5 |
+| 2 | UC-05, 06, 12 (7h), UC-17 klient (1,5h), UC-18: US-10 (2h), UC-15 (1h) | T-04 (1,5h), UC-25 (0,5h) | 13,5 |
+| 3 | UC-26, 27, 32, 33, 37, 38 (10h) | T-03 (1,5h), `points` i `snapshot` (1h) | 12,5 |
 
 **MVP poza planem (rezerwa).** Robimy dopiero, gdy o 04:00 cały scenariusz demo działa, w tej kolejności:
 1. UC-07 („też to widzę” / „już nieaktualne”, 2h): pozwala pokazać na scenie odsiany fałszywy alarm, a to przykład z kryterium innowacyjności,
-2. UC-49 i UC-50 (ankieta SOS, bateria),
-3. UC-10 i UC-51,
-4. UC-38, 44, 45 i 15 (krok 6 demo).
+2. US-20 (szczegóły incydentu), US-06 (filtr mapy), US-14 (test konfliktu statusu),
+3. UC-49 i UC-50 (ankieta SOS, bateria),
+4. UC-10 i UC-51,
+5. UC-38 i UC-15 w pełnej wersji (ekipy, „zamknięte”), UC-44, UC-45.
 
-**Cięcie DEMO, gdy o 22:00 jesteśmy w tyle:** US-06 (filtr mapy) → US-20 (szczegóły incydentu) → US-14 (status punktu) → uproszczenie US-03 do samej ostatniej znanej pozycji z promieniem (bez pytania i bez `LOCATION_UPDATE`).
+**Cięcie, gdy o 00:30 przepływ zgłoszenie → węzeł → dashboard nie działa:** QR w całości (US-09, US-10; zostaje wideo) → US-13 tylko jako test jednostkowy → okrąg niepewności tylko na dashboardzie. `LOCATION_UPDATE` zostaje, bo wymaga go decyzja C8.
 
 ## Punkty kontrolne
 | Godzina | Musi działać | Jeśli nie działa |
 |---|---|---|
-| **16:00** | HTTPS na laptopie, telefon otwiera PWA i łączy się po `wss://`. Format zdarzenia ustalony. | Przechodzimy na flagę Chrome (założenie 3). Nikt nie zaczyna nowego UC, dopóki to nie działa. |
-| **20:00** | Szkic prezentacji (cały zespół): problem, rozwiązanie, odniesienie do kryteriów. | Kontynuujemy, ale slajdy muszą powstać przed snem. |
-| **22:00** | Zdarzenie z telefonu dociera do laptopa (UC-05 + UC-17). QR przesyła choć jedną paczkę. | Upraszczamy UC-18 do jednego statycznego kodu QR na zdarzenie. |
-| **04:00** | Cały scenariusz demo (kroki 1–5) działa od początku do końca. | Rezerwa MVP odpada w całości, poprawiamy tylko DEMO. |
+| **18:00** | Szkielet repo i `core/events.ts`. HTTPS na laptopie, S24 otwiera PWA i łączy się po `wss://`, zapora sprawdzona, `BarcodeDetector` sprawdzony (B25). | Przechodzimy na flagę Chrome (założenie 3). Nikt nie zaczyna nowego UC, dopóki to nie działa. |
+| **20:00** | Szkic prezentacji (jedna osoba, 30 min): problem, rozwiązanie, odniesienie do kryteriów. | Kontynuujemy, ale slajdy muszą powstać przed snem. |
+| **00:00** | Zgłoszenie z S24 dociera do dashboardu (UC-05/06 + UC-17 + UC-37), bez QR. | — |
+| **00:30** | Ostatnia decyzja o QR. | Jeśli przepływ z 00:00 nie działa: QR odpada, zostaje wideo (cięcie wyżej). |
+| **04:00** | Cały scenariusz demo (kroki 1–6) działa od początku do końca. | Rezerwa MVP odpada w całości, poprawiamy tylko DEMO. |
 | **09:00** | **Zamrożenie kodu.** Od teraz tylko poprawki błędów. | Nagrywamy wideo zapasowe z działającej części. |
 | **11:45** | Prezentacja wysłana. | — |
 
-Przy 3 osobach demo kończy się na kroku 5. Krok 6 pokazujemy tylko wtedy, gdy zostanie czas na rezerwę MVP.
+Po B25 krok 6 (reakcja sztabu i status u zgłaszającego) należy do DEMO.
 
 ---
 
 ## Podsumowanie poziomów
 | Poziom | UC |
 |---|---|
-| **DEMO** (12) | 05, 06, 12, 17, 18, 21, 22, 26, 27, 32, 33, 37 |
-| **MVP** (14, w tym 3 w fundamencie) | w planie: 01, 25; w fundamencie: 02, 30, 31; rezerwa: 07, 49, 50, 10, 51, 38, 44, 45, 15 |
+| **DEMO** (14) | 05, 06, 12, 15 (okrojone), 17, 18, 21, 22, 26, 27, 32, 33, 37, 38 (okrojone) |
+| **MVP** (12, w tym 3 w fundamencie) | w planie: 01, 25; w fundamencie: 02, 30, 31; rezerwa: 07, 49, 50, 10, 51, 44, 45; pełne wersje 15 i 38 |
 | **P1** | 03, 08, 09, 11, 13, 14, 16, 20, 23, 28, 36, 39, 40, 42, 46, 52, 55, LT w UC-18 |
 | **P2** | 04, 19, 24, 29, 34, 35, 41, 43, 47, 48, 54, zdjęcia |
 
@@ -264,20 +271,22 @@ UC-05 SOS (offline)                         [DEMO]
   → UC-17 węzeł brzegowy                    [DEMO]
   → UC-26 deduplikacja + UC-27 wiarygodność [DEMO]
   → UC-37 sztab widzi incydent              [DEMO]
-  → UC-38 przydział                         [MVP]
+  → UC-38 „Wyślij pomoc”                    [DEMO, okrojone; ekipy: MVP]
+  → UC-15 mieszkaniec widzi „pomoc w drodze” [DEMO, okrojone]
   → UC-44 ekipa w terenie                   [MVP]
-  → UC-45 zamknięcie                        [MVP]
-  → UC-15 mieszkaniec widzi „pomoc w drodze / zamknięte” [MVP]
+  → UC-45 zamknięcie i „zamknięte” w UC-15  [MVP]
 ```
 
 ## Scenariusz demo → UC
+Sprzęt (B25): laptop węzła z dashboardem, S24 (hotspot i telefon B/C), drugi laptop z PWA w Chrome jako „telefon A”. S24 ma wyłączone dane komórkowe i nigdy nie wchodzi w tryb samolotowy.
+
 | Krok | Co pokazujemy | UC |
 |---|---|---|
-| 1 | Trzy telefony i laptop sztabu. Internet zostaje wyłączony. | UC-01, UC-25 |
-| 2 | Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”. System łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny. | UC-06, UC-26, UC-27 |
-| 3 | Telefon A wysyła SOS, a potem przekazuje dane telefonowi C przez animowany QR. SOS idzie w paczce jako pierwsze. | UC-05, UC-18, UC-21, UC-30 |
-| 4 | Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, licznik przetrwania odlicza. | UC-17, UC-37, UC-33 |
-| 5 | Dwie osoby offline zmieniły ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu. | UC-32, UC-22 |
-| 6 *(jeśli MVP gotowe)* | Sztab przydziela incydent ekipie, ekipa go zamyka, mieszkaniec widzi status. | UC-38, UC-44, UC-45, UC-15 |
+| 1 | Internet wyłączony. Laptop węzła rozłącza Wi-Fi („schron poza zasięgiem”), dashboard działa dalej lokalnie. Drugi laptop też bez sieci. | UC-01, UC-25 |
+| 2 | „Telefon A” (laptop) zgłasza „Zalanie”. S24 zgłasza „Zalanie” i dotyka „Są ranni”. | UC-06 |
+| 3 | „Telefon A” wysyła SOS, a potem przekazuje dane na S24 przez animowany QR z ekranu. SOS idzie w paczce jako pierwsze. | UC-05, UC-18, UC-21, UC-30 |
+| 4 | Laptop węzła wraca do sieci hotspotu. S24 sam oddaje skrzynkę: na dashboardzie dwa zgłoszenia łączą się w jeden incydent z rannymi i wyższą wiarygodnością, pojawia się SOS „przez kuriera”, licznik przetrwania odlicza. | UC-17, UC-26, UC-27, UC-37, UC-33 |
+| 5 | Operator na S24 i na drugim laptopie zmienił offline zapas wody (−10 l i −5 l). Drugi laptop łączy się z hotspotem i dane scalają się bez konfliktu. | UC-32, UC-22 |
+| 6 | Dyspozytor klika „Wyślij pomoc” przy incydencie i SOS. S24 pokazuje „🚑 pomoc w drodze” przy swoim zgłoszeniu, a „telefon A” przy swoim SOS. | UC-38, UC-15 |
 
-Uwaga do kroku 2: deduplikację i wiarygodność liczy węzeł, a telefon B bez kontaktu z węzłem nie zna zgłoszenia telefonu A (C5), więc efekt widać dopiero po kroku 4. Na scenie mówimy o tym w kroku 2, a pokazujemy w kroku 4.
+Uwaga do kroku 2: deduplikację i wiarygodność liczy węzeł, a urządzenia bez kontaktu z węzłem nie znają nawzajem swoich zgłoszeń (C5), więc efekt widać dopiero w kroku 4. Na scenie mówimy o tym w kroku 2, a pokazujemy w kroku 4.
