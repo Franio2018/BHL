@@ -333,13 +333,13 @@ Przy 3 osobach: 51 h potrzebne przy ~51 h dostępnych, bez rezerwy. Integracja d
 Flaga `unsafely-treat-insecure-origin-as-secure` to ~10 min i działa na pewno. mkcert wymaga instalacji certyfikatu CA na każdym telefonie (wymagana blokada ekranu, ostrzeżenia, różnice między wersjami Androida) i kosztuje ~2 h.
 - **Propozycja:** odwrócić kolejność z założenia 3: najpierw flaga na wszystkich telefonach demo, mkcert równolegle i tylko wtedy, gdy zadziała przed 16:00.
 - **Uzupełnienie:** przyjąć. Przy losowej podsieci hotspotu (B13) flaga jest wręcz koniecznością.
-- **Decyzja:** ______
+- **Decyzja:** ❌ **odrzucone (5.12), zostaje A5:** `mkcert` jest bazą (certyfikat dla `10.197.44.29` już jest w `certs/`, a B13 ustala hotspot, którego nie wyłączamy), flaga Chrome to zapas.
 
 #### C3. Model wdrożenia „aplikacja z GitHub Pages + węzeł przez `wss://`” ma lukę
 Strona z publicznego HTTPS nie dostanie zaufanego certyfikatu dla `192.168.x.x`, a Chrome coraz mocniej blokuje żądania ze stron publicznych do sieci prywatnych (Private Network Access). Jury może o to zapytać.
 - **Propozycja:** na slajd: węzeł serwuje aplikację sam (ten sam origin dla strony i `wss://`). W realnym wdrożeniu węzeł ma domenę z certyfikatem wydanym przed kryzysem, np. `schron12.iskra.pl`, wskazującą w sieci lokalnej na węzeł. Poprawić PROPOZYCJE pkt 4.
 - **Uzupełnienie:** przyjąć. Na slajd dodatkowo: plakat w schronie z dwoma kodami QR, „połącz z Wi-Fi” i „otwórz ISKRĘ”. Węzeł rozdaje aplikację także tym, którzy nie zainstalowali jej przed kryzysem. To odpowiedź na pytanie „skąd ludzie mają aplikację bez internetu?”.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przyjęte (5.12)** razem z uzupełnieniem. Wpisane do PROPOZYCJE pkt 4.
 
 #### C4. Podpisy nie chronią przed sztucznym tłumem (atak Sybil)
 Podpis chroni przed *zmianą* cudzego zdarzenia, ale każdy może wygenerować 10 kluczy i potwierdzić własny fałszywy alarm. Wzór „+1 za każde unikalne urządzenie” jest na to bezbronny. README obiecuje, że „nie da się podrobić potwierdzeń”.

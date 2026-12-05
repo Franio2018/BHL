@@ -2,7 +2,7 @@
 
 > Uzupełnienie [USE_CASES.md](USE_CASES.md). Cztery punkty: dwa dotyczą UI (jak pokazać jury nasze wyróżniki i jak zbudować przyciski), dwa dotyczą architektury (CRDT bez Automerge i ryzyko z HTTPS na telefonach).
 >
-> **Stan decyzji** (szczegóły w [DECYZJE.md](DECYZJE.md)): pkt 1: próg ✅ B1, reszta otwarta (B7, B11); pkt 2: ✅ B2 (2 dotknięcia) i ✅ B6 (jeden przycisk „Są ranni” zamiast pytań), kategorie otwarte (B3), rozmiary otwarte (B9); pkt 3: przyjęty jako A1, sync i magazyn zmienione przez ✅ B22; pkt 4: A5 i ✅ B13 (hotspot z telefonu, nie z laptopa), opcja 4 do poprawy według C3 (otwarte). Poniżej tekst propozycji z 13:00.
+> **Stan decyzji** (szczegóły w [DECYZJE.md](DECYZJE.md)): pkt 1: próg ✅ B1, reszta otwarta (B7, B11); pkt 2: ✅ B2 (2 dotknięcia) i ✅ B6 (jeden przycisk „Są ranni” zamiast pytań), kategorie otwarte (B3), rozmiary otwarte (B9); pkt 3: przyjęty jako A1, sync i magazyn zmienione przez ✅ B22; pkt 4: A5 (C2 odrzucone) i ✅ B13 (hotspot z telefonu, nie z laptopa), opcja 4 poprawiona według ✅ C3. Poniżej tekst propozycji z 13:00.
 
 ---
 
@@ -117,6 +117,6 @@ Na laptopie (`localhost`) wszystko działa, więc problem wyjdzie dopiero na pra
 1. **Podpisy bez WebCrypto:** `@noble/ed25519` i `@noble/hashes` działają w każdym kontekście. To rozwiązuje kryptografię niezależnie od reszty.
 2. **Na demo (Android):** w Chrome na telefonach demo `chrome://flags` → *Insecure origins treated as secure* → wpisać `http://<IP-laptopa>:<port>`. Wtedy kamera i Service Worker działają po HTTP. Najszybsze, ale tylko dla naszych telefonów.
 3. **HTTPS w sieci lokalnej:** certyfikat z `mkcert` dla IP laptopa, a główny certyfikat (CA) mkcert instalujemy na telefonach demo (Android: Ustawienia → Bezpieczeństwo → Zainstaluj certyfikat; iOS: profil + włączenie pełnego zaufania). Serwer laptopa serwuje wtedy `https://` i `wss://`. To bliższe realnemu wdrożeniu.
-4. **„Prawdziwe” wdrożenie (do opowiedzenia jury):** aplikacja hostowana na HTTPS (np. GitHub Pages), instalowana na telefonie, **zanim** przyjdzie kryzys. Działa offline z cache, a z węzłem brzegowym łączy się przez `wss://` z jego certyfikatem.
+4. **„Prawdziwe” wdrożenie (do opowiedzenia jury):** ~~aplikacja hostowana na HTTPS (np. GitHub Pages), instalowana na telefonie, **zanim** przyjdzie kryzys. Działa offline z cache, a z węzłem brzegowym łączy się przez `wss://` z jego certyfikatem.~~ Zmienione według C3 ✅: strona z publicznego HTTPS nie dostanie zaufanego certyfikatu dla adresu w sieci lokalnej, a Chrome blokuje żądania ze stron publicznych do sieci prywatnych. Dlatego **węzeł sam serwuje aplikację** (ten sam origin dla strony i `wss://`) i ma domenę z certyfikatem wydanym przed kryzysem, np. `schron12.iskra.pl`, wskazującą w sieci lokalnej na węzeł. W schronie wisi plakat z dwoma kodami QR: „połącz z Wi-Fi” i „otwórz ISKRĘ”, więc węzeł rozdaje aplikację także tym, którzy nie zainstalowali jej przed kryzysem.
 
 **Rekomendacja:** od razu wziąć (1), na demo użyć (2) lub (3), a (4) dać na slajd jako model wdrożenia. Zapas: nagrać wideo działającego QR między telefonami, gdyby na scenie coś nie zadziałało.
