@@ -32,7 +32,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 
 ### T-02 · HTTPS i WebSocket w sieci bez internetu
 `Os. 1` · `2h` · UC-17, UC-18, UC-05 · **punkt kontrolny 16:00**
-- [ ] Laptop wystawia hotspot, a serwer Node serwuje PWA i `wss://` z certyfikatem `mkcert`.
+- [ ] Laptop łączy się z hotspotem Galaxy S24 (B13), a serwer Node serwuje PWA i `wss://` z certyfikatem `mkcert`.
 - [ ] Główny certyfikat `mkcert` zainstalowany na wszystkich telefonach demo. Instrukcja krok po kroku w `docs/DEMO_SETUP.md`.
 - [ ] Telefon bez internetu otwiera PWA z laptopa, ma dostęp do kamery i geolokalizacji, a połączenie `wss://` działa.
 - [ ] Plan awaryjny przetestowany: flaga `unsafely-treat-insecure-origin-as-secure`.

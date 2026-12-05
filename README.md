@@ -63,7 +63,7 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 | Aplikacja | PWA: React + Vite, Service Worker |
 | Dane lokalne | IndexedDB (Dexie), własny CRDT: G-Set podpisanych zdarzeń + PN-Counter + LWW-Register |
 | Mapa offline | Leaflet + kafelki jednej dzielnicy (zoom 12–17) dołączone do aplikacji |
-| Węzeł brzegowy / sztab | Node.js + WebSocket (`wss://`) na laptopie z hotspotem |
+| Węzeł brzegowy / sztab | Node.js + WebSocket (`wss://`) na laptopie w sieci hotspotu (na demo hotspot wystawia telefon); pełny dziennik w SQLite przez `node:sqlite` (zapas: JSONL) |
 | HTTPS bez internetu | Certyfikat `mkcert` na laptopie, główny certyfikat zainstalowany na telefonach demo; awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure` |
 | Sync przez QR | `qrcode`; skanowanie przez `BarcodeDetector` z `jsQR` jako zapasem; paczka CBOR + deflate dzielona na klatki ≤ 400 B |
 | Kryptografia | `@noble/ed25519` (działa także tam, gdzie WebCrypto nie ma Ed25519) |
