@@ -1,10 +1,10 @@
 # Przypadki użycia (UC): ISKRA, wersja 2
 
-> Poprawiona wersja [USE_CASES.md](USE_CASES.md). Zmiany:
+> Poprawiona wersja [USE_CASES.md](USE_CASES.md), razem z UC‑49..UC‑54 z [analizy podobnych rozwiązań](RESEARCH.md). Zmiany:
 > - nowy poziom **DEMO** (to, co pokazujemy w 5 minut),
 > - UC‑33 przeniesiony do MVP/DEMO,
 > - UC‑15, 38, 44, 45 oznaczone w tabelach jako MVP,
-> - nowe UC‑49 (zaufany klucz sztabu) i UC‑50 (punkt nieaktualny),
+> - nowe UC‑55 (zaufany klucz sztabu); UC‑51 rozszerzony o zgłaszanie nieaktualnego punktu przez mieszkańca,
 > - kolumny **Os.** (osoba 1–4 z README) i **Gotowe, gdy…** (dla DEMO),
 > - UC‑05: przytrzymanie zamiast kliknięcia, UC‑06: bez zdjęcia, UC‑22: bez historii zmian,
 > - mapowanie scenariusza demo na UC.
@@ -42,8 +42,8 @@
 |---|---|---|---|---|---|---|
 | UC-01 | Instalacja aplikacji do pracy offline | Wszyscy | Aplikacja i mapa trafiają do cache przy pierwszym uruchomieniu. Później działa w 100% bez sieci. | MVP | 3 | |
 | UC-02 | Utworzenie tożsamości urządzenia | System | Klucz Ed25519 generowany lokalnie. Bez rejestracji i bez serwera. | MVP | 2 | |
-| UC-49 | **Zaufany klucz sztabu** | System | Klucz publiczny sztabu jest wpisany na stałe w aplikację przy instalacji. Na jego podstawie telefon weryfikuje komunikaty (UC‑14) i tokeny ról (UC‑03). | MVP | 2 | |
-| UC-03 | Nadanie roli (operator, sztab, ekipa) | Koordynator | Token roli podpisany kluczem sztabu (UC‑49), przekazywany kodem QR. Działa offline i nie da się go podrobić. | P1 | 2 | |
+| UC-55 | **Zaufany klucz sztabu** | System | Klucz publiczny sztabu jest wpisany na stałe w aplikację przy instalacji. Na jego podstawie telefon weryfikuje komunikaty (UC‑14) i tokeny ról (UC‑03). | MVP | 2 | |
+| UC-03 | Nadanie roli (operator, sztab, ekipa) | Koordynator | Token roli podpisany kluczem sztabu (UC‑55), przekazywany kodem QR. Działa offline i nie da się go podrobić. | P1 | 2 | |
 | UC-04 | Lokalny profil ICE | Mieszkaniec | Grupa krwi, przyjmowane leki, kontakt alarmowy. Opcjonalnie dołączany do SOS. | P2 | 3 | |
 
 ## B. Zgłaszanie
@@ -56,7 +56,8 @@
 | UC-09 | Zaoferuj pomoc lub zasób | Mieszkaniec | Np. „mam agregat”, „mam miejsce dla 4 osób”, „mam auto terenowe”. | P1 | 3 | |
 | UC-10 | Zamknij własne zgłoszenie („jestem bezpieczny”) | Mieszkaniec | Zgłoszenie znika z listy pilnych spraw. | MVP | 3 | |
 | UC-11 | Zgłoszenie bez GPS | Mieszkaniec | Wskazanie miejsca na mapie offline lub wybór punktu orientacyjnego. | P1 | 3 | |
-| UC-50 | Zgłoś nieaktualny punkt | Mieszkaniec | Np. „w punkcie wody skończyła się woda”, „schron pełny”. Działa jak UC‑07, ale dla zasobów: obniża wiarygodność danych punktu, dopóki operator ich nie zaktualizuje. | P1 | 3 | |
+| UC-49 | **Ankieta SOS** (wzór: Apple SOS przez satelitę) | Mieszkaniec | Po wysłaniu SOS pojawiają się 3 duże pytania do klikania: *Co się stało? / Ile osób? / Czy ktoś jest ranny?* Odpowiedzi zajmują kilka bitów zamiast tekstu, więc mieszczą się w SMS-ie, a sztab może je automatycznie posortować według pilności. | MVP | 3 | |
+| UC-50 | **Poziom baterii w zgłoszeniu** | System | 1 bajt w pakiecie. Sztab widzi np. „bateria 8%”, czyli wie, że kontakt może się zaraz urwać. | MVP | 3 | |
 | — | Zdjęcie do zgłoszenia | Mieszkaniec | Skompresowane zdjęcie. Przenosimy do P2, bo nie mieści się w przepustowości QR (1–3 KB/s). | P2 | 3 | |
 
 ## C. Informacje dla mieszkańca
@@ -64,9 +65,11 @@
 |---|---|---|---|---|---|---|
 | UC-12 | **Mapa zasobów** | Mieszkaniec | Woda, punkty ładowania, schronienia, apteki, z filtrami. Działa offline. | DEMO | 3 | W trybie samolotowym mapa pokazuje punkty z ostatniego sync. Filtr po typie punktu działa. |
 | UC-13 | Nawiguj do najbliższego punktu | Mieszkaniec | Trasa omija zgłoszone blokady i zalane ulice. | P1 | 3 | |
-| UC-14 | Odbierz komunikat sztabu | Mieszkaniec | Komunikat podpisany kluczem sztabu (UC‑49), więc fałszywy komunikat zostanie odrzucony. | MVP | 2 | |
+| UC-14 | Odbierz komunikat sztabu | Mieszkaniec | Komunikat podpisany kluczem sztabu (UC‑55), więc fałszywy komunikat zostanie odrzucony. | MVP | 2 | |
 | UC-15 | Sprawdź status zgłoszenia | Mieszkaniec | Przyjęte, ekipa w drodze, zamknięte. | MVP | 3 | |
-| UC-16 | Check-in rodzinny i szukanie osoby | Mieszkaniec | „Jestem bezpieczny” widoczne dla bliskich, wyszukiwanie osób w schronach. | P2 | 3 | |
+| UC-16 | Check-in rodzinny i szukanie osoby (wzór: Japonia 171) | Mieszkaniec | „Jestem bezpieczny” z **numerem telefonu jako kluczem**. Rodzina wpisuje numer bliskiej osoby i widzi jej ostatni check-in, nawet jeśli dotarł przez kuriera albo SMS. | P1 | 3 | |
+| UC-51 | **Świeżość i weryfikacja punktów** (wzór: Ukraina, Diia) | Mieszkaniec | Każdy punkt pokazuje np. „zweryfikowano przez operatora 12 min temu” albo „dane sprzed 6h, mogą być nieaktualne”. Mieszkaniec może zgłosić „punkt nieaktualny” (np. skończyła się woda, schron pełny), co działa jak UC‑07 dla zasobów i obniża wiarygodność danych punktu, dopóki operator ich nie zaktualizuje. | MVP | 3 | |
+| UC-54 | Pasywna mapa zasięgu | System | Telefony zapisują, gdzie ostatnio miały zasięg GSM lub internet. Po synchronizacji powstaje mapa „gdzie podejść, żeby wysłać SMS”. | P2 | 1 | |
 
 ## D. Synchronizacja i transport danych (rdzeń)
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | Gotowe, gdy… |
@@ -80,6 +83,7 @@
 | UC-23 | Sync między węzłami (schron ↔ schron ↔ sztab) | System | Wymiana danych między węzłami brzegowymi, gdy pojawi się dowolne łącze. | P1 | 1 | |
 | UC-24 | Wygasanie danych i limit pamięci | System | Stare i zamknięte zdarzenia są kompaktowane, żeby nie zapchać telefonu. | P2 | 1 | |
 | UC-25 | **Wskaźnik stanu sieci** | Wszyscy | Np. „OFFLINE • 12 czeka • sync 4 min temu”. | MVP | 3 | |
+| UC-53 | Transport przez LoRa (Meshtastic) | System | Przeglądarka łączy się z radiem Meshtastic przez Web Bluetooth lub Web Serial. Pakiet SMS (≤116 B) mieści się w ramce LoRa bez zmian: jeden format pakietu, cztery kanały. | P2 | 2 | |
 
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | Gotowe, gdy… |
@@ -105,11 +109,12 @@
 |---|---|---|---|---|---|---|
 | UC-37 | **Obraz sytuacji** | Koordynator | Mapa incydentów z kolorem wiarygodności, stan punktów, mapa cieplna (mapa cieplna: P1). | DEMO | 4 | Incydenty na mapie mają kolor według UC‑27 (zielony, żółty, szary). Punkty pokazują prognozę z UC‑33. Widok odświeża się po sync bez przeładowania strony. |
 | UC-38 | Triage i przydział do ekipy | Koordynator | Ustalenie pilności i przypisanie incydentu do ekipy. | MVP | 4 | |
-| UC-39 | Komunikat do strefy | Koordynator | Komunikat podpisany kluczem sztabu (UC‑49) do wybranego obszaru, np. „ewakuacja ul. X”. | MVP | 4 | |
+| UC-39 | Komunikat do strefy | Koordynator | Komunikat podpisany kluczem sztabu (UC‑55) do wybranego obszaru, np. „ewakuacja ul. X”. | MVP | 4 | |
 | UC-40 | Oznaczenie stref i zamkniętych dróg | Koordynator | Wpływa na trasy z UC-13. | P1 | 4 | |
 | UC-41 | Planowanie dostaw | Koordynator | Punkty uszeregowane od najkrótszego prognozowanego czasu przetrwania. | P2 | 4 | |
 | UC-42 | Zarządzanie uprawnieniami | Koordynator | Wydawanie i odwoływanie tokenów ról. | P1 | 2 | |
 | UC-43 | Eksport raportu sytuacji | Koordynator | PDF lub JSON wygenerowany offline. | P2 | 4 | |
+| UC-52 | Widok publiczny i sztabowy (wzór: Ushahidi) | System, Koordynator | Mapa mieszkańca pokazuje incydenty zanonimizowane. Szczegóły (numer telefonu, profil ICE) widzi tylko sztab. Odpowiedź na pytania o RODO. | P1 | 4 | |
 
 ## H. Ekipa terenowa
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | Gotowe, gdy… |
@@ -130,11 +135,12 @@
 | Poziom | UC |
 |---|---|
 | **DEMO** (12) | 05, 06, 12, 17, 18, 21, 22, 26, 27, 32, 33, 37 |
-| **MVP** (14) | 01, 02, 07, 10, 14, 15, 25, 30, 31, 38, 39, 44, 45, 49 |
+| **MVP** (17) | 01, 02, 07, 10, 14, 15, 25, 30, 31, 38, 39, 44, 45, 49, 50, 51, 55 |
 
 ## Główny proces od zgłoszenia do reakcji
 ```
 UC-05 SOS (offline)                         [DEMO]
+  + UC-49 ankieta + UC-50 bateria           [MVP]
   → UC-21 kolejka priorytetów               [DEMO]
   → UC-18 QR / UC-20 kurier                 [DEMO / P1]
   → UC-17 węzeł brzegowy                    [DEMO]
