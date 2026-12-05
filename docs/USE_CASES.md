@@ -64,11 +64,14 @@ Service Worker, kamera i geolokalizacja działają tylko przez HTTPS. Strona z `
 
 Trzeba to zrobić i przetestować **w pierwszych 3 godzinach**, zanim powstanie reszta.
 
-### 4. GPS bez internetu
-Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie może na niego czekać:
-- wysyłamy ostatnią znaną pozycję z jej wiekiem,
-- uzupełniamy pozycję drugim zdarzeniem, gdy złapie się fix,
-- na demo pozycje są ustawione w danych startowych.
+### 4. GPS bez internetu i niepewna pozycja
+Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie może na niego czekać. Stara pozycja bez obróbki jest jednak myląca: w 14 minut można przejść ~1,2 km. Dlatego:
+- **Pozycja to okrąg, nie punkt.** Każda pozycja ma promień niepewności `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Pozycja starsza niż 30 min to „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
+- **Pozycja liczy się w chwili wysyłki.** Bez sieci SOS i tak czeka w kolejce, więc po jego wysłaniu aplikacja dalej szuka fixu i dopisuje `LOCATION_UPDATE`. GPS z fixem sprzed kilku minut jest „ciepły”, więc na zewnątrz nowy fix zwykle przychodzi w ciągu sekund.
+- **Jedno pytanie zamiast zgadywania.** Gdy pozycja jest starsza niż 2 min, aplikacja pyta „Czy jesteś w tym miejscu? [Tak] [Pomiń]”. Osoba uwięziona w budynku zwykle się nie przemieszcza.
+- **Pozycja z przekazania danych.** Skan QR wymaga odległości ~1 m, więc odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy. Połączenie z hotspotem schronu oznacza odległość ~50 m od schronu.
+- **Deduplikacja nie ufa niepewnym pozycjom.** Zgłoszenie z promieniem > 200 m nie jest łączone automatycznie z innymi (UC-26).
+- Na demo pozycje są ustawione w danych startowych.
 
 ---
 
@@ -84,7 +87,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## B. Zgłaszanie
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-05 | **Wyślij SOS** | Mieszkaniec | Przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem). Przez 5 s można cofnąć. Lokalizacja: bieżący fix GPS albo ostatnia znana pozycja z jej wiekiem (zob. założenie 4). Najwyższy priorytet w kolejce. | DEMO | 3 | 3 | W trybie samolotowym przytrzymanie 2 s tworzy podpisane zdarzenie SOS z pozycją, zapisane lokalnie i widoczne w kolejce. „Cofnij” przez 5 s usuwa je przed wysłaniem. Brak fixu GPS nie blokuje wysłania. |
+| UC-05 | **Wyślij SOS** | Mieszkaniec | Przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem). Przez 5 s można cofnąć. Lokalizacja: bieżący fix GPS albo ostatnia znana pozycja z promieniem niepewności, uzupełniana później dokładniejszym fixem lub potwierdzeniem „Czy jesteś w tym miejscu?” (zob. założenie 4). Najwyższy priorytet w kolejce. | DEMO | 3 | 3,5 | W trybie samolotowym przytrzymanie 2 s tworzy podpisane zdarzenie SOS z pozycją, zapisane lokalnie i widoczne w kolejce. „Cofnij” przez 5 s usuwa je przed wysłaniem. Brak fixu GPS nie blokuje wysłania. Pozycja sprzed 14 min ma promień ~1,2 km. |
 | UC-06 | **Zgłoś zagrożenie** | Mieszkaniec | Kategorie: pożar, zalanie, zawalenie, gaz, blokada drogi. Dwa dotknięcia, bez zdjęcia. | DEMO | 3 | 1,5 | Wybór kategorii i potwierdzenie (2 dotknięcia) zapisują zdarzenie w trybie samolotowym. |
 | UC-07 | Potwierdź lub zaprzecz zgłoszeniu w pobliżu | Mieszkaniec | Przyciski „też to widzę” i „już nieaktualne” przy incydentach w promieniu 500 m. Zasilają ocenę wiarygodności (UC-27). | MVP | 4 | 2 | Potwierdzenie z drugiego telefonu zmienia kolor incydentu na mapie sztabu po sync. |
 | UC-08 | Zgłoś potrzebę | Mieszkaniec | Woda, leki (np. insulina), prąd do sprzętu medycznego. | P1 | 3 | | |
@@ -110,7 +113,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
 | UC-17 | **Automatyczny sync z węzłem brzegowym** | System | Wykrycie węzła uruchamia wymianę brakujących zdarzeń. Protokół: klient wysyła listę znanych `id` (albo ich hash per autor), serwer odsyła brakujące i odbiera brakujące u siebie. Wymaga HTTPS z założenia 3. | DEMO | 1 | 5 | Po podłączeniu telefonu do hotspotu laptopa brakujące zdarzenia przechodzą w obie strony w < 5 s, bez akcji użytkownika, na prawdziwym telefonie (`wss://`). |
-| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. **DEMO:** pętla klatek z nagłówkiem `(ID paczki, nr, K)`, a odbiornik zbiera brakujące numery. Kodowanie Luby Transform: P1 (zob. niżej). | DEMO | 2 | 5 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem (przełącznik deweloperski) zostaje odrzucone. |
+| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. **DEMO:** pętla klatek z nagłówkiem `(ID paczki, nr, K)`, a odbiornik zbiera brakujące numery. Kodowanie Luby Transform: P1 (zob. niżej). Odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy (skan wymaga odległości ~1 m). | DEMO | 2 | 5,5 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem (przełącznik deweloperski) zostaje odrzucone. |
 | UC-19 | Sync przez SMS | System | Skompresowany pakiet tylko z danymi krytycznymi (`sms:` z gotową treścią). | P2 | 2 | | |
 | UC-20 | Tryb kuriera (data mule) | Wolontariusz | Telefon przenosi cudze zdarzenia. W modelu zdarzeń dzieje się to automatycznie (telefon C przekazuje dalej to, co dostał od A). Potwierdzenie dostarczenia: P1. | P1 | 1 | | |
 | UC-21 | **Kolejka priorytetów** | System | Kolejność SOS → medyczne → zasoby → reszta, a w obrębie kategorii starsze najpierw. Przy wąskim kanale idą tylko dane krytyczne. | DEMO | 1 | 1,5 | Test jednostkowy: przy limicie 1 KB jako pierwsze wychodzą wszystkie SOS, potem medyczne itd. |
@@ -122,7 +125,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-26 | **Deduplikacja i klastrowanie** | System | Deterministycznie, żeby każdy węzeł dostał ten sam wynik. Zgłoszenia przetwarzamy według czasu. Zgłoszenie dołącza do istniejącego incydentu tej samej kategorii, jeśli leży w promieniu 200 m od pierwszego zgłoszenia incydentu i nie później niż 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent. | DEMO | 4 | 2 | Dwa zgłoszenia „zalanie” 50 m od siebie tworzą jeden incydent. Zgłoszenie „pożar” w tym samym miejscu albo „zalanie” 1 km dalej tworzy osobny. |
+| UC-26 | **Deduplikacja i klastrowanie** | System | Deterministycznie, żeby każdy węzeł dostał ten sam wynik. Zgłoszenia przetwarzamy według czasu. Zgłoszenie dołącza do istniejącego incydentu tej samej kategorii, jeśli leży w promieniu 200 m od pierwszego zgłoszenia incydentu i nie później niż 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent. Zgłoszenia z promieniem niepewności > 200 m nie są łączone automatycznie (założenie 4). | DEMO | 4 | 2 | Dwa zgłoszenia „zalanie” 50 m od siebie tworzą jeden incydent. Zgłoszenie „pożar” w tym samym miejscu albo „zalanie” 1 km dalej tworzy osobny. |
 | UC-27 | **Ocena wiarygodności** | System | Wynik = +1 za każde unikalne urządzenie zgłaszające, +1 za każde unikalne potwierdzenie (UC-07), +0,5 dodatkowo, jeśli potwierdzający był w promieniu 300 m, −1 za każde zaprzeczenie. Progi: **≥ 2** zweryfikowane, **0 < wynik < 2** niepewne, **≤ 0** prawdopodobny fałszywy alarm. | DEMO | 4 | 1,5 | Jedno zgłoszenie: niepewne. Dwa niezależne zgłoszenia: zweryfikowane. Jedno zgłoszenie z jednym zaprzeczeniem: fałszywy alarm. |
 | UC-28 | Ręczna weryfikacja | Koordynator | Oznaczenie zgłoszenia jako potwierdzone lub fałszywe. | P1 | 4 | | |
 | UC-29 | Reputacja urządzeń i wyciszanie spamu | System | Urządzenia z historią fałszywych zgłoszeń mają mniejszą wagę. | P2 | 4 | | |
@@ -141,7 +144,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## G. Sztab kryzysowy
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-37 | **Obraz sytuacji** | Koordynator | Mapa incydentów z kolorem wiarygodności, stan punktów z prognozą. Mapa cieplna: P1. Odświeżanie przez WebSocket. | DEMO | 4 | 4 | Incydenty mają kolor według UC-27. Punkty pokazują prognozę z UC-33. Widok odświeża się po sync bez przeładowania strony. |
+| UC-37 | **Obraz sytuacji** | Koordynator | Mapa incydentów z kolorem wiarygodności, stan punktów z prognozą. Niepewna pozycja rysowana jako okrąg zamiast pinezki. Mapa cieplna: P1. Odświeżanie przez WebSocket. | DEMO | 4 | 4,5 | Incydenty mają kolor według UC-27. Punkty pokazują prognozę z UC-33. Widok odświeża się po sync bez przeładowania strony. |
 | UC-38 | Triage i przydział do ekipy | Koordynator | Zdarzenie „przydział” wiąże incydent z ekipą (lista ekip z danych startowych). | MVP | 4 | 1,5 | Przydzielony incydent pojawia się na liście ekipy po sync. |
 | UC-39 | Komunikat do strefy | Koordynator | Komunikat podpisany kluczem sztabu (UC-55) do wybranego obszaru, np. „ewakuacja ul. X”. | P1 | 4 | | |
 | UC-40 | Oznaczenie stref i zamkniętych dróg | Koordynator | Wpływa na trasy z UC-13. | P1 | 4 | | |
@@ -204,24 +207,24 @@ LT warto dodać (P1), gdy paczki urosną, np. przy synchronizacji pełnej mapy p
 
 | Pozycja | h |
 |---|---|
-| DEMO (12 UC) | 32,5 |
+| DEMO (12 UC) | 34 |
 | MVP (14 UC) | 16,5 |
 | Fundament spoza UC: szkielet projektu, wspólne typy zdarzeń, IndexedDB, dane startowe, HTTPS (założenie 3) | 6 |
 | Integracja i testy na prawdziwych telefonach | 6 |
 | Prezentacja, dokumentacja, nagranie zapasowego wideo z demo | 5 |
-| **Razem** | **66** |
+| **Razem** | **67,5** |
 | **Dostępne:** 4 osoby × ~17 h efektywnej pracy (13:00 → 11:45, minus sen i jedzenie) | **~68** |
 
-Plan jest na styk, więc trzymamy się kolejności poziomów i punktów kontrolnych.
+Plan jest na styk, więc trzymamy się kolejności poziomów i punktów kontrolnych. Obsługa niepewnej pozycji (założenie 4) dodała 1,5h.
 
 | Os. | DEMO | MVP | Inne | Razem |
 |---|---|---|---|---|
 | 1 | UC-17, 21, 22 (8,5h) | UC-25 (1h) | fundament (4h) | 13,5 |
-| 2 | UC-18 (5h) | UC-02, 15, 30, 44, 45, 50 (6,5h) | HTTPS (2h) | 13,5 |
-| 3 | UC-05, 06, 12 (8,5h) | UC-01, 10, 49, 51 (5h) | | 13,5 |
-| 4 | UC-26, 27, 32, 33, 37 (10,5h) | UC-07, 31, 38 (4h) | | 14,5 |
+| 2 | UC-18 (5,5h) | UC-02, 15, 30, 44, 45, 50 (6,5h) | HTTPS (2h) | 14 |
+| 3 | UC-05, 06, 12 (9h) | UC-01, 10, 49, 51 (5h) | | 14 |
+| 4 | UC-26, 27, 32, 33, 37 (11h) | UC-07, 31, 38 (4h) | | 15 |
 
-Pozostałe ~3,5h na osobę to integracja, testy, prezentacja i rezerwa.
+Pozostałe ~3h na osobę to integracja, testy, prezentacja i rezerwa.
 
 ## Punkty kontrolne
 | Godzina | Musi działać | Jeśli nie działa |

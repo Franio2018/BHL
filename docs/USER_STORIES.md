@@ -59,12 +59,18 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Po 5 s przycisk znika, a zdarzenie można już tylko zamknąć (UC-10, MVP).
 
 ### US-03 · SOS bez fixu GPS
-`Os. 3` · `1h`
+`Os. 3` · `1,5h`
 
 **Jako** mieszkaniec w budynku bez zasięgu GPS **chcę**, żeby SOS i tak zostało wysłane, **aby** brak satelitów nie opóźniał wezwania pomocy.
-- [ ] Aplikacja czeka na fix najwyżej 3 s. Potem używa ostatniej znanej pozycji i zapisuje jej wiek, np. „pozycja sprzed 14 min”.
+
+**Dlaczego tak:** stara pozycja bez obróbki jest myląca. W 14 minut można przejść ~1,2 km. Bez sieci SOS i tak czeka w kolejce na kuriera albo węzeł, więc pozycja liczy się w chwili wysyłki, a nie w chwili naciśnięcia przycisku.
+
+- [ ] Aplikacja czeka na fix najwyżej 3 s. Potem używa ostatniej znanej pozycji.
+- [ ] Każda pozycja ma **promień niepewności**: `r = dokładność GPS + wiek × 1,4 m/s` (tempo marszu). Przykład: pozycja sprzed 14 min ma r ≈ 1,2 km.
+- [ ] Pozycja starsza niż 30 min jest oznaczona jako „ostatnio widziany tutaj”, czyli wskazówka do szukania, a nie cel dla ekipy.
+- [ ] Po wysłaniu SOS aplikacja dalej szuka fixu (`watchPosition`), dopóki jest otwarta. Każdy dokładniejszy fix tworzy zdarzenie `LOCATION_UPDATE` powiązane z SOS. GPS z fixem sprzed kilku minut jest „ciepły”, więc na zewnątrz nowy fix zwykle przychodzi w ciągu sekund.
+- [ ] Gdy pozycja jest starsza niż 2 min, po SOS pojawia się pytanie **„Czy jesteś w tym miejscu?” [Tak] [Pomiń]**. „Tak” tworzy `LOCATION_CONFIRM` i zeruje wiek pozycji, a promień wraca do dokładności GPS. Pominięcie niczego nie blokuje. Wskazanie miejsca na mapie to UC-11 (P1).
 - [ ] Gdy nie ma żadnej znanej pozycji, SOS idzie bez pozycji z flagą `noLocation`.
-- [ ] Gdy później złapie się fix, powstaje zdarzenie uzupełniające `LOCATION_UPDATE` powiązane z SOS.
 - [ ] W trybie demo pozycja pochodzi z T-03.
 
 ## UC-06 · Zgłoś zagrożenie
@@ -108,6 +114,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Brakujące zdarzenia przechodzą w obie strony w < 5 s od połączenia z hotspotem, bez akcji użytkownika.
 - [ ] Ponowne połączenie niczego nie duplikuje, a zerwanie w trakcie nie psuje bazy.
 - [ ] Zdarzenia wysyłane są w kolejności z UC-21.
+- [ ] **Pozycja z połączenia:** przy połączeniu węzeł zapisuje zdarzenie `PROXIMITY_FIX {device, nodeId, ts}` z promieniem 50 m wokół schronu. Telefon połączony z hotspotem musi być blisko. To kilka linii kodu.
 
 ### US-08 · Węzeł rozsyła nowe zdarzenia na żywo
 `Os. 1` · `2h`
@@ -130,7 +137,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Na ekranie widać liczbę zdarzeń i klatek.
 
 ### US-10 · Odbiór danych z animowanego kodu QR
-`Os. 2` · `2,5h`
+`Os. 2` · `3h`
 
 **Jako** kurier **chcę** zeskanować animowany kod QR i widzieć postęp odbioru, **aby** wiedzieć, kiedy mam już wszystko i mogę iść dalej.
 - [ ] Przycisk „Odbierz” otwiera tylną kamerę i skanuje przez `BarcodeDetector`, a gdy go nie ma, przez `jsQR` w Web Workerze.
@@ -138,6 +145,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 - [ ] Po zebraniu K klatek aplikacja sprawdza hash paczki, rozpakowuje ją, weryfikuje podpisy i dodaje zdarzenia przez T-01.
 - [ ] Na koniec telefon wibruje i pokazuje podsumowanie, np. „Odebrano 20 zdarzeń (3 SOS)”.
 - [ ] 20 zdarzeń przechodzi w < 30 s, także przy ~20% zgubionych klatek. Test: zasłanianie ekranu ręką.
+- [ ] **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {device: nadawca, pos: pozycja odbiorcy, ts}` z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swoje ID urządzenia. To często dokładniejsza pozycja niż stary GPS nadawcy.
 
 ### US-11 · Odrzucanie sfałszowanych danych
 `Os. 2` · `0,5h`
@@ -183,11 +191,14 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 
 **Jako** koordynator **chcę** widzieć jeden incydent zamiast pięciu zgłoszeń o tym samym, **aby** nie wysłać dwóch ekip w jedno miejsce.
 - [ ] Zgłoszenia przetwarzane są w kolejności czasu. Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
+- [ ] Do łączenia używamy najlepszej znanej pozycji zgłoszenia (najmniejszy promień spośród zgłoszenia, `LOCATION_UPDATE`, `LOCATION_CONFIRM` i `PROXIMITY_FIX`).
+- [ ] **Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie.** Tworzy osobny incydent oznaczony „pozycja niepewna”. Gdy później przyjdzie dokładniejsza pozycja, klastrowanie liczy się od nowa.
 - [ ] Incydent pokazuje liczbę zgłoszeń i czas od pierwszego zgłoszenia.
 - [ ] Testy:
   - dwa „zalania” 50 m od siebie dają 1 incydent,
   - „pożar” w tym samym miejscu daje osobny incydent,
   - „zalanie” 1 km dalej daje osobny incydent,
+  - „zalanie” z pozycją sprzed 14 min (r ≈ 1,2 km) obok innego „zalania” daje osobny incydent z oznaczeniem „pozycja niepewna”,
   - przetasowanie kolejności napływu zdarzeń daje ten sam wynik.
 
 ## UC-27 · Ocena wiarygodności
@@ -226,11 +237,12 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 ## UC-37 · Obraz sytuacji
 
 ### US-19 · Mapa sytuacji w sztabie
-`Os. 4` · `3h`
+`Os. 4` · `3,5h`
 
 **Jako** koordynator **chcę** mieć jedną mapę z incydentami i punktami, **aby** w kilka sekund ocenić sytuację w dzielnicy.
 - [ ] Dashboard na laptopie (przeglądarka, ta sama baza co węzeł).
 - [ ] Incydenty mają kolor według US-16. SOS mają osobną, pulsującą ikonę.
+- [ ] Incydent z niepewną pozycją jest rysowany jako **półprzezroczysty okrąg** o promieniu niepewności zamiast pinezki. Pozycje starsze niż 30 min mają etykietę „ostatnio widziany”. Okrąg kurczy się, gdy przyjdzie dokładniejsza pozycja.
 - [ ] Punkty mają znaczek z prognozą według US-18.
 - [ ] Panel boczny: lista incydentów posortowana według priorytetu (SOS najpierw) i wiarygodności.
 - [ ] Nowe zdarzenia pojawiają się na żywo przez WebSocket, bez przeładowania strony.
@@ -240,7 +252,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 `Os. 4` · `1h`
 
 **Jako** koordynator **chcę** kliknąć incydent i zobaczyć jego szczegóły, **aby** podjąć decyzję bez szukania informacji.
-- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, wiek pozycji (US-03) i źródło danych: WebSocket albo QR przez kuriera.
+- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem; US-03) oraz źródło danych: WebSocket albo QR przez kuriera.
 - [ ] Miejsce na odpowiedzi z ankiety (UC-49) i poziom baterii (UC-50), które wypełnią się po zrobieniu MVP.
 
 ---
@@ -250,12 +262,12 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 | Os. | Historyjki | h |
 |---|---|---|
 | 1 | T-01, US-07, US-08, US-12, US-13, US-14 | 10,5 |
-| 2 | T-02, US-09, US-10, US-11 | 7 |
-| 3 | US-01…US-06 | 8,5 |
-| 4 | T-03, US-15…US-20 | 11,5 |
-| **Razem** | 3 zadania techniczne + 20 historyjek | **37,5** |
+| 2 | T-02, US-09, US-10, US-11 | 7,5 |
+| 3 | US-01…US-06 | 9 |
+| 4 | T-03, US-15…US-20 | 12 |
+| **Razem** | 3 zadania techniczne + 20 historyjek | **39** |
 
-Suma zgadza się z budżetem w USE_CASES.md: 32,5h na DEMO plus 5h fundamentu.
+Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu.
 
 Osoba 2 ma najmniej pracy na poziomie DEMO, bo jej przypadki MVP (UC-02, 15, 30, 44, 45, 50) czekają w kolejce. Jeśli skończy wcześniej, pomaga osobom 1 i 4, które mają najcięższe zadania.
 
