@@ -266,7 +266,7 @@ Format: **Jako** [aktor] **chcę** [co] **aby** [po co]. Pod spodem kryteria akc
 | 3 · sztab i schron | T-03, US-15…US-20 | 12 |
 | **Razem** | 3 zadania techniczne + 20 historyjek | **39** |
 
-Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu. Poza historyjkami osoba 1 robi UC-25 (1h), a osoba 3 UC-01 (1,5h) i szkic prezentacji.
+Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu. Poza historyjkami osoba 1 robi UC-25 (1h), a osoba 3 UC-01 (1,5h). Prezentację przygotowujemy wspólnie.
 
 **Zespół 3-osobowy:** nie ma rezerwy czasu. Kto skończy wcześniej, najpierw pomaga przy integracji na telefonach, a dopiero potem bierze rezerwę MVP (kolejność w USE_CASES.md). Gdy o 22:00 jesteśmy w tyle, tniemy w kolejności: US-06 → US-20 → US-14 → uproszczone US-03.
 

@@ -33,9 +33,11 @@
 |---|---|
 | **1** | **Dane i węzeł:** model zdarzeń, podpisy i ich weryfikacja, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację. |
 | **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR |
-| **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. Prowadzi prezentację. |
+| **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. |
 
-Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard i widok operatora. Osoba 3 przygotowuje szkic narracji prezentacji do ~20:00, bo do finału jury wybiera na podstawie prezentacji i kodu. Zrzuty ekranu i dokumentację uzupełniamy wspólnie po zamrożeniu kodu.
+Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard i widok operatora.
+
+**Prezentację robimy wspólnie.** Szkic narracji (problem, rozwiązanie, odniesienie do kryteriów) ma być gotowy do ~20:00, bo do finału jury wybiera na podstawie prezentacji i kodu. Każdy dopisuje slajd o swojej części. Zrzuty ekranu i dokumentację uzupełniamy po zamrożeniu kodu.
 
 ---
 
@@ -221,9 +223,9 @@ Plan jest na styk i **nie ma rezerwy**, więc trzymamy się punktów kontrolnych
 
 | Os. | DEMO | Fundament i MVP | Razem kodu | Integracja / prezentacja |
 |---|---|---|---|---|
-| 1 | UC-17, 21, 22 + US-11 (9h) | T-01, T-02 (4h), UC-25 (1h) | 14 | prowadzi integrację (~3h) |
-| 2 | UC-05, 06, 12, 18 (14h) | — | 14 | integracja (~3h) |
-| 3 | UC-26, 27, 32, 33, 37 (11h) | T-03 (1h), UC-01 (1,5h) | 13,5 | szkic prezentacji do ~20:00 (~3,5h) |
+| 1 | UC-17, 21, 22 + US-11 (9h) | T-01, T-02 (4h), UC-25 (1h) | 14 | prowadzi integrację; prezentacja (~3h) |
+| 2 | UC-05, 06, 12, 18 (14h) | — | 14 | integracja i prezentacja (~3h) |
+| 3 | UC-26, 27, 32, 33, 37 (11h) | T-03 (1h), UC-01 (1,5h) | 13,5 | integracja i prezentacja (~3,5h) |
 
 **MVP poza planem (rezerwa).** Robimy dopiero, gdy o 04:00 cały scenariusz demo działa, w tej kolejności:
 1. UC-07 („też to widzę” / „już nieaktualne”, 2h): pozwala pokazać na scenie odsiany fałszywy alarm, a to przykład z kryterium innowacyjności,
@@ -238,7 +240,7 @@ Plan jest na styk i **nie ma rezerwy**, więc trzymamy się punktów kontrolnych
 |---|---|---|
 | **16:00** | HTTPS na laptopie, telefon otwiera PWA i łączy się po `wss://`. Format zdarzenia ustalony. | Przechodzimy na flagę Chrome (założenie 3). Nikt nie zaczyna nowego UC, dopóki to nie działa. |
 | **22:00** | Zdarzenie z telefonu dociera do laptopa (UC-05 + UC-17). QR przesyła choć jedną paczkę. | Upraszczamy UC-18 do jednego statycznego kodu QR na zdarzenie. |
-| **20:00** | Szkic prezentacji (osoba 3): problem, rozwiązanie, odniesienie do kryteriów. | Kontynuujemy, ale slajdy muszą powstać przed snem. |
+| **20:00** | Szkic prezentacji (cały zespół): problem, rozwiązanie, odniesienie do kryteriów. | Kontynuujemy, ale slajdy muszą powstać przed snem. |
 | **04:00** | Cały scenariusz demo (kroki 1–5) działa od początku do końca. | Rezerwa MVP odpada w całości, poprawiamy tylko DEMO. |
 | **09:00** | **Zamrożenie kodu.** Od teraz tylko poprawki błędów. | Nagrywamy wideo zapasowe z działającej części. |
 | **11:45** | Prezentacja wysłana. | — |

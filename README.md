@@ -75,7 +75,9 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 Zespół ma **3 osoby** (~51 h pracy łącznie). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
 - **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację.
 - **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR.
-- **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. Prowadzi prezentację (szkic do ~20:00).
+- **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA.
+
+**Prezentację robimy wspólnie:** szkic narracji do ~20:00, a każdy dopisuje slajd o swojej części.
 
 **Zakres:** poziom DEMO (12 UC) w całości, z MVP tylko praca offline PWA (UC-01) i pasek stanu sieci (UC-25). Demo kończy się na kroku 5. Reszta MVP to rezerwa po punkcie kontrolnym o 04:00, w kolejności: potwierdzenia i odsiewanie fałszywego alarmu (UC-07) → ankieta SOS i bateria (UC-49/50) → zamknięcie zgłoszenia i świeżość punktów (UC-10/51) → przydział i zamknięcie przez ekipę (UC-38/44/45/15).
 
