@@ -37,6 +37,7 @@ export function MeshDevPanel() {
   const [mesh, setMesh] = useState<Mesh>();
   const [status, setStatus] = useState<MeshStatus>();
   const [bag, setBag] = useState<BagItem[]>([]);
+  const [snaps, setSnaps] = useState<Awaited<ReturnType<Mesh['snapshots']>>>([]);
   const [logs, setLogs] = useState<string[]>([]);
   const [pending, setPending] = useState<BagItem>();
   const [url, setUrl] = useState('');
@@ -48,7 +49,10 @@ export function MeshDevPanel() {
     void getMesh().then(async (m) => {
       setMesh(m);
       setUrl(m.getNodeUrl());
-      const refresh = async () => setBag(await m.list());
+      const refresh = async () => {
+        setBag(await m.list());
+        setSnaps(await m.snapshots());
+      };
       off.push(m.onChange(() => void refresh()), m.onStatus(setStatus));
       await refresh();
       setStatus(m.status());
@@ -109,6 +113,17 @@ export function MeshDevPanel() {
           Sztab ({n.url}): {n.lastOkAt ? `✓ ${ago(n.lastOkAt)}` : 'brak kontaktu'}
           {n.lastError ? ` · ${n.lastError}` : ''}
           {n.lastReport ? ` · wysłano ${n.lastReport.sent}, potwierdzeń ${n.lastReport.acks}` : ''}
+        </div>
+        <div>
+          Migawka:{' '}
+          {snaps.length
+            ? snaps.map((s) => (
+                <span key={s.node}>
+                  węzeł {s.node.slice(0, 8)}…, z {new Date(s.gen).toLocaleTimeString('pl-PL')}, punktów {s.points.length},
+                  incydentów {s.incidents.length}, odebrana {ago(s.receivedAt)}{' '}
+                </span>
+              ))
+            : 'brak'}
         </div>
       </div>
 

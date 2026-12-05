@@ -1,9 +1,15 @@
 // Sesja plotki w TS (PROTOKOL_MESH.md, pkt 3, 4 i 6; W-J1.2). Niezależna od Nearby: dostaje funkcję
 // „wyślij ramkę” i karmi się odebranymi ramkami. Od MVP to samo w Kotlinie (`GossipSession.kt`).
 //
-//   hello → have → want → events, potem plotka gorliwa: nowe zdarzenie w torbie idzie od razu
+//   hello → have → want → events → snap, potem plotka gorliwa: nowe zdarzenie w torbie idzie od razu
 //   do połączonego sąsiada, który go nie ogłosił w `have` i od którego go nie dostaliśmy.
-import { decodeWire, fromHex, ingest, shortIdHex, toHex, type IngestOptions, type IngestResult } from '@iskra/core';
+//
+// Migawka (W-J1.6): `hello.snaps` = [[node8, gen], …] mówi, jakie migawki ma sąsiad. Wysyłamy `snap`
+// tylko wtedy, gdy mamy od danego węzła nowszą. Migawka jedzie jako `raw` bez ponownego kodowania.
+import {
+  decodeWire, fromHex, ingest, shortIdHex, toHex,
+  type IngestOptions, type IngestResult, type SnapshotVerifyResult,
+} from '@iskra/core';
 import type { DexieBag } from './bag.ts';
 import { MAX_HAVE, PROTO, chunkEvents, decodeFrame, encodeFrame, type Frame } from './frames.ts';
 
@@ -16,6 +22,10 @@ export interface GossipStore {
   byId8(id8: string): Promise<{ raw: Uint8Array; hops: number; holdUntil?: number } | undefined>;
   /** Jedna ścieżka przyjmowania (Ingest), `via: 'mesh'`. */
   accept(raw: Uint8Array, hops: number, now: number): Promise<IngestResult>;
+  /** Najnowsze migawki, które mamy (po jednej od węzła). */
+  snapshots(): Promise<{ node: string; gen: number; raw: Uint8Array }[]>;
+  /** Migawka od sąsiada: weryfikacja (zaufany węzeł, podpis, nowsza `gen`) i zapis. */
+  acceptSnapshot(raw: Uint8Array, now: number): Promise<SnapshotVerifyResult>;
 }
 
 /** Torba w Dexie + Ingest jako `GossipStore`. */
@@ -25,10 +35,22 @@ export function bagGossipStore(bag: DexieBag, opts: IngestOptions): GossipStore 
     knows: (id8) => bag.knows(id8),
     byId8: (id8) => bag.byId8(id8),
     accept: (raw, hops, now) => ingest({ raw, via: 'mesh', hops, now }, bag, opts),
+    snapshots: () => bag.snapshotGens(),
+    acceptSnapshot: (raw, now) => bag.acceptSnapshot(raw, { trustedNodes: opts.trustedNodes, now }),
   };
 }
 
-export type SessionStats = { sentEvents: number; receivedEvents: number; accepted: number; rejected: number };
+export type SessionStats = {
+  sentEvents: number;
+  receivedEvents: number;
+  accepted: number;
+  rejected: number;
+  sentSnaps: number;
+  acceptedSnaps: number;
+};
+
+/** Krótki identyfikator węzła w `hello.snaps`: pierwsze 8 bajtów klucza publicznego (hex 16). */
+const node8 = (nodeHex: string) => nodeHex.slice(0, 16).toLowerCase();
 
 export type SessionOptions = {
   store: GossipStore;
@@ -48,7 +70,9 @@ export class GossipSession {
   private ready = false;
   private closed = false;
   private chain: Promise<void> = Promise.resolve();
-  readonly stats: SessionStats = { sentEvents: 0, receivedEvents: 0, accepted: 0, rejected: 0 };
+  /** Najnowsza `gen` migawki od węzła (node8 hex), którą sąsiad ma: z `hello`, od nas albo od niego. */
+  private readonly peerSnaps = new Map<string, number>();
+  readonly stats: SessionStats = { sentEvents: 0, receivedEvents: 0, accepted: 0, rejected: 0, sentSnaps: 0, acceptedSnaps: 0 };
   peerBag = 0;
 
   constructor(private readonly o: SessionOptions) {}
@@ -75,7 +99,8 @@ export class GossipSession {
   start(): Promise<void> {
     return this.enqueue(async () => {
       const list = await this.o.store.forMesh(this.now());
-      await this.sendFrame({ k: 'hello', proto: PROTO, flags: 0, bag: list.length, snaps: [] });
+      const snaps = (await this.o.store.snapshots()).map((s): [Uint8Array, number] => [fromHex(node8(s.node)), s.gen]);
+      await this.sendFrame({ k: 'hello', proto: PROTO, flags: 0, bag: list.length, snaps });
       const ids = list.slice(0, MAX_HAVE).map((e) => e.id8);
       for (const id of ids) this.offered.add(id);
       await this.sendFrame({ k: 'have', ids: ids.map((h) => fromHex(h)) });
@@ -94,6 +119,9 @@ export class GossipSession {
       switch (f.k) {
         case 'hello':
           this.peerBag = f.bag;
+          for (const it of f.snaps)
+            if (Array.isArray(it) && it[0] instanceof Uint8Array && it[0].length === 8 && Number.isSafeInteger(it[1]))
+              this.notePeerSnap(toHex(it[0]), it[1]);
           return;
         case 'have': {
           const want: Uint8Array[] = [];
@@ -139,7 +167,15 @@ export class GossipSession {
             }
           }
           return;
-        case 'snap': // migawka przez mesh: DEMO-R (W-J1.6)
+        case 'snap': {
+          const r = await this.o.store.acceptSnapshot(f.raw, this.now());
+          if (r.ok) {
+            this.stats.acceptedSnaps++;
+            this.notePeerSnap(node8(r.snapshot.node), r.snapshot.gen);
+            this.log(`przyjęto migawkę węzła ${node8(r.snapshot.node)}, gen ${r.snapshot.gen}`);
+          } else if (r.reason !== 'stale') this.log(`odrzucona migawka od sąsiada: ${r.reason}`);
+          return;
+        }
         case 'bye':
           return;
       }
@@ -160,6 +196,24 @@ export class GossipSession {
       items.push([e.raw, e.hops + 1]);
     }
     await this.sendEvents(items);
+    await this.sendSnaps();
+  }
+
+  /** `snap` dla każdego węzła, od którego mamy nowszą migawkę niż sąsiad (po zdarzeniach). */
+  private async sendSnaps(): Promise<void> {
+    for (const s of await this.o.store.snapshots()) {
+      const k = node8(s.node);
+      const peer = this.peerSnaps.get(k);
+      if (peer !== undefined && peer >= s.gen) continue;
+      this.peerSnaps.set(k, s.gen);
+      await this.sendFrame({ k: 'snap', raw: s.raw });
+      this.stats.sentSnaps++;
+    }
+  }
+
+  private notePeerSnap(k: string, gen: number): void {
+    const cur = this.peerSnaps.get(k);
+    if (cur === undefined || gen > cur) this.peerSnaps.set(k, gen);
   }
 
   private async sendEvents(items: [Uint8Array, number][]): Promise<void> {

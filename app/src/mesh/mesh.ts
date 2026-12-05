@@ -201,7 +201,15 @@ export class Mesh {
     return (await this.bag.all()).map(toBagItem);
   }
 
-  /** Zmiana torby (nowe zdarzenie, potwierdzenie, cofnięcie). */
+  /**
+   * Najnowsze podpisane migawki (po jednej od zaufanego węzła), najnowsza pierwsza (W-J1.6).
+   * Przychodzą z węzła albo przez mesh; `points` i `incidents` to treść dla mapy (A3).
+   */
+  snapshots() {
+    return this.bag.snapshots();
+  }
+
+  /** Zmiana torby (nowe zdarzenie, potwierdzenie, cofnięcie, nowa migawka). */
   onChange(fn: () => void): () => void {
     this.bagListeners.add(fn);
     return () => this.bagListeners.delete(fn);

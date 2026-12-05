@@ -4,17 +4,21 @@
 // „Cofnij (5)” (W-05.2, W-06.3), przechowujemy i wysyłamy `raw` bez ponownego kodowania (W-20.1).
 import Dexie, { type Table } from 'dexie';
 import {
-  BAG_MAX_BYTES, BAG_MAX_EVENTS, TOMBSTONE_MS, decodeWire, prioritize,
-  type BagEntry, type Event, type IngestStore, type PrioClass,
+  BAG_MAX_BYTES, BAG_MAX_EVENTS, TOMBSTONE_MS, decodeSnapshot, decodeWire, prioritize, toHex, verifySnapshot,
+  type BagEntry, type Event, type IngestStore, type PrioClass, type SignedSnapshot, type SnapshotVerifyResult,
 } from '@iskra/core';
 
 /** Wpis w IndexedDB: `BagEntry` bez widoku `event` (odtwarzamy go z `raw`). */
 export type StoredEntry = Omit<BagEntry, 'event'>;
 
+/** Najnowsza migawka od zaufanego węzła (MODEL_DANYCH.md, pkt 5): jedna na węzeł, po `gen`. */
+export type StoredSnapshot = { node: string; gen: number; raw: Uint8Array; receivedAt: number };
+
 export class IskraDb extends Dexie {
   events!: Table<StoredEntry, string>;
   tombstones!: Table<{ id8: string; until: number }, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
+  snapshots!: Table<StoredSnapshot, string>;
 
   constructor(name = 'iskra') {
     super(name);
@@ -23,6 +27,8 @@ export class IskraDb extends Dexie {
       tombstones: 'id8, until',
       meta: 'key',
     });
+    // DEMO-R (W-J1.6): migawki węzłów niesione przez mesh
+    this.version(2).stores({ snapshots: 'node' });
   }
 }
 
@@ -96,21 +102,71 @@ export class DexieBag implements IngestStore {
     this.changed();
   }
 
-  async applyNodeAck(ids8: string[], _ack: Event, now: number): Promise<void> {
+  /**
+   * `NODE_ACK` (albo `acked` z migawki): własne dostają `deliveredAt`, cudze znikają z torby (W-20.2).
+   * Nagrobek 48 h dostaje każde potwierdzone krótkie id, także zdarzenia, którego ten telefon jeszcze
+   * nie miał: potwierdzenie przyszło przez mesh przed samym zgłoszeniem, a zgłoszenie dotrze później
+   * od telefonu, który potwierdzenia nie widział (T-ACK: przez 48 h nikt go ponownie nie przyjmuje).
+   * Bez nagrobka zostają własne i zdarzenia zaufanych węzłów (MODEL_DANYCH.md, pkt 4, reguła 5).
+   */
+  async applyNodeAck(ids8: string[], _ack: Event | undefined, now: number): Promise<void> {
     await this.db.transaction('rw', this.db.events, this.db.tombstones, async () => {
       for (const id8 of ids8) {
-        for (const s of await this.db.events.where('id8').equals(id8).toArray()) {
-          if (s.trusted) continue;
-          if (s.own) {
-            if (s.deliveredAt === undefined) await this.db.events.update(s.id, { deliveredAt: now });
-          } else {
-            await this.db.events.delete(s.id);
-            await this.db.tombstones.put({ id8: s.id8, until: now + TOMBSTONE_MS });
-          }
+        const found = await this.db.events.where('id8').equals(id8).toArray();
+        if (found.some((s) => s.own || s.trusted)) {
+          for (const s of found)
+            if (s.own && !s.trusted && s.deliveredAt === undefined) await this.db.events.update(s.id, { deliveredAt: now });
+          continue;
         }
+        for (const s of found) await this.db.events.delete(s.id);
+        await this.db.tombstones.put({ id8, until: now + TOMBSTONE_MS });
       }
     });
     this.changed();
+  }
+
+  // ── migawki (W-J1.6) ───────────────────────────────────────────────────────
+  /**
+   * Podpisana migawka z węzła albo od sąsiada: zaufany węzeł, podpis, tylko nowsza `gen` niż ta, którą
+   * już mamy od tego węzła (jak `MemoryBag.acceptSnapshot`). `acked` czyści torbę jak `NODE_ACK`.
+   */
+  async acceptSnapshot(raw: Uint8Array, o: { trustedNodes: ReadonlySet<string>; now: number }): Promise<SnapshotVerifyResult> {
+    let node: string | undefined;
+    try {
+      node = decodeSnapshot(raw).node;
+    } catch {
+      /* verifySnapshot poda powód */
+    }
+    const current = node ? await this.db.snapshots.get(node) : undefined;
+    const r = verifySnapshot(raw, { ...o, currentGen: current?.gen });
+    if (!r.ok) return r;
+    const s = r.snapshot;
+    const ok = await this.db.transaction('rw', this.db.snapshots, async () => {
+      const cur = await this.db.snapshots.get(s.node);
+      if (cur && cur.gen >= s.gen) return false;
+      await this.db.snapshots.put({ node: s.node, gen: s.gen, raw, receivedAt: o.now });
+      return true;
+    });
+    if (!ok) return { ok: false, reason: 'stale' };
+    if (s.acked?.length) await this.applyNodeAck(s.acked.map((x) => toHex(x)), undefined, o.now);
+    else this.changed();
+    return r;
+  }
+
+  /** Najnowsze migawki (po jednej od węzła), zdekodowane; najnowsza `gen` pierwsza. */
+  async snapshots(): Promise<(SignedSnapshot & { receivedAt: number })[]> {
+    const list = await this.db.snapshots.toArray();
+    return list
+      .map((x) => {
+        const { sig: _sig, body: _body, ...s } = decodeSnapshot(x.raw);
+        return { ...s, receivedAt: x.receivedAt };
+      })
+      .sort((a, b) => b.gen - a.gen);
+  }
+
+  /** Do ramki `hello` i do decyzji, co wysłać sąsiadowi: węzeł → (gen, raw). */
+  async snapshotGens(): Promise<StoredSnapshot[]> {
+    return this.db.snapshots.toArray();
   }
 
   /** Limity torby: najpierw cudze o najniższym priorytecie, potem najstarsze. SOS i własne zostają. */

@@ -1,8 +1,9 @@
 // Wysyłka torby do węzła (W-17.1): `POST http://<IP>:5080/api/sync` w CBOR, bez kliknięcia,
 // ponawiane co kilka sekund. Kontrakt A1 ↔ A2: server/README.md.
 //   prośba     { events: [[raw, hops, via?], …] }
-//   odpowiedź  { node, now, acks: [Wire…], out: [Wire…], rejected: [[index, reason], …] }
-// `acks` (NODE_ACK) i `out` (ASSIGN) przyjmujemy przez ten sam Ingest co z meshu.
+//   odpowiedź  { node, now, acks: [Wire…], out: [Wire…], rejected: [[index, reason], …], snap?: bstr }
+// `acks` (NODE_ACK) i `out` (ASSIGN) przyjmujemy przez ten sam Ingest co z meshu. `snap` (podpisana
+// migawka `resident`) zapisujemy w torbie; plotka zaniesie ją telefonom, które nie były przy węźle (W-J1.6).
 import { decode, encode } from 'cborg';
 import { ingest, type IngestOptions, type IngestResult } from '@iskra/core';
 import type { DexieBag } from './bag.ts';
@@ -21,6 +22,8 @@ export type SyncReport = {
   /** Nowe zdarzenia z odpowiedzi przyjęte do torby (NODE_ACK, ASSIGN). */
   accepted: number;
   rejected: [index: number, reason: string][];
+  /** Migawka z odpowiedzi: `accepted`, powód odrzucenia (`stale` = już mamy tę albo nowszą) albo brak. */
+  snap?: 'accepted' | string;
 };
 
 export type NodeSyncState = {
@@ -91,6 +94,7 @@ export class NodeSync {
         acks?: Uint8Array[];
         out?: Uint8Array[];
         rejected?: [number, string][];
+        snap?: Uint8Array;
       };
       const acks = Array.isArray(m.acks) ? m.acks : [];
       const out = Array.isArray(m.out) ? m.out : [];
@@ -101,6 +105,11 @@ export class NodeSync {
         if (r.status === 'accepted') accepted++;
         this.o.onIngest?.(r);
       }
+      let snap: string | undefined;
+      if (m.snap instanceof Uint8Array) {
+        const s = await this.o.bag.acceptSnapshot(m.snap, { trustedNodes: this.o.ingestOptions.trustedNodes, now: this.now() });
+        snap = s.ok ? 'accepted' : s.reason;
+      }
       const report: SyncReport = {
         at: this.now(),
         sent: events.length,
@@ -108,6 +117,7 @@ export class NodeSync {
         out: out.length,
         accepted,
         rejected: Array.isArray(m.rejected) ? m.rejected : [],
+        snap,
       };
       this.state.lastOkAt = report.at;
       this.state.lastError = undefined;
