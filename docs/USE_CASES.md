@@ -15,7 +15,7 @@
 |---|---|
 | **Mieszkaniec** | Osoba poszkodowana lub świadek zdarzenia. Ma tylko telefon, często bez sieci. |
 | **Wolontariusz (kurier)** | Przemieszcza się między strefami i jego telefon fizycznie przenosi dane (data mule). |
-| **Operator punktu** | Prowadzi schron, punkt wody lub punkt ładowania. Pracuje na laptopie, który jest węzłem brzegowym. |
+| **Operator punktu** | Prowadzi schron, punkt wody lub punkt ładowania. Zmienia zapasy w widoku operatora na telefonie, który działa offline (US-17); w schronie jest też laptop, który jest węzłem brzegowym. |
 | **Koordynator sztabu** | Ma obraz sytuacji, ocenia pilność zgłoszeń, przydziela zadania, wysyła komunikaty. |
 | **Ekipa terenowa** | Służby lub ekipa techniczna wykonująca zadania. |
 | **System** | Procesy automatyczne: synchronizacja, deduplikacja, ocena wiarygodności, prognozy. |
@@ -31,11 +31,11 @@
 ## Osoby
 | Os. | Zakres |
 |---|---|
-| **1** | **Dane i węzeł:** model zdarzeń, podpisy i ich weryfikacja, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację. |
-| **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR |
+| **1** | **Dane i węzeł:** model zdarzeń, podpisy i ich weryfikacja, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR (C1). Prowadzi integrację. |
+| **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR |
 | **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. |
 
-Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard i widok operatora.
+Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` (zdarzenia, podpisy, magazyn, kolejka, scalanie, migawka) i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard, widok operatora i funkcje stanu w `core/`: deduplikacja, wiarygodność, lista SOS, prognoza (B8).
 
 **Prezentację robimy wspólnie.** Szkic narracji (problem, rozwiązanie, odniesienie do kryteriów) ma być gotowy do ~20:00, bo do finału jury wybiera na podstawie prezentacji i kodu. Każdy dopisuje slajd o swojej części. Zrzuty ekranu i dokumentację uzupełniamy po zamrożeniu kodu.
 
@@ -44,13 +44,13 @@ Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to
 ## Założenia techniczne (wynik analizy wykonalności)
 
 ### 1. Model danych: dziennik podpisanych zdarzeń zamiast Automerge
-- Każda zmiana to **niezmienne zdarzenie** z polami `{id, typ, autor, czas, dane, podpis}`. Zdarzeń się nie edytuje, tylko dopisuje nowe.
+- Każda zmiana to **niezmienne zdarzenie** z polami `{v, id, type, author, ts, data, sig}` (wersja, id, typ, autor, czas, dane, podpis; [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1). Zdarzeń się nie edytuje, tylko dopisuje nowe.
 - **Scalanie** to suma zbiorów po `id` (grow-only set). Jest przemienne, łączne i idempotentne, więc to pełnoprawny CRDT. Konfliktów nie ma z definicji.
 - **Stan** liczy się z dziennika:
   - zapasy: suma zmian +/−,
   - status punktu: ostatni zapis wygrywa, a remis rozstrzyga para `(czas, autor)`.
 - **Dlaczego nie Automerge:** podpisywanie zmian Automerge wymaga dodatkowej warstwy, biblioteka waży kilkaset KB WASM, a po stronie sztabu i tak potrzebujemy listy zdarzeń. Własny dziennik to ~100 linii kodu.
-- Przechowywanie w IndexedDB przez Dexie. Podpisy przez `@noble/ed25519`, bo WebCrypto Ed25519 nie jest jeszcze wszędzie.
+- Przechowywanie według B22: pełny dziennik tylko na węźle (SQLite przez `node:sqlite`, zapas JSONL), a na telefonie w IndexedDB przez Dexie skrzynka nadawcza i migawka stanu od węzła. Podpisy przez `@noble/ed25519`, bo WebCrypto Ed25519 nie jest jeszcze wszędzie.
 
 ### 2. Platforma demo: Android + Chrome
 - Na iOS nie ma `BarcodeDetector` (jest `jsQR` jako fallback) ani Battery API.
@@ -114,8 +114,8 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## D. Synchronizacja i transport danych (rdzeń)
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-17 | **Automatyczny sync z węzłem brzegowym** | System | Wykrycie węzła uruchamia wymianę brakujących zdarzeń. Protokół: klient wysyła listę znanych `id` (albo ich hash per autor), serwer odsyła brakujące i odbiera brakujące u siebie. Wymaga HTTPS z założenia 3. | DEMO | 1 | 5 | Po podłączeniu telefonu do hotspotu laptopa brakujące zdarzenia przechodzą w obie strony w < 5 s, bez akcji użytkownika, na prawdziwym telefonie (`wss://`). |
-| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. **DEMO:** pętla klatek z nagłówkiem `(ID paczki, nr, K)`, a odbiornik zbiera brakujące numery. Kodowanie Luby Transform: P1 (zob. niżej). Odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy (skan wymaga odległości ~1 m). | DEMO | 2 | 5,5 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem (przełącznik deweloperski) zostaje odrzucone. |
+| UC-17 | **Automatyczny sync z węzłem brzegowym** | System | Wykrycie węzła uruchamia sync. Protokół według B22 ([MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 7): telefon wysyła skrzynkę nadawczą (`push`), węzeł odpowiada `ack` (telefon usuwa przyjęte ze skrzynki) albo `reject` i odsyła migawkę stanu dla roli telefonu. Wymaga HTTPS z założenia 3. | DEMO | 1 | 5 | Po podłączeniu telefonu do hotspotu skrzynka trafia do węzła, a migawka wraca na telefon w < 5 s, bez akcji użytkownika, na prawdziwym telefonie (`wss://`). |
+| UC-18 | **Sync P2P przez animowany QR** | Mieszkaniec, Wolontariusz | Dwa telefony bez żadnej sieci wymieniają dane przez sekwencję kodów QR. **DEMO:** pętla klatek z nagłówkiem `(ID paczki, nr, K, hash)` (A8), a odbiornik zbiera brakujące numery. Kodowanie Luby Transform: P1 (zob. niżej). *(MVP, decyzja C8)* Odbiorca zapisuje swoją pozycję jako `PROXIMITY_FIX` nadawcy (skan wymaga odległości ~1 m). | DEMO | 2 | 5,5 | 20 zdarzeń przechodzi między dwoma telefonami w trybie samolotowym w < 30 s, także gdy skaner zgubi ok. 20% klatek. Zdarzenie z naruszonym podpisem (przełącznik deweloperski) zostaje odrzucone. |
 | UC-19 | Sync przez SMS | System | Skompresowany pakiet tylko z danymi krytycznymi (`sms:` z gotową treścią). | P2 | 1 | | |
 | UC-20 | Tryb kuriera (data mule) | Wolontariusz | Telefon przenosi cudze zdarzenia. W modelu zdarzeń dzieje się to automatycznie (telefon C przekazuje dalej to, co dostał od A). Potwierdzenie dostarczenia: P1. | P1 | 1 | | |
 | UC-21 | **Kolejka priorytetów** | System | Kolejność SOS → medyczne → zasoby → reszta, a w obrębie kategorii starsze najpierw. Przy wąskim kanale idą tylko dane krytyczne. | DEMO | 1 | 1,5 | Test jednostkowy: przy limicie 1 KB jako pierwsze wychodzą wszystkie SOS, potem medyczne itd. |
@@ -127,7 +127,7 @@ Fix GPS bez A-GPS w budynku może trwać minuty albo się nie udać. SOS nie mo�
 ## E. Weryfikacja zgłoszeń
 | ID | Przypadek użycia | Aktor | Opis | Prio | Os. | h | Gotowe, gdy… |
 |---|---|---|---|---|---|---|---|
-| UC-26 | **Deduplikacja i klastrowanie** | System | Deterministycznie, żeby każdy węzeł dostał ten sam wynik. Zgłoszenia przetwarzamy według czasu. Zgłoszenie dołącza do istniejącego incydentu tej samej kategorii, jeśli leży w promieniu 200 m od pierwszego zgłoszenia incydentu i nie później niż 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent. Zgłoszenia z promieniem niepewności > 200 m nie są łączone automatycznie (założenie 4). | DEMO | 3 | 2 | Dwa zgłoszenia „zalanie” 50 m od siebie tworzą jeden incydent. Zgłoszenie „pożar” w tym samym miejscu albo „zalanie” 1 km dalej tworzy osobny. |
+| UC-26 | **Deduplikacja i klastrowanie** | System | Deterministycznie, żeby każdy węzeł dostał ten sam wynik. Zgłoszenia przetwarzamy w kolejności `(ts, id)`. Zgłoszenie dołącza do istniejącego incydentu tej samej kategorii, jeśli leży w promieniu 200 m od pierwszego zgłoszenia incydentu i nie później niż 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent. Zgłoszenia z promieniem niepewności > 200 m nie są łączone automatycznie (założenie 4). | DEMO | 3 | 2 | Dwa zgłoszenia „zalanie” 50 m od siebie tworzą jeden incydent. Zgłoszenie „pożar” w tym samym miejscu albo „zalanie” 1 km dalej tworzy osobny. |
 | UC-27 | **Ocena wiarygodności** | System | Wynik = +1 za każde unikalne urządzenie zgłaszające, +1 za każde unikalne potwierdzenie (UC-07), +0,5 dodatkowo, jeśli potwierdzający był w promieniu 300 m, −1 za każde zaprzeczenie. Progi: **≥ 2** zweryfikowane, **0 < wynik < 2** niepewne, **≤ 0** prawdopodobny fałszywy alarm. | DEMO | 3 | 1,5 | Jedno zgłoszenie: niepewne. Dwa niezależne zgłoszenia: zweryfikowane. Jedno zgłoszenie z jednym zaprzeczeniem: fałszywy alarm. |
 | UC-28 | Ręczna weryfikacja | Koordynator | Oznaczenie zgłoszenia jako potwierdzone lub fałszywe. | P1 | 3 | | |
 | UC-29 | Reputacja urządzeń i wyciszanie spamu | System | Urządzenia z historią fałszywych zgłoszeń mają mniejszą wagę. | P2 | 3 | | |
@@ -221,8 +221,8 @@ Plan jest na styk i **nie ma rezerwy**, więc trzymamy się punktów kontrolnych
 
 | Os. | DEMO | Fundament i MVP | Razem kodu | Integracja / prezentacja |
 |---|---|---|---|---|
-| 1 | UC-17, 21, 22 + US-11 (9h) | T-01, T-02 (4h), UC-25 (1h) | 14 | prowadzi integrację; prezentacja (~3h) |
-| 2 | UC-05, 06, 12, 18 (14h) | — | 14 | integracja i prezentacja (~3h) |
+| 1 | UC-17, 21, 22 + US-09, US-11 (11h) | T-01, T-02 (4h), UC-25 (1h) | 16 | prowadzi integrację; prezentacja (~3h) |
+| 2 | UC-05, 06, 12, 18 bez US-09 i US-11 (12h) | — | 12 | integracja i prezentacja (~3h) |
 | 3 | UC-26, 27, 32, 33, 37 (11h) | T-03 (1h), UC-01 (1,5h) | 13,5 | integracja i prezentacja (~3,5h) |
 
 **MVP poza planem (rezerwa).** Robimy dopiero, gdy o 04:00 cały scenariusz demo działa, w tej kolejności:
@@ -251,7 +251,7 @@ Przy 3 osobach demo kończy się na kroku 5. Krok 6 pokazujemy tylko wtedy, gdy 
 | Poziom | UC |
 |---|---|
 | **DEMO** (12) | 05, 06, 12, 17, 18, 21, 22, 26, 27, 32, 33, 37 |
-| **MVP** (14 + fundament) | w planie: 01, 25; w fundamencie: 02, 30, 31; rezerwa: 07, 49, 50, 10, 51, 38, 44, 45, 15 |
+| **MVP** (14, w tym 3 w fundamencie) | w planie: 01, 25; w fundamencie: 02, 30, 31; rezerwa: 07, 49, 50, 10, 51, 38, 44, 45, 15 |
 | **P1** | 03, 08, 09, 11, 13, 14, 16, 20, 23, 28, 36, 39, 40, 42, 46, 52, 55, LT w UC-18 |
 | **P2** | 04, 19, 24, 29, 34, 35, 41, 43, 47, 48, 54, zdjęcia |
 
@@ -274,10 +274,10 @@ UC-05 SOS (offline)                         [DEMO]
 | Krok | Co pokazujemy | UC |
 |---|---|---|
 | 1 | Trzy telefony i laptop sztabu. Internet zostaje wyłączony. | UC-01, UC-25 |
-| 2 | Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”. System łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny. | UC-05, UC-06, UC-26, UC-27 |
-| 3 | Telefon A przekazuje dane telefonowi C przez animowany QR. | UC-18, UC-21, UC-30 |
+| 2 | Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”. System łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny. | UC-06, UC-26, UC-27 |
+| 3 | Telefon A wysyła SOS, a potem przekazuje dane telefonowi C przez animowany QR. SOS idzie w paczce jako pierwsze. | UC-05, UC-18, UC-21, UC-30 |
 | 4 | Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, licznik przetrwania odlicza. | UC-17, UC-37, UC-33 |
 | 5 | Dwie osoby offline zmieniły ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu. | UC-32, UC-22 |
 | 6 *(jeśli MVP gotowe)* | Sztab przydziela incydent ekipie, ekipa go zamyka, mieszkaniec widzi status. | UC-38, UC-44, UC-45, UC-15 |
 
-Uwaga do kroku 2: deduplikację i wiarygodność liczy sztab, więc efekt widać dopiero po kroku 4. Na scenie mówimy o tym w kroku 2, a pokazujemy w kroku 4.
+Uwaga do kroku 2: deduplikację i wiarygodność liczy węzeł, a telefon B bez kontaktu z węzłem nie zna zgłoszenia telefonu A (C5), więc efekt widać dopiero po kroku 4. Na scenie mówimy o tym w kroku 2, a pokazujemy w kroku 4.

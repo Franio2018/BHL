@@ -34,7 +34,7 @@ Na ekranie głównym są tylko trzy duże przyciski: **POTRZEBUJĘ POMOCY**, **Z
 ## 6. Co pokażemy na demo
 Trzy telefony i laptop, internet wyłączony na oczach jury:
 1. Telefony A i B zgłaszają zalanie, B dodaje „Są ranni”. Sztab dostanie z tego **jeden** incydent medyczny, a nie dwa.
-2. Telefon A przekazuje swoje dane telefonowi C kodem QR, bez żadnej sieci.
+2. Telefon A wysyła SOS, a potem przekazuje swoje dane telefonowi C kodem QR, bez żadnej sieci. SOS idzie jako pierwsze.
 3. C wchodzi do zasięgu Wi-Fi punktu pomocy. Mapa sztabu się zapełnia, a licznik przetrwania obiektu (w demo: schronu) zaczyna odliczać.
 4. Dwie osoby zmieniły offline ten sam stan zapasów. Po połączeniu wynik jest poprawny i nikt nic nie stracił.
 

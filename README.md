@@ -16,18 +16,20 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 ⏱️ Audyt wykonalności planu DEMO (stan 5.12, 15:44): blokery sprzętowe, budżet godzin, lista cięć: [docs/WYKONALNOSC.md](docs/WYKONALNOSC.md)
 🤖 Zasady pracy, git (lekkie PR-y) i środowisko demo dla ludzi i agentów: [CLAUDE.md](CLAUDE.md)
 📝 Notatka: jakość danych od ludzi i jak to rozwiązują wdrożone systemy (Waze, CoT/ATAK, CAP, USGS, kod NATO): [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md)
+📄 Treść zadania i kryteria oceny (BHL 2026, Software): [docs/Zadanie-SW.pdf](docs/Zadanie-SW.pdf)
+🎯 Pigułka projektu dla mentora (historia jednego zgłoszenia): [docs/PIGULKA_MENTOR.md](docs/PIGULKA_MENTOR.md)
 
 ---
 
 ## Kluczowe funkcje
 
 ### 1. Synchronizacja „z ręki do ręki”
-- Dane to **dziennik podpisanych, niezmiennych zdarzeń**. Zdarzeń się nie edytuje, tylko dopisuje nowe, a ID zdarzenia to hash jego treści.
+- Dane to **dziennik podpisanych, niezmiennych zdarzeń**. Zdarzeń się nie edytuje, tylko dopisuje nowe, a ID zdarzenia to hash jego treści. Pełny dziennik trzyma węzeł, a telefon ma skrzynkę nadawczą (zdarzenia, których węzeł jeszcze nie potwierdził) i migawkę stanu od węzła.
 - Scalanie to suma zbiorów (**G-Set**, najprostszy CRDT). Kolejność i powtórzenia nie mają znaczenia, więc konfliktów nie ma z definicji. Stan liczymy z dziennika:
   - zapasy i liczba osób: suma zmian +/− (**PN-Counter**), więc dwie edycje offline się sumują, a nie nadpisują,
   - status punktu: wygrywa najnowszy zapis, remis rozstrzyga para `(czas, autor)` (**LWW-Register**).
 - Kanały synchronizacji:
-  - **Lokalne Wi-Fi bez internetu:** laptop w schronie działa jako węzeł brzegowy z hotspotem. Po połączeniu telefon sam wysyła zdarzenia ze swojej skrzynki nadawczej i dostaje aktualny obraz sytuacji (migawkę stanu).
+  - **Lokalne Wi-Fi bez internetu:** laptop w schronie działa jako węzeł brzegowy w sieci hotspotu. Po połączeniu telefon sam wysyła zdarzenia ze swojej skrzynki nadawczej i dostaje aktualny obraz sytuacji (migawkę stanu).
   - **Animowany kod QR:** telefon pokazuje sekwencję kodów w pętli, drugi telefon ją skanuje i zbiera brakujące klatki z kolejnych obiegów. Nie potrzeba żadnej sieci. 20 zdarzeń (~9 klatek) przechodzi w kilka sekund, nawet przy 20% zgubionych klatek.
   - *W planach rozwoju:* **SMS** ze skompresowanym pakietem tylko z danymi krytycznymi.
 - **Data mule:** telefon nosi w skrzynce nadawczej zdarzenia, których węzeł jeszcze nie ma: własne i te odebrane od innych przez QR. Wolontariusz przechodzący między strefami sam przenosi więc cudze zgłoszenia, a zdarzenie znika z jego telefonu dopiero wtedy, gdy węzeł potwierdzi jego przyjęcie. Pełna historia jest tylko na węźle, więc telefon nie zapycha się dziennikiem całego kryzysu.
@@ -39,7 +41,7 @@ Wiadomości idą w kolejności **SOS → medyczne → zasoby → reszta**. Przy 
 - Zgłoszenia bliskie w czasie i miejscu są łączone w jeden incydent, więc duplikaty znikają.
 - Mieszkańcy w promieniu 500 m mogą jednym dotknięciem potwierdzić incydent („też to widzę”) albo mu zaprzeczyć („już nieaktualne”).
 - Każdy incydent ma **wskaźnik wiarygodności**: ile niezależnych urządzeń go zgłosiło lub potwierdziło, czy potwierdzający był fizycznie blisko i ile było zaprzeczeń. Reputacja zgłaszających jest w planach rozwoju.
-- Każde urządzenie podpisuje zdarzenia kluczem **Ed25519**, a zdarzenia ze złym podpisem są odrzucane przy imporcie, więc nie da się podrobić potwierdzeń.
+- Każde urządzenie podpisuje zdarzenia kluczem **Ed25519**, a zdarzenia ze złym podpisem są odrzucane przy imporcie, więc nikt nie zmieni cudzego zgłoszenia po drodze. Przed sztucznym tłumem (wiele kluczy w rękach jednej osoby) chronią bliskość potwierdzających, a w planach rozwoju tokeny ról i reputacja.
 - Sztab widzi mapę incydentów: zweryfikowane, niepewne, prawdopodobny fałszywy alarm.
 
 ### 4. Licznik przetrwania schronów
@@ -52,7 +54,7 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 - Zgłoszenie zagrożenia zajmuje 2 dotknięcia: „Zgłaszam” i kafelek kategorii (pożar, zalanie, zawalenie, wyciek gazu, blokada drogi, wypadek). Nie ma ekranu potwierdzenia, a przez 5 s można cofnąć, tak jak przy SOS.
 - **Lokalizacja bez internetu:** bieżący fix GPS albo ostatnia znana pozycja z jej wiekiem. Brak fixu nigdy nie blokuje wysłania SOS.
 - **Mapa zasobów** z datą ostatniej aktualizacji każdego punktu. Dane starsze niż 6 h mają ostrzeżenie „mogą być nieaktualne”.
-- Ta sama aplikacja ma trzy widoki: **mieszkańca**, **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
+- Ta sama aplikacja ma cztery widoki: **mieszkańca**, **operatora punktu** (zapasy i liczba osób), **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
 - Wysoki kontrast i ciemny motyw oszczędzający baterię OLED.
 - Stały pasek stanu sieci: `OFFLINE • 12 zdarzeń czeka • ostatni sync 4 min temu`.
 
@@ -60,27 +62,28 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 
 | Warstwa | Technologia |
 |---|---|
-| Aplikacja | PWA: React + Vite, Service Worker |
-| Dane lokalne | IndexedDB (Dexie), własny CRDT: G-Set podpisanych zdarzeń + PN-Counter + LWW-Register |
+| Język i repo | TypeScript, npm workspaces: `core/` (wspólna logika), `app/` (PWA), `server/` (węzeł); Node 24; testy Vitest |
+| Aplikacja | PWA: React + Vite, Service Worker (`vite-plugin-pwa`) |
+| Dane lokalne | IndexedDB (Dexie) na telefonie: skrzynka nadawcza i migawka stanu. Własny CRDT: G-Set podpisanych zdarzeń + PN-Counter + LWW-Register, liczony na węźle |
 | Mapa offline | Leaflet + kafelki jednej dzielnicy (zoom 12–17) dołączone do aplikacji |
-| Węzeł brzegowy / sztab | Node.js + WebSocket (`wss://`) na laptopie z hotspotem |
+| Węzeł brzegowy / sztab | Node.js + WebSocket (`wss://`) na laptopie w sieci hotspotu (na demo hotspot wystawia telefon); pełny dziennik w SQLite przez `node:sqlite` (zapas: JSONL) |
 | HTTPS bez internetu | Certyfikat `mkcert` na laptopie, główny certyfikat zainstalowany na telefonach demo; awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure` |
 | Sync przez QR | `qrcode`; skanowanie przez `BarcodeDetector` z `jsQR` jako zapasem; paczka CBOR + deflate dzielona na klatki ≤ 400 B |
-| Kryptografia | `@noble/ed25519` (działa także tam, gdzie WebCrypto nie ma Ed25519) |
+| Kryptografia | `@noble/ed25519` + `@noble/hashes` (SHA-256, SHA-512), bez WebCrypto, więc działa także poza bezpiecznym kontekstem |
 | Platforma demo | Android + Chrome |
 
 ## Scenariusz demo
 1. Trzy telefony i laptop sztabu. Internet zostaje wyłączony.
 2. Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”, więc system łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny.
-3. Telefon A przekazuje dane telefonowi C przez animowany QR, bez żadnej sieci.
+3. Telefon A wysyła SOS (przytrzymanie 2 s), a potem przekazuje dane telefonowi C przez animowany QR, bez żadnej sieci. SOS idzie w paczce jako pierwsze (kolejka priorytetów).
 4. Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, a licznik przetrwania zaczyna odliczać.
 5. Dwie osoby offline edytowały ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu.
 6. *(jeśli MVP gotowe)* Sztab przydziela incydent ekipie, ekipa go zamyka, a mieszkaniec widzi status.
 
 ## Plan prac
 Zespół ma **3 osoby** (~51 h pracy łącznie). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
-- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację.
-- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR.
+- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR. Prowadzi integrację.
+- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR.
 - **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA.
 
 **Prezentację robimy wspólnie:** szkic narracji do ~20:00, a każdy dopisuje slajd o swojej części.

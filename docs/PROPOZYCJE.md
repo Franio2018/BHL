@@ -1,6 +1,8 @@
 # Propozycje i decyzje do omówienia (5.12, ~13:00)
 
 > Uzupełnienie [USE_CASES.md](USE_CASES.md). Cztery punkty: dwa dotyczą UI (jak pokazać jury nasze wyróżniki i jak zbudować przyciski), dwa dotyczą architektury (CRDT bez Automerge i ryzyko z HTTPS na telefonach).
+>
+> **Stan decyzji** (szczegóły w [DECYZJE.md](DECYZJE.md)): pkt 1: próg ✅ B1, reszta otwarta (B7, B11); pkt 2: ✅ B2 (2 dotknięcia) i ✅ B6 (jeden przycisk „Są ranni” zamiast pytań), kategorie ✅ B3 (6 kafelków z „Wypadkiem” i „Wyciekiem gazu”), rozmiary otwarte (B9); pkt 3: przyjęty jako A1, sync i magazyn zmienione przez ✅ B22; pkt 4: A5 (C2 odrzucone) i ✅ B13 (hotspot z telefonu, nie z laptopa), opcja 4 poprawiona według ✅ C3. Poniżej tekst propozycji z 13:00.
 
 ---
 
@@ -94,6 +96,8 @@ Dzięki temu decyzja „kogo zaopatrzyć pierwszego” jest od razu na górze li
 
 **Implementacja:** IndexedDB (Dexie) z jedną tabelą `events` (klucz = hash), podpisy przez `@noble/ed25519`, a stan liczymy jako widok z listy zdarzeń. Całość to kilkadziesiąt do stu kilkudziesięciu linii, bez nowych ciężkich zależności. W README i RESEARCH zamieniamy „Automerge” na „własny CRDT: G‑Set podpisanych zdarzeń + PN‑Counter + LWW‑Register”. Uzasadnienie z NTNU nadal pasuje, a nawet lepiej, bo to klasyczne struktury z literatury.
 
+> **Aktualizacja (DECYZJE B22 ✅):** rezygnacja z Automerge i G‑Set zostały przyjęte (A1), ale sync, kurier i magazyn wyglądają inaczej niż wyżej. Pełny dziennik jest tylko na węźle (SQLite). Telefon trzyma skrzynkę nadawczą i migawkę stanu, a sync to `push` → `ack` + migawka zamiast wymiany list `id`. Kurier niesie w skrzynce cudze zdarzenia odebrane przez QR, a nie cały zbiór. Szczegóły: [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 5 i 7.
+
 ---
 
 ## 4. ❗❗ RYZYKO: telefon na hotspocie laptopa to NIE jest bezpieczny kontekst (secure context) ❗❗
@@ -113,6 +117,6 @@ Na laptopie (`localhost`) wszystko działa, więc problem wyjdzie dopiero na pra
 1. **Podpisy bez WebCrypto:** `@noble/ed25519` i `@noble/hashes` działają w każdym kontekście. To rozwiązuje kryptografię niezależnie od reszty.
 2. **Na demo (Android):** w Chrome na telefonach demo `chrome://flags` → *Insecure origins treated as secure* → wpisać `http://<IP-laptopa>:<port>`. Wtedy kamera i Service Worker działają po HTTP. Najszybsze, ale tylko dla naszych telefonów.
 3. **HTTPS w sieci lokalnej:** certyfikat z `mkcert` dla IP laptopa, a główny certyfikat (CA) mkcert instalujemy na telefonach demo (Android: Ustawienia → Bezpieczeństwo → Zainstaluj certyfikat; iOS: profil + włączenie pełnego zaufania). Serwer laptopa serwuje wtedy `https://` i `wss://`. To bliższe realnemu wdrożeniu.
-4. **„Prawdziwe” wdrożenie (do opowiedzenia jury):** aplikacja hostowana na HTTPS (np. GitHub Pages), instalowana na telefonie, **zanim** przyjdzie kryzys. Działa offline z cache, a z węzłem brzegowym łączy się przez `wss://` z jego certyfikatem.
+4. **„Prawdziwe” wdrożenie (do opowiedzenia jury):** ~~aplikacja hostowana na HTTPS (np. GitHub Pages), instalowana na telefonie, **zanim** przyjdzie kryzys. Działa offline z cache, a z węzłem brzegowym łączy się przez `wss://` z jego certyfikatem.~~ Zmienione według C3 ✅: strona z publicznego HTTPS nie dostanie zaufanego certyfikatu dla adresu w sieci lokalnej, a Chrome blokuje żądania ze stron publicznych do sieci prywatnych. Dlatego **węzeł sam serwuje aplikację** (ten sam origin dla strony i `wss://`) i ma domenę z certyfikatem wydanym przed kryzysem, np. `schron12.iskra.pl`, wskazującą w sieci lokalnej na węzeł. W schronie wisi plakat z dwoma kodami QR: „połącz z Wi-Fi” i „otwórz ISKRĘ”, więc węzeł rozdaje aplikację także tym, którzy nie zainstalowali jej przed kryzysem.
 
 **Rekomendacja:** od razu wziąć (1), na demo użyć (2) lub (3), a (4) dać na slajd jako model wdrożenia. Zapas: nagrać wideo działającego QR między telefonami, gdyby na scenie coś nie zadziałało.

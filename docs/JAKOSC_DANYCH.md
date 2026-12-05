@@ -10,7 +10,7 @@ System nie zamieni złych danych w dobre. Może za to:
 2. **pokazywać ich jakość:** sztab widzi, co jest pewne, a co jest zgadywaniem,
 3. **poprawiać obraz z każdym nowym zgłoszeniem:** niezależne zgłoszenia, które do siebie pasują, zawężają obszar.
 
-**Dane nie giną.** W modelu G-Set żadne zgłoszenie nie jest usuwane ani nadpisywane. Deduplikacja to tylko widok liczony z surowych zgłoszeń, więc ryzyko dotyczy błędnej decyzji sztabu, a nie utraty danych.
+**Dane nie giną.** W modelu G-Set żadne zgłoszenie nie jest usuwane ani nadpisywane (dziennik na węźle; telefon usuwa ze skrzynki nadawczej tylko zdarzenia potwierdzone przez węzeł, B22). Deduplikacja to tylko widok liczony z surowych zgłoszeń, więc ryzyko dotyczy błędnej decyzji sztabu, a nie utraty danych.
 
 ## Dwa błędy, które się wykluczają
 - **Za dużo łączenia:** dwie różne ranne osoby stają się jednym incydentem. Do jednej z nich nikt nie pojedzie.
@@ -23,6 +23,8 @@ O wyborze reguły decyduje to, który błąd jest groźniejszy. Ominięcie ofiar
 | **Zagrożenie miejsca** (zalanie, pożar, blokada, gaz) | Łączymy automatycznie (A10) | Pomyłka jest tania, a 20 osobnych „zalań” zasypałoby sztab szumem. |
 | **SOS** | Łączymy tylko SOS z **tego samego telefonu**. Różne telefony to zawsze osobne incydenty. | Jeden telefon to zwykle jedna osoba. Dwie osoby nigdy nie zleją się w jedną. |
 | **Ranni zgłaszani przez świadków** | Nie łączymy i nie mnożymy. System pokazuje „możliwe duplikaty” i **przedział**. | Tu oba błędy są groźne, więc system pokazuje niepewność zamiast zgadywać. |
+
+> Wiersze „SOS” i „Ranni” to propozycje, które nie weszły do modelu. W [MODEL_DANYCH.md](MODEL_DANYCH.md) (pkt 6, `sosList`) SOS nie są łączone nigdy, także z tego samego telefonu (B14), a „Są ranni” to `SURVEY {ref, injured}` przy zgłoszeniu (B6), bez liczby rannych.
 
 Przykład widoku w sztabie:
 ```
@@ -103,7 +105,7 @@ USGS od ponad 20 lat zbiera od ludzi zgłoszenia o odczutych trzęsieniach ziemi
 | **Teraz (B5, przed 16:00)** | Pola w formacie zdarzenia według CoT/CAP. W DEMO wypełniane domyślnie (`src: 'gps'`, `seen: 'direct'`, `reporter` = `loc`). | ~0 h |
 | **Rezerwa MVP (razem z UC-07)** | Wzorzec Waze: „Nadal jest?” i wygasanie incydentów bez potwierdzeń. | ~1 h |
 | **Rezerwa MVP** | Pokazywanie zgłoszenia z jego prawdziwą dokładnością: pinezka, kwadrat albo dzielnica (wzór DYFI). | ~1 h |
-| **Rezerwa MVP (jeśli jest kafelek „Ranni”)** | Przedział „co najmniej / najwyżej” i „możliwe duplikaty” dla rannych. | ~1–1,5 h |
+| **Rezerwa MVP** ~~(jeśli jest kafelek „Ranni”)~~ (po B6 ✅ kafelka nie ma; dotyczy liczby rannych z pełnej ankiety UC-49) | Przedział „co najmniej / najwyżej” i „możliwe duplikaty” dla rannych. | ~1–1,5 h |
 | **P1 / slajd** | Dwie osobne oceny według kodu Admiralicji, Plus Codes w UC-11, eksport do CAP, nakładanie obszarów. | — |
 
 Proponowane pola (do `core/events.ts`):
@@ -113,6 +115,8 @@ reporter: { lat, lon, r }                     // gdzie był zgłaszający (z GPS
 seen:     'direct' | 'passing' | 'hearsay'    // skąd wie; mapowane na CAP certainty
 stale?:   number                              // kiedy informacja się przeterminowuje (jak `stale` w CoT)
 ```
+
+> **Stan po B5 i B22:** tych pól nie przyjęto. [MODEL_DANYCH.md](MODEL_DANYCH.md) zapisuje pozycję jako `pos: {lat, lon, acc, fixTs}` (pkt 2), promień liczy przy wyświetlaniu (A6), a `stale` stał się lokalnym TTL skrzynki nadawczej według typu (pkt 5), nie polem zdarzenia. Dodanie `src` albo `seen` wymaga wersji `v: 2` koperty i zgody osoby od modelu danych (zob. HISTORIE_RANNY.md, R-11).
 
 ## Zdanie na scenę
 „Nie wymyślaliśmy obsługi niepewnych danych od zera. Pozycję zapisujemy jak wojskowy standard CoT, potwierdzenia działają jak w Waze, a niedokładne zgłoszenia pokazujemy jak USGS przy trzęsieniach ziemi. Tam, gdzie chodzi o ludzi, system nie zgaduje: pokazuje przedział, a decyduje człowiek.”

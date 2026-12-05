@@ -11,12 +11,12 @@
 | Dokument | Co ustala |
 |---|---|
 | [docs/MODEL_DANYCH.md](docs/MODEL_DANYCH.md) | **Kontrakt danych:** koperta zdarzenia, typy, przechowywanie, migawka, protokół sync, paczka QR. Na tym piszemy `core/`. |
-| [docs/DECYZJE.md](docs/DECYZJE.md) | Decyzje (A, B z ✅) i sprawy otwarte. Nie implementuj sprawy z pustym polem „Decyzja” bez pytania. |
+| [docs/DECYZJE.md](docs/DECYZJE.md) | Decyzje (A oraz B i C z ✅) i sprawy otwarte. Nie implementuj sprawy z pustym polem „Decyzja” bez pytania. |
 | [docs/USER_STORIES.md](docs/USER_STORIES.md) | Historyjki DEMO z kryteriami akceptacji i definicją „gotowe”. |
 | [docs/USE_CASES.md](docs/USE_CASES.md) | Przypadki użycia, priorytety (DEMO → MVP → P1 → P2), założenia techniczne. |
 | [docs/HISTORIE_RANNY.md](docs/HISTORIE_RANNY.md), [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md) | Perspektywa poszkodowanego, drogi informacji, jakość danych. |
 
-Gdy dokumenty są sprzeczne, pierwszeństwo ma: MODEL_DANYCH.md → DECYZJE.md → USER_STORIES.md → reszta. Sprzeczność zgłoś w PR-ze, nie rozstrzygaj sam.
+Gdy dokumenty są sprzeczne, pierwszeństwo ma: MODEL_DANYCH.md → DECYZJE.md → USER_STORIES.md → USE_CASES.md → reszta. Sprzeczność zgłoś w PR-ze, nie rozstrzygaj sam.
 
 **Zakres:** robimy poziom **DEMO**. MVP to rezerwa, P1 i P2 nie wchodzą do kodu. Nie dokładaj funkcji spoza bieżącej historyjki.
 
@@ -24,7 +24,7 @@ Gdy dokumenty są sprzeczne, pierwszeństwo ma: MODEL_DANYCH.md → DECYZJE.md �
 npm workspaces, TypeScript wszędzie, Node 24 (`.nvmrc`):
 ```
 core/     czysty TypeScript bez zależności od przeglądarki i Node: zdarzenia, podpisy,
-          EventStore, stan liczony z dziennika (points, incidents, forecast, prioritize, merge, snapshot)
+          EventStore, stan liczony z dziennika (points, incidents, sosList, forecast, prioritize, merge, snapshot, radius)
 app/      Vite + React + vite-plugin-pwa: widoki telefonu (mieszkaniec, operator, ekipa) i dashboard sztabu
 server/   Node: HTTPS + WebSocket na tym samym porcie, SQLite przez node:sqlite (zapas: JSONL)
 ```
@@ -38,14 +38,14 @@ Polecenia (`npm install`, `npm run dev`, `npm test`) uzupełniamy po postawieniu
 - **Offline-first:** każda funkcja telefonu działa w trybie samolotowym. Zapis do IndexedDB przed pokazaniem sukcesu.
 - **Kody po angielsku, etykiety po polsku** (w danych `flood`, w interfejsie „Zalanie”).
 - **Interfejs:** wysoki kontrast, ciemne tło, elementy dotykowe ≥ 48 px, tekst ≥ 16 px, bez zbędnych animacji.
-- **Nigdy nie commituj** certyfikatów ani kluczy prywatnych (`certs/`, `*.pem`, `*-key.pem`). Wyjątek: klucz „seed” dla danych startowych (MODEL_DANYCH.md, sekcja 5).
+- **Nigdy nie commituj** certyfikatów ani kluczy prywatnych (`certs/`, `*.pem`, `*-key.pem`). Wyjątek: klucz „seed” dla danych startowych, `seed/seed.key` w hex, nie `.pem` (MODEL_DANYCH.md, sekcja 5).
 - Zmiana kontraktu danych (`core/events.ts`, MODEL_DANYCH.md) tylko po uzgodnieniu z osobą odpowiedzialną za model danych.
 
 ## Podział pracy (3 osoby)
 | Osoba | Zakres | Katalogi |
 |---|---|---|
-| 1 | Dane i węzeł: zdarzenia, podpisy, sync, kolejka, scalanie, HTTPS | `core/`, `server/` |
-| 2 | Telefon mieszkańca: SOS, zgłoszenia, pozycja, mapa, QR | `app/` (widoki telefonu) |
+| 1 | Dane i węzeł: zdarzenia, podpisy, sync, kolejka, scalanie, HTTPS, nadawanie QR (C1) | `core/`, `server/` |
+| 2 | Telefon mieszkańca: SOS, zgłoszenia, pozycja, mapa, odbiór QR | `app/` (widoki telefonu) |
 | 3 | Sztab i schron: dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard | `app/` (dashboard, operator), funkcje stanu w `core/` |
 
 Pracuj w swoim zakresie. Zmiana w cudzym katalogu tylko w porozumieniu z właścicielem.

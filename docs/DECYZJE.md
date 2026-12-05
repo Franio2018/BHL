@@ -23,13 +23,13 @@
 
 | # | Obszar | Decyzja | Źródło |
 |---|---|---|---|
-| A1 | Model danych | Dziennik podpisanych, niezmiennych zdarzeń. Scalanie to suma zbiorów (G-Set). Zapasy jako zmiany +/− (PN-Counter), status punktu jako „wygrywa najnowszy” z remisem `(ts, author)` (LWW-Register). **Bez Automerge.** | USE_CASES, założenie 1; PROPOZYCJE pkt 3 |
+| A1 | Model danych | Dziennik podpisanych, niezmiennych zdarzeń. Scalanie to suma zbiorów (G-Set). Zapasy jako zmiany +/− (PN-Counter), status punktu jako „wygrywa najnowszy” z remisem `(ts, author)` (LWW-Register). **Bez Automerge.** Po B22: pełny dziennik i scalanie są na węźle, telefon tworzy i podpisuje zdarzenia, ale nie przechowuje cudzej historii. | USE_CASES, założenie 1; PROPOZYCJE pkt 3; B22 |
 | A2 | ID zdarzenia | Hash treści zdarzenia, więc to samo zdarzenie z dwóch kanałów się nie dubluje. | USER_STORIES T-01 |
-| A3 | Magazyn i podpisy | IndexedDB przez Dexie; Ed25519 przez `@noble/ed25519` (działa bez secure context). | USE_CASES, założenie 1 |
+| A3 | Magazyn i podpisy | IndexedDB przez Dexie na telefonie (po B22: skrzynka nadawcza i migawka; na węźle SQLite, zob. B22); Ed25519 przez `@noble/ed25519` (działa bez secure context). | USE_CASES, założenie 1 |
 | A4 | Platforma demo | Android + Chrome. iOS tylko na slajd. | USE_CASES, założenie 2 |
 | A5 | HTTPS | `mkcert` na laptopie, certyfikat CA na telefonach demo. Awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure`. Test w pierwszych 3 h. | USE_CASES, założenie 3 |
-| A6 | GPS i niepewna pozycja | Czekamy najwyżej 3 s, potem ostatnia znana pozycja albo `noLocation`. Pozycja to okrąg: `r = dokładność GPS + wiek × 1,4 m/s`; starsza niż 15 min to „ostatnio widziany”. Uzupełnienia: `LOCATION_UPDATE` (nowy fix), `LOCATION_CONFIRM` („Czy jesteś w tym miejscu?” przy pozycji starszej niż 2 min), `PROXIMITY_FIX` (z przekazania QR: 5 m; z połączenia ze schronem: 50 m). | USE_CASES, założenie 4; US-03, US-07, US-10 |
-| A7 | Protokół sync | Telefon wysyła listę znanych `id`, węzeł odsyła brakujące i prosi o swoje. Próba co 10 s i po zdarzeniu `online`. | UC-17, US-07 |
+| A6 | GPS i niepewna pozycja | Czekamy najwyżej 3 s, potem ostatnia znana pozycja albo `noLocation`. Pozycja to okrąg: `r = dokładność GPS + wiek × 1,4 m/s`; starsza niż 15 min to „ostatnio widziany”. Uzupełnienia: `LOCATION_UPDATE` (nowy fix), `LOCATION_CONFIRM` („Czy jesteś w tym miejscu?” przy pozycji starszej niż 2 min; MVP, C8), `PROXIMITY_FIX` (z przekazania QR: 5 m; z połączenia ze schronem: 50 m; MVP, C8). | USE_CASES, założenie 4; US-03, US-07, US-10 |
+| A7 | Protokół sync | ~~Telefon wysyła listę znanych `id`, węzeł odsyła brakujące i prosi o swoje.~~ Zmienione przez B22: telefon wysyła skrzynkę nadawczą (`push`), węzeł odpowiada `ack` / `reject` i odsyła migawkę stanu (MODEL_DANYCH.md, pkt 7). Próba co 10 s i po zdarzeniu `online`. | UC-17, US-07, B22 |
 | A8 | QR | CBOR + deflate, klatki ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash)`, 5 fps, korekcja M, Wake Lock. Skan: `BarcodeDetector`, zapas `jsQR` w Web Workerze. **Luby Transform w P1.** | UC-18, US-09, US-10 |
 | A9 | Kolejka priorytetów | SOS → medyczne → zasoby → reszta, w kategorii starsze najpierw. | UC-21 |
 | A10 | Deduplikacja | Ta sama kategoria, ≤ 200 m od pierwszego zgłoszenia, ≤ 30 min od ostatniego, liczone z najlepszej znanej pozycji. Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie („pozycja niepewna”). Wynik niezależny od kolejności napływu. | UC-26, US-15 |
@@ -41,7 +41,7 @@
 | A16 | Zakres | W planie: DEMO (12 UC) + UC-01 i UC-25. Reszta MVP to rezerwa robiona dopiero, gdy o 04:00 działa cały scenariusz demo. Demo kończy się na kroku 5. SMS, reputacja, zdjęcia, LoRa poza zakresem. | USE_CASES |
 | A17 | Harmonogram | Punkty kontrolne 16:00 / 20:00 (szkic prezentacji) / 22:00 / 04:00 / 09:00 (zamrożenie kodu) / 11:45 (prezentacja). | USE_CASES |
 | A18 | Kolejność rezerwy i cięcia | Rezerwa MVP: UC-07 → UC-49/50 → UC-10/51 → UC-38/44/45/15. Cięcie DEMO, gdy o 22:00 jesteśmy w tyle: US-06 → US-20 → US-14 → uproszczenie US-03. | USE_CASES |
-| A19 | Podział pracy | **3 osoby.** Os. 1: dane i węzeł (model zdarzeń, podpisy, HTTPS, sync, kolejka, scalanie), prowadzi integrację; Os. 2: telefon mieszkańca (SOS, zgłoszenia, pozycja, mapa, QR); Os. 3: sztab i schron (dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard, praca offline PWA). Prezentację robimy wspólnie. | USE_CASES |
+| A19 | Podział pracy | **3 osoby.** Os. 1: dane i węzeł (model zdarzeń, podpisy, HTTPS, sync, kolejka, scalanie, nadawanie QR według C1), prowadzi integrację; Os. 2: telefon mieszkańca (SOS, zgłoszenia, pozycja, mapa, odbiór QR); Os. 3: sztab i schron (dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard, praca offline PWA). Prezentację robimy wspólnie. | USE_CASES |
 
 ---
 
@@ -86,13 +86,13 @@ Zdarzenia płyną przez WebSocket (JSON) i przez QR (CBOR). Podpis musi dać si�
 | Poziom | Typy zdarzeń |
 |---|---|
 | **DEMO** | `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `SURVEY {ref, injured}` (przycisk „Są ranni”, B6), `LOCATION_UPDATE`, `STOCK_DELTA` (zapasy i liczba osób), `POINT_STATUS` |
-| **MVP** | `LOCATION_CONFIRM`, `PROXIMITY_FIX` (C8), `CONFIRM`, `DENY`, `SURVEY` (pełna ankieta UC-49), `CLOSE`, `TEAM`, `ASSIGN`, `TASK_STATUS` (przyjęte / w drodze / zamknięte) |
+| **MVP** | `LOCATION_CONFIRM`, `PROXIMITY_FIX` (C8), `CONFIRM`, `DENY`, `SURVEY` (pełna ankieta UC-49), `CLOSE`, `TEAM`, `ASSIGN`, `TASK_STATUS` (przyjęte / w drodze / zamknięte), `HEARTBEAT` (R-09) |
 
 Poziom baterii to pole w `SOS` i `HAZARD`.
 
 **Do potwierdzenia (z Q3 i Q4):**
 - [x] `author` to pełny klucz publiczny Ed25519 (32 B), zapisany jako hex (64 znaki).
-- [x] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`, `STOCK_DELTA`, `POINT_STATUS`).
+- [x] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`, `STOCK_DELTA`, `POINT_STATUS`, `HEARTBEAT`).
 - [x] Typy i ich pola spisane w [MODEL_DANYCH.md](MODEL_DANYCH.md): `ts` z zegara urządzenia, ID punktu = `id` zdarzenia `POINT`, żywność w racjach, leki w sztukach, pozycja `lat/lon + acc + fixTs`.
 - [ ] Os. 1 przenosi je do `core/events.ts` do 16:00.
 
@@ -207,7 +207,7 @@ PROPOZYCJE proponują sortowanie po „gorącości” z oznaczeniem „Rośnie: 
 Według US-19 robi to sztab. PROPOZYCJE chcą jednak ikon wiarygodności także na mapie mieszkańca, a UC-07 wymaga listy incydentów na telefonie. Zob. też C5.
 - **Rekomendacja:** kod klastrowania i wiarygodności w `core/`, wspólny dla telefonu i sztabu. Algorytm jest deterministyczny, więc wynik będzie ten sam. Zmienia to podział plików między osobą 1 i osobą 3.
 - **Propozycja:** przyjąć i **przenieść do decyzji przed 16:00** razem z C5. Klastrowanie i wiarygodność jako czyste funkcje w `core/`. Os. 3 pisze je w `core/` i korzysta z nich w dashboardzie, a telefon (Os. 2) wywołuje te same funkcje.
-- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ✅ **przyjęte (5.12):** klastrowanie, wiarygodność i prognoza jako czyste funkcje w `core/` (`incidents`, `sosList`, `forecast`, MODEL_DANYCH.md, pkt 6). Pisze je Os. 3, a reszta `core/` (zdarzenia, podpisy, `EventStore`, `prioritize`, `points`, `merge`, `snapshot`) zostaje u Os. 1. Wpisane do USE_CASES („Osoby”) i CLAUDE.md.
 
 #### B9. Rozmiar przycisków na ekranie głównym
 US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości.
@@ -234,21 +234,21 @@ US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości
 Okno 30 min, wiek pozycji i „ostatni zapis wygrywa” zakładają poprawny czas na telefonie.
 - **Rekomendacja:** w demo akceptujemy ryzyko: telefony mają czas zsynchronizowany z sieci przed włączeniem trybu samolotowego. Na slajd: zegar Lamporta jako plan rozwoju.
 - **Propozycja:** przyjąć rekomendację.
-- **Kto:** Os. 1 · **Decyzja:** ______
+- **Kto:** Os. 1 · **Decyzja:** ✅ **przyjęte przez B24 (5.12):** zegar urządzenia, odrzucanie zdarzeń z `ts` ponad 5 min w przyszłości (MODEL_DANYCH.md, pkt 1), zegar Lamporta na slajd.
 
 #### B11. Prognoza dla leków i to, które punkty mają agregat *(Q16)*
 US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. Nie wiadomo też, które punkty mają agregat i czy pracuje bez przerwy.
 - **Rekomendacja:** leki wyłączyć z prognozy i pokazywać tylko ich stan. W `seed.json` dodać pole `generator: true` z założeniem pracy 24/7.
 - **Propozycja:** przyjąć rekomendację. Na liście „Hot” w PROPOZYCJE pkt 1 trzeba wtedy zamienić „Leki na 3 dni” na prognozę wody lub paliwa.
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte przez B24 (5.12):** `meds` bez prognozy, pole `generator` w `POINT` (MODEL_DANYCH.md, pkt 2 i 3).
 
 #### B12. Drobne decyzje techniczne *(m.in. Q17)*
 | Kwestia | Opcje | Rekomendacja | Kto | Decyzja |
 |---|---|---|---|---|
 | Kafelki mapy *(Q17)* | skąd i jaka biblioteka | wyciąg Protomaps (PMTiles) dla jednej dzielnicy i plugin `protomaps-leaflet`, jedna konfiguracja dla telefonu i dashboardu. Dzielnicę wybiera Os. 3 w T-03: ______ | Os. 2 + Os. 3 | |
-| Zapis na węźle | SQLite / JSONL | **SQLite przez wbudowany `node:sqlite`**: nic nie trzeba instalować ani kompilować, `id` jako klucz główny załatwia duplikaty, transakcje chronią przed uciętym zapisem, zapytania przydają się do migawki (B22). Os. 1 sprawdza przy szkielecie (B20), czy `node:sqlite` działa w wersji z `.nvmrc`. Jeśli nie: JSONL. **Nie** `better-sqlite3` (kompilacja na Windowsie). Zapis zamknięty w `EventStore` (B22), więc zamiana to jeden plik. | Os. 1 | |
-| Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy) | Os. 1 | |
-| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł, bez własnego magazynu: stan bierze z węzła (B22) | Os. 3 | |
+| Zapis na węźle | SQLite / JSONL | **SQLite przez wbudowany `node:sqlite`**: nic nie trzeba instalować ani kompilować, `id` jako klucz główny załatwia duplikaty, transakcje chronią przed uciętym zapisem, zapytania przydają się do migawki (B22). Os. 1 sprawdza przy szkielecie (B20), czy `node:sqlite` działa w wersji z `.nvmrc`. Jeśli nie: JSONL. **Nie** `better-sqlite3` (kompilacja na Windowsie). Zapis zamknięty w `EventStore` (B22), więc zamiana to jeden plik. | Os. 1 | ✅ przez B22 (węzeł: jedna baza SQLite przez `node:sqlite`, zapas JSONL). `node:sqlite` działa w Node 24.20 (WYKONALNOSC.md, S-1). |
+| Sync: lista `id` czy hash per autor | lista / hash | lista `id` (przy setkach zdarzeń wystarczy). **Nieaktualne po B22 ✅:** wymiany list `id` nie ma, sync to `push` → `ack` + migawka (MODEL_DANYCH.md, pkt 7). | Os. 1 | — (nieaktualne po B22) |
+| Dashboard | osobna aplikacja / widok w PWA | widok w tej samej PWA, serwowany przez węzeł, bez własnego magazynu: stan bierze z węzła (B22) | Os. 3 | ✅ przez B22 (dashboard bez własnego magazynu, migawka `staff`) |
 | `docs/DEMO_SETUP.md` | — | piszemy przy T-02 | Os. 1 | |
 | Wideo zapasowe z QR | tak / nie | tak, nagrać po punkcie 04:00 | Os. 2 | |
 
@@ -258,25 +258,27 @@ US-18 nie ma normy zużycia leków, a PROPOZYCJE pokazują „Leki na 3 dni”. 
 Deduplikacja (US-15) łączy zgłoszenia tej samej kategorii, a SOS nie ma kategorii.
 - **Rekomendacja:** SOS nigdy nie jest łączony, bo każda osoba to osobne wezwanie. Łączymy tylko zgłoszenia zagrożeń.
 - **Propozycja:** przyjąć rekomendację.
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte przez B24 (5.12):** `sosList` nigdy nie łączy SOS (MODEL_DANYCH.md, pkt 6).
 
 #### B15. Stałe ID incydentu *(Q12)*
 Klastrowanie przelicza się od nowa, gdy przyjdzie dokładniejsza pozycja, więc skład incydentu może się zmieniać. Potwierdzenia (UC-07) i przydział ekipy (UC-38) muszą się do czegoś trwale odwoływać.
 - **Rekomendacja:** ID incydentu to `id` jego pierwszego zgłoszenia. Potwierdzenia i przydziały wskazują konkretne zgłoszenie (`ref`), a nie incydent.
 - **Propozycja:** przyjąć, z doprecyzowaniem: „pierwsze” to najstarsze według `(ts, id)`, żeby przy identycznym czasie wynik nie zależał od kolejności napływu (jak w C6).
-- **Kto:** Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 3 · **Decyzja:** ✅ **przyjęte z doprecyzowaniem przez B24 (5.12):** `Incident.id` = `id` najstarszego zgłoszenia według `(ts, id)`; `CONFIRM`, `DENY` i `ASSIGN` wskazują konkretne zgłoszenie (MODEL_DANYCH.md, pkt 3 i 5).
 
 #### B16. Co nadaje QR *(Q14)*
 Po synchronizacji z węzłem telefon ma u siebie wszystkie zdarzenia, nie tylko 20 z demo. Paczka QR może urosnąć do setek zdarzeń i K przestanie wynosić ~9.
 - **Rekomendacja:** QR nadaje tylko zdarzenia, których węzeł jeszcze nie ma (flaga z B17), z limitem ~8 KB w kolejności z UC-21.
-- **Propozycja:** przyjąć rekomendację. Zgodnie z C1 nadawanie QR (US-09) przejmuje Os. 1, więc ta decyzja też przechodzi do niej.
-- **Kto:** Os. 2 · **Decyzja:** ______
+- **Propozycja:** przyjąć rekomendację. Zgodnie z C1 (✅) nadawanie QR (US-09) przejmuje Os. 1, więc ta decyzja też przechodzi do niej.
+- **Po B22 ✅:** flagi z B17 nie ma. Paczka QR to zawartość skrzynki nadawczej, maks. ~8 KB w kolejności `prioritize` (MODEL_DANYCH.md, pkt 7).
+- **Kto:** Os. 2 · **Decyzja:** ✅ **przez B22** („B16: bez zmian”): QR nadaje zawartość skrzynki nadawczej, maks. ~8 KB w kolejności `prioritize`. Nadawanie robi Os. 1 (C1).
 
 #### B17. Co oznacza „czeka” w pasku stanu (UC-25) *(Q15)*
 W dzienniku zdarzeń nie ma potwierdzeń dostarczenia.
 - **Rekomendacja:** lokalnie oznaczamy zdarzenia, które węzeł już ma. „Czeka” to wszystkie pozostałe. Tej samej flagi używa QR w B16.
 - **Propozycja:** przyjąć, z doprecyzowaniem: flaga „węzeł już to ma” jest **tylko lokalna**, trzymana poza podpisaną treścią zdarzenia (osobna kolumna w Dexie). Gdyby była w treści, zmieniłby się hash, czyli `id`, a podpis przestałby pasować.
-- **Kto:** Os. 1 · **Decyzja:** ______
+- **Po B22 ✅:** flaga `atNode` nie jest potrzebna. „Czeka” to liczba zdarzeń w skrzynce nadawczej, a potwierdzone przez węzeł (`ack`) znikają z telefonu (MODEL_DANYCH.md, pkt 5).
+- **Kto:** Os. 1 · **Decyzja:** ✅ **przez B22:** flagi nie ma, „czeka” to liczba zdarzeń w skrzynce nadawczej.
 
 #### B18. SOS czy „Zgłaszam → Są ranni”?
 Po B6 są dwie drogi, żeby zgłosić rannych. Bez podpowiedzi ludzie będą wybierać przypadkowo.
@@ -307,6 +309,26 @@ Zadanie (czwarte wyzwanie) mówi o czasie przetrwania „odciętego od świata o
 - **Propozycja:** przyjąć pkt 1 i 2, pkt 3 odłożyć do P1.
 - **Kto:** Os. 3 (dane startowe) + cały zespół (prezentacja), Os. 1 (pkt 3) · **Decyzja:** ______
 
+#### B24. Pytania do osoby od modelu danych
+Zebrane przy przeglądzie spójności dokumentów (PR #6). Wszystkie wymagają zmiany albo doprecyzowania [MODEL_DANYCH.md](MODEL_DANYCH.md), więc rozstrzyga osoba od modelu danych.
+1. **US-20: droga danych i źródło pozycji.** US-20 chce pokazać „źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem) oraz źródło danych: WebSocket albo QR przez kuriera”. Węzeł zapisuje lokalnie `receivedAt` i `via` (MODEL_DANYCH.md, pkt 5), ale `Incident` i `SosState` w migawce ich nie mają, a `Pos` nie ma źródła pozycji. Ta sama uwaga jest w HISTORIE_RANNY.md („Wnioski do planu”, pkt 1).
+   - **Opcja a:** dodać `via` i `receivedAt` do `Incident` i `SosState`; źródło pozycji zostaje w MVP (razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX`, C8).
+   - **Opcja b:** bez zmian w modelu; US-20 pokazuje tylko wiek pozycji i promień, a drogę danych przenosimy do rezerwy MVP.
+2. **Zgłoszenie ze starą pozycją w danych startowych.** C8 ✅ i T-03: w danych startowych jest jedno zgłoszenie `HAZARD` ze starą pozycją, żeby na mapie sztabu było widać okrąg niepewności. MODEL_DANYCH.md, pkt 5: `seed.json` to „lista punktów i ekip”, podpisywana przy budowaniu ze **stałym `ts`**. Do ustalenia:
+   - czy `seed.json` zawiera też to zgłoszenie (i stałe pozycje telefonów A, B i C z T-03) i czy jego autorem jest klucz „seed”,
+   - jak uzyskać „fix sprzed 14 min” w chwili demo: przy stałym `fixTs` promień `acc + (teraz − fixTs) × 1,4 m/s` rośnie z prawdziwym czasem, więc kilka godzin po zbudowaniu PWA okrąg miałby dziesiątki kilometrów.
+3. **Czy `SURVEY` z `injured` jest sam „medyczny” w kolejce.** US-12: „medyczne (`HAZARD` z `SURVEY.injured` oraz sam `SURVEY`, B6)”. MODEL_DANYCH.md, pkt 6, `prioritize`: „medyczne (`HAZARD` z `SURVEY.injured`)”. Jeśli sam `SURVEY` trafi do „reszty”, przy wąskim kanale QR zgłoszenie może przejść bez informacji o rannych. Propozycja: dopisać `SURVEY` z `injured` do „medycznych” w MODEL_DANYCH.md.
+4. **Decyzje, na których model już się opiera, a które nie mają wpisu w DECYZJE.md:** B10 (zegar urządzenia), B11 (leki bez prognozy, pole `generator`), B14 (SOS się nie łączą), B15 (ID incydentu = najstarsze zgłoszenie według `(ts, id)`), C6 (QR bez `id`, remis po `id`), C9 (zgłoszenie bez `pos` nie jest łączone). Do potwierdzenia przez osobę od modelu razem z właścicielami (Os. 3 przy B11, B14, B15, C9). Pilne są B15 i C6, bo dotyczą formatu danych.
+5. **Klucz „seed” a `.gitignore`.** MODEL_DANYCH.md, pkt 5 i CLAUDE.md: klucz prywatny „seed” leży w repo. `.gitignore` ignoruje `*.pem` i `*-key.pem`, więc klucz zapisany w tym formacie nie trafi do repo (WYKONALNOSC.md, sekcja 8, pkt 5). Trzeba ustalić format i ścieżkę klucza, np. hex w `seed.json` albo wyjątek w `.gitignore`.
+- **Powiązane:** HISTORIE_RANNY.md, sekcja 4, „Luki w drodze powrotnej” (pola `mine` i `receipts`) też czekają na tę osobę.
+- **Kto:** Os. 1 (model danych) · **Decyzja:** ✅ **(5.12), wpisane do MODEL_DANYCH.md:**
+  1. **Opcja a**, z jednym doprecyzowaniem: `Incident` i `SosState` dostają `via` i `receivedAt` najnowszego zdarzenia. Węzeł rozróżnia `ws` (zdarzenie przyszło od autora) i `relay` (przez WebSocket od innego urządzenia, czyli kuriera), porównując `author` z `device` z `hello`. Bez tego zdarzenie przyniesione przez kuriera wyglądałoby na węźle jak „na żywo”. Źródło pozycji zostaje w MVP (C8). US-20 w DEMO pokazuje wiek pozycji i drogę danych.
+  2. Zgłoszenia ze starą pozycją **nie ma** w `seed-events.json`. Tworzy je `npm run demo:stale` tuż przed pokazem: klucz „seed”, `ts` = teraz, `fixTs` = teraz − 14 min, opis w `seed.json` (`staleHazard`). Stałe pozycje telefonów A, B i C są w `seed.json` (`demoPhones`) jako konfiguracja trybu demo, a nie zdarzenia.
+  3. **Tak.** `SURVEY` z `injured: true` jest „medyczny” w `prioritize`, a `HAZARD`, do którego się odnosi, idzie razem z nim, przed ankietą. Bez zgłoszenia ankieta nie ma pozycji ani kategorii.
+  4. B10, B11, B14, B15 (z doprecyzowaniem `(ts, id)`), C6 (`id` poza paczką QR, remis po `id`) i C9 (zgłoszenie bez `pos` nie jest łączone) potwierdzone. Wpisane w polach „Decyzja” tych spraw.
+  5. Klucz „seed” to `seed/seed.key`: 64 znaki hex w jednej linii, bez wyjątku w `.gitignore`.
+  - `mine` i `receipts` (HISTORIE_RANNY.md, sekcja 4) zostają otwarte: to rezerwa MVP, w DEMO droga powrotna działa tylko przez `ack`.
+
 ### Decyzje świadomie odłożone
 Nie blokują DEMO, ale jury może o nie zapytać:
 - **Każdy może zmienić zapasy dowolnego punktu.** Podpis gwarantuje tylko, że nikt nie podmienił treści, a nie że autor miał prawo jej zmienić. Uprawnienia ról (UC-03, UC-55) są w P1. Na pytanie jury odpowiadamy: „tokeny ról w kolejnej wersji”.
@@ -325,37 +347,37 @@ Przy 3 osobach: 51 h potrzebne przy ~51 h dostępnych, bez rezerwy. Integracja d
 - **Częściowo przyjęte w `eda3514`:** MVP jest już rezerwą, a nie planem, i jest lista cięcia DEMO.
 - **Do rozważenia:** osoba 2 ma 14 h samego DEMO, w tym QR (najbardziej ryzykowny element) i cały interfejs telefonu. Gdy osoba 1 skończy fundament (punkt 16:00), powinna przejąć od niej odbiór QR albo US-03. Zob. też C8.
 - **Propozycja:** Os. 1 przejmuje **nadawanie** QR (US-09, 2 h), a nie odbiór. Nadawanie to głównie logika z `core/`: kolejka priorytetów, CBOR, podział na klatki. Odbiór (kamera, pasek postępu) zostaje u Os. 2, która robi cały interfejs telefonu. Razem z C8 Os. 2 zyskuje ~2,5 h.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przyjęte (5.12):** Os. 1 robi nadawanie QR (US-09, 2 h), odbiór (US-10) zostaje u Os. 2. Wpisane do A19, US-09, budżetu w USE_CASES, podsumowania USER_STORIES, README i CLAUDE.md.
 
 #### C2. HTTPS: flaga Chrome jako baza, mkcert jako dodatek
 Flaga `unsafely-treat-insecure-origin-as-secure` to ~10 min i działa na pewno. mkcert wymaga instalacji certyfikatu CA na każdym telefonie (wymagana blokada ekranu, ostrzeżenia, różnice między wersjami Androida) i kosztuje ~2 h.
 - **Propozycja:** odwrócić kolejność z założenia 3: najpierw flaga na wszystkich telefonach demo, mkcert równolegle i tylko wtedy, gdy zadziała przed 16:00.
 - **Uzupełnienie:** przyjąć. Przy losowej podsieci hotspotu (B13) flaga jest wręcz koniecznością.
-- **Decyzja:** ______
+- **Decyzja:** ❌ **odrzucone (5.12), zostaje A5:** `mkcert` jest bazą (certyfikat dla `10.197.44.29` już jest w `certs/`, a B13 ustala hotspot, którego nie wyłączamy), flaga Chrome to zapas.
 
 #### C3. Model wdrożenia „aplikacja z GitHub Pages + węzeł przez `wss://`” ma lukę
 Strona z publicznego HTTPS nie dostanie zaufanego certyfikatu dla `192.168.x.x`, a Chrome coraz mocniej blokuje żądania ze stron publicznych do sieci prywatnych (Private Network Access). Jury może o to zapytać.
 - **Propozycja:** na slajd: węzeł serwuje aplikację sam (ten sam origin dla strony i `wss://`). W realnym wdrożeniu węzeł ma domenę z certyfikatem wydanym przed kryzysem, np. `schron12.iskra.pl`, wskazującą w sieci lokalnej na węzeł. Poprawić PROPOZYCJE pkt 4.
 - **Uzupełnienie:** przyjąć. Na slajd dodatkowo: plakat w schronie z dwoma kodami QR, „połącz z Wi-Fi” i „otwórz ISKRĘ”. Węzeł rozdaje aplikację także tym, którzy nie zainstalowali jej przed kryzysem. To odpowiedź na pytanie „skąd ludzie mają aplikację bez internetu?”.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przyjęte (5.12)** razem z uzupełnieniem. Wpisane do PROPOZYCJE pkt 4.
 
 #### C4. Podpisy nie chronią przed sztucznym tłumem (atak Sybil)
 Podpis chroni przed *zmianą* cudzego zdarzenia, ale każdy może wygenerować 10 kluczy i potwierdzić własny fałszywy alarm. Wzór „+1 za każde unikalne urządzenie” jest na to bezbronny. README obiecuje, że „nie da się podrobić potwierdzeń”.
 - **Propozycja:** w README i na scenie mówić: „podpisy gwarantują, że nikt nie zmieni cudzego zgłoszenia; przed sztucznym tłumem chronią bliskość, tokeny ról i reputacja (plan rozwoju)”.
 - **Uzupełnienie:** przyjąć i poprawić zdanie w README od razu, bo jury czyta README jako dokumentację.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przyjęte (5.12).** Zdanie w README poprawione.
 
 #### C5. Najważniejszy moment demo jest odroczony
 W kroku 2 mówimy „system łączy zgłoszenia”, ale widać to dopiero w kroku 4, bo deduplikację liczy sztab. Jury zapamiętuje to, co widzi.
 - **Propozycja:** B8 (ten sam moduł deduplikacji i wiarygodności na telefonie) przenieść do decyzji przed 16:00. Wtedy telefon B od razu pokazuje „to zgłoszenie już istnieje, potwierdziłeś je”.
 - **Uzupełnienie:** przyjąć (zob. propozycję w B8). To najlepszy moment demo, więc nie może czekać do kroku 4.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przez B22 i B8:** telefon liczy incydenty tym samym kodem z `core/` (`merge(snapshot, outbox)`), więc widzi „to zgłoszenie już istnieje”, jeśli zgłoszenie jest w jego migawce albo skrzynce. Ograniczenie: telefon B bez kontaktu z węzłem nie zna zgłoszenia telefonu A, więc w kroku 2 demo połączenie i tak widać dopiero po kroku 4 (USE_CASES, uwaga pod scenariuszem).
 
 #### C6. Drobne poprawki
 | Kwestia | Propozycja | Decyzja |
 |---|---|---|
-| ID zdarzenia w paczce QR | Nie wysyłać `id`, odbiorca przelicza je z treści: ~32 B mniej na zdarzenie (~18% mniej klatek). | |
-| Remis w deduplikacji | Przy identycznym `ts` rozstrzygać po `id`, inaczej wynik może zależeć od kolejności napływu. | |
+| ID zdarzenia w paczce QR | Nie wysyłać `id`, odbiorca przelicza je z treści: ~32 B mniej na zdarzenie (~18% mniej klatek). | ✅ B24 (MODEL_DANYCH.md, pkt 7) |
+| Remis w deduplikacji | Przy identycznym `ts` rozstrzygać po `id`, inaczej wynik może zależeć od kolejności napływu. | ✅ B24 (MODEL_DANYCH.md, pkt 6) |
 | Rozmiar mapy | Zmierzyć wagę kafelków dzielnicy (cała paczka idzie przez hotspot przy instalacji). Jeśli to dziesiątki MB, zmniejszyć zakres zoomu. | |
 | Oszczędzanie energii (kryterium 20%) | Ciemny motyw i brak animacji wziąć do DEMO (~0,5 h), resztę UC-46 zostawić w P1. | |
 
@@ -392,7 +414,7 @@ A10 zakłada, że zgłoszenie powstaje tam, gdzie jest zagrożenie. Dla świadka
 | Problem | Propozycja | Kiedy | Decyzja |
 |---|---|---|---|
 | Pozycja schronu w zgłoszeniu | `PROXIMITY_FIX` stosować tylko do `SOS` (gdzie jest osoba), nigdy do `HAZARD` (gdzie jest zagrożenie). | DEMO, jedna linijka | |
-| Zgłoszenie „z pamięci” | `HAZARD` bierze tylko świeży fix GPS (< 2 min). Bez niego zgłoszenie dostaje „miejsce nieznane” i nie jest łączone. Wskazanie miejsca na mapie (UC-11) zostaje w P1. | DEMO, ~0,5 h | |
+| Zgłoszenie „z pamięci” | `HAZARD` bierze tylko świeży fix GPS (< 2 min). Bez niego zgłoszenie dostaje „miejsce nieznane” i nie jest łączone. Wskazanie miejsca na mapie (UC-11) zostaje w P1. | DEMO, ~0,5 h | ✅ B24: w modelu `HAZARD` bez `pos` nie jest łączony (MODEL_DANYCH.md, pkt 3); próg 2 min ustawia Os. 2 w US-03 |
 | Plotka powtarzana w schronie | Zgłoszenia z urządzeń połączonych w chwili zgłoszenia z tym samym węzłem liczyć jako jedno źródło. | P1; na slajd jako znane ograniczenie | |
 | Trwałe zagrożenia | Okno zależne od kategorii: pożar 30 min; zalanie, zawalenie, blokada drogi np. 6 h. | DEMO, stała w kodzie | |
 

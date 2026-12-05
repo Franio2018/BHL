@@ -22,7 +22,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 - [ ] Import odrzuca zdarzenia z nieznanym `v`, z `ts` ponad 5 min w przyszłości i z `data` powyżej ~1 KB (MODEL_DANYCH.md, pkt 1).
 - [ ] Typy zdarzeń (B5, po decyzjach B6 i C8):
   - **DEMO:** `POINT`, `SOS`, `HAZARD {category}`, `SURVEY {ref, injured}` (przycisk „Są ranni”), `LOCATION_UPDATE`, `STOCK_DELTA {ref, resource, delta}` (także liczba osób jako `resource: people`), `POINT_STATUS`.
-  - **MVP:** `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `CONFIRM` i `DENY` (UC-07), `SURVEY` (pełna ankieta, UC-49), `CLOSE` (UC-10), `TEAM`, `ASSIGN` (UC-38), `TASK_STATUS` (UC-44, UC-45, UC-15).
+  - **MVP:** `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `CONFIRM` i `DENY` (UC-07), `SURVEY` (pełna ankieta, UC-49), `CLOSE` (UC-10), `TEAM`, `ASSIGN` (UC-38), `TASK_STATUS` (UC-44, UC-45, UC-15), `HEARTBEAT` (R-09 w [HISTORIE_RANNY.md](HISTORIE_RANNY.md)).
   - Poziom baterii (UC-50) to pole w `data` zdarzeń `SOS` i `HAZARD`, a nie osobny typ.
 - [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia) i `verifyEvent(e)` z 5 warunkami z MODEL_DANYCH.md, sekcja 1 (wersja, `id`, podpis, `ts` ≤ 5 min w przyszłości, `data` ≤ ~1 KB).
 - [ ] `core/store.ts`: interfejs `EventStore {put, has, all, remove}` (B22) i `MemoryStore` do testów.
@@ -32,7 +32,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 
 ### T-02 · HTTPS i WebSocket w sieci bez internetu
 `Os. 1` · `2h` · UC-17, UC-18, UC-05 · **punkt kontrolny 16:00**
-- [ ] Laptop wystawia hotspot, a serwer Node serwuje PWA i `wss://` z certyfikatem `mkcert`.
+- [ ] Laptop łączy się z hotspotem Galaxy S24 (B13), a serwer Node serwuje PWA i `wss://` z certyfikatem `mkcert`.
 - [ ] Główny certyfikat `mkcert` zainstalowany na wszystkich telefonach demo. Instrukcja krok po kroku w `docs/DEMO_SETUP.md`.
 - [ ] Telefon bez internetu otwiera PWA z laptopa, ma dostęp do kamery i geolokalizacji, a połączenie `wss://` działa.
 - [ ] Plan awaryjny przetestowany: flaga `unsafely-treat-insecure-origin-as-secure`.
@@ -41,9 +41,9 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `1h` · UC-12, UC-26, UC-32, UC-33, UC-37
 - [ ] `seed.json`: 8–10 punktów w wybranej dzielnicy (woda, ładowanie, schron, apteka) z zapasami i liczbą osób.
 - [ ] Normy zużycia: woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h na agregat.
-- [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo.
-- [ ] Dane wczytywane jako zdarzenia podpisane kluczem „seed”, żeby przechodziły tę samą ścieżkę co reszta.
-- [ ] Jedno zgłoszenie `HAZARD` ze starą pozycją (np. fix sprzed 14 min), żeby na mapie sztabu było widać okrąg niepewności (C8).
+- [ ] 2 ekipy terenowe (pod MVP) i stałe pozycje telefonów A, B i C na potrzeby demo (`demoPhones` w `seed.json`, konfiguracja, a nie zdarzenia; B24).
+- [ ] Dane wczytywane jako zdarzenia podpisane kluczem „seed” (`seed/seed.key`, hex, B24), żeby przechodziły tę samą ścieżkę co reszta.
+- [ ] Jedno zgłoszenie `HAZARD` ze starą pozycją (fix sprzed 14 min), żeby na mapie sztabu było widać okrąg niepewności (C8). Opis w `seed.json` (`staleHazard`), a zdarzenie tworzy `npm run demo:stale` tuż przed pokazem, z `ts` = teraz (B24). Nie trafia do pierwszej migawki, bo przy stałym `ts` okrąg rósłby z każdą godziną od buildu.
 - [ ] Z tych samych zdarzeń przy budowaniu PWA liczona jest pierwsza migawka dołączona do aplikacji (B22).
 
 ---
@@ -102,7 +102,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 
 **Jako** mieszkaniec bez internetu **chcę** zobaczyć na mapie najbliższe punkty z wodą, prądem, schronieniem i lekami, **aby** wiedzieć, dokąd iść.
 - [ ] Kafelki jednej dzielnicy (zoom 12–17) są dołączone do aplikacji. W trybie samolotowym mapa się renderuje i nie pokazuje szarych pól w obszarze demo.
-- [ ] Punkty pochodzą z lokalnej bazy (T-03 i późniejsze sync). Każdy typ ma własną ikonę i kolor, a na ekranie jest legenda.
+- [ ] Punkty pochodzą z migawki: pierwszej, dołączonej do aplikacji (T-03), a potem z ostatniego sync z węzłem (B22). Każdy typ ma własną ikonę i kolor, a na ekranie jest legenda.
 - [ ] Dotknięcie punktu pokazuje nazwę, typ, status (otwarty, pełny, zamknięty) i stan zapasów.
 - [ ] Widać własną pozycję oraz własne zgłoszenia.
 
@@ -127,10 +127,10 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 - [ ] Zdarzenia wysyłane są w kolejności z UC-21.
 - [ ] *(MVP, C8)* **Pozycja z połączenia:** przy połączeniu węzeł zapisuje zdarzenie `PROXIMITY_FIX` z promieniem 50 m wokół schronu, tylko dla zdarzeń, których autorem jest ten telefon.
 
-### US-08 · Węzeł rozsyła nowe zdarzenia na żywo
+### US-08 · Węzeł rozsyła aktualny stan na żywo
 `Os. 1` · `2h`
 
-**Jako** koordynator **chcę**, żeby węzeł przyjmował zdarzenia od wielu telefonów naraz i od razu rozsyłał je do wszystkich podłączonych, **aby** każdy w schronie widział aktualny stan.
+**Jako** koordynator **chcę**, żeby węzeł przyjmował zdarzenia od wielu telefonów naraz i od razu rozsyłał nowy stan (migawkę) do wszystkich podłączonych, **aby** każdy w schronie widział aktualny stan.
 - [ ] Do węzła podłączone są 3 telefony i dashboard. Po zdarzeniu z telefonu A węzeł przelicza migawkę i rozsyła ją (`snapshot`) do B, C i dashboardu w < 2 s (B22: rozsyłamy migawkę, a nie surowe zdarzenia).
 - [ ] Węzeł zapisuje zdarzenia w SQLite przez `node:sqlite` (zapas: JSONL), więc restart nie gubi danych.
 - [ ] Węzeł weryfikuje podpisy przy imporcie (UC-30).
@@ -138,10 +138,10 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 ## UC-18 · Sync P2P przez animowany QR
 
 ### US-09 · Nadawanie danych animowanym kodem QR
-`Os. 2` · `2h`
+`Os. 1` · `2h` (przejęte od Os. 2, decyzja C1)
 
 **Jako** mieszkaniec z zebranymi zgłoszeniami **chcę** wyświetlić je jako animowany kod QR, **aby** przekazać je osobie obok, gdy nie ma żadnej sieci.
-- [ ] Przycisk „Przekaż dalej” buduje paczkę: zdarzenia posortowane według UC-21, serializacja CBOR i deflate.
+- [ ] Przycisk „Przekaż dalej” buduje paczkę: zawartość skrzynki nadawczej (B22) posortowana według UC-21, maks. ~8 KB, serializacja CBOR (bez `id`, `author` i `sig` jako surowe bajty, MODEL_DANYCH.md, pkt 7) i deflate.
 - [ ] Paczka jest dzielona na klatki po ≤ 400 B z nagłówkiem `(ID paczki, nr, K, hash paczki)`.
 - [ ] Klatki są wyświetlane w pętli z prędkością 5 fps, z korekcją błędów M.
 - [ ] Wake Lock nie pozwala wygasić ekranu, a aplikacja podpowiada „podkręć jasność”.
@@ -156,7 +156,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 - [ ] Po zebraniu K klatek aplikacja sprawdza hash paczki, rozpakowuje ją, przelicza `id`, weryfikuje podpisy i dopisuje zdarzenia do **swojej skrzynki** (`via: 'qr'`), więc od tej chwili niesie je dalej (B22).
 - [ ] Na koniec telefon wibruje i pokazuje podsumowanie, np. „Odebrano 20 zdarzeń (3 SOS)”.
 - [ ] 20 zdarzeń przechodzi w < 30 s, także przy ~20% zgubionych klatek. Test: zasłanianie ekranu ręką.
-- [ ] *(MVP, C8)* **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {device: nadawca, pos: pozycja odbiorcy, ts}` z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swoje ID urządzenia. To często dokładniejsza pozycja niż stary GPS nadawcy.
+- [ ] *(MVP, C8)* **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {subject: klucz nadawcy, pos: pozycja odbiorcy, radius, via: 'qr'}` (MODEL_DANYCH.md, pkt 3) z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swój klucz publiczny. Fix dotyczy tylko zdarzeń, których autorem jest nadawca (C8). To często dokładniejsza pozycja niż stary GPS nadawcy.
 
 ### US-11 · Odrzucanie sfałszowanych danych
 `Os. 1` · `0,5h`
@@ -171,7 +171,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 1` · `1,5h`
 
 **Jako** osoba wzywająca pomocy **chcę**, żeby przy słabym kanale moje SOS szło przed mniej ważnymi danymi, **aby** dotarło nawet wtedy, gdy przejdzie tylko część danych.
-- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne (`HAZARD` z `SURVEY.injured` oraz sam `SURVEY`, B6), potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze.
+- [ ] Funkcja `prioritize(events, budgetBytes?)` sortuje zdarzenia: SOS, potem medyczne (`SURVEY` z `injured: true` i `HAZARD`, do którego się odnosi, zgłoszenie przed ankietą; B6, B24), potem zasoby, potem reszta. W obrębie kategorii starsze idą pierwsze według `(ts, id)`.
 - [ ] Z budżetem bajtów funkcja zwraca najdłuższy prefiks, który się mieści.
 - [ ] Testy jednostkowe:
   - przy 1 KB wychodzą wszystkie SOS przed czymkolwiek innym,
@@ -201,7 +201,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `2h`
 
 **Jako** koordynator **chcę** widzieć jeden incydent zamiast pięciu zgłoszeń o tym samym, **aby** nie wysłać dwóch ekip w jedno miejsce.
-- [ ] Zgłoszenia przetwarzane są w kolejności czasu. Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
+- [ ] Zgłoszenia przetwarzane są w kolejności `(ts, id)` (MODEL_DANYCH.md, pkt 6). Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
 - [ ] Do łączenia używamy najlepszej znanej pozycji zgłoszenia (najmniejszy promień spośród zgłoszenia i `LOCATION_UPDATE`; w MVP także `LOCATION_CONFIRM` i `PROXIMITY_FIX`, C8).
 - [ ] **Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie.** Tworzy osobny incydent oznaczony „pozycja niepewna”. Gdy później przyjdzie dokładniejsza pozycja, klastrowanie liczy się od nowa.
 - [ ] Incydent pokazuje liczbę zgłoszeń i czas od pierwszego zgłoszenia.
@@ -251,19 +251,20 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `3,5h`
 
 **Jako** koordynator **chcę** mieć jedną mapę z incydentami i punktami, **aby** w kilka sekund ocenić sytuację w dzielnicy.
-- [ ] Dashboard na laptopie (przeglądarka, ta sama baza co węzeł).
+- [ ] Dashboard na laptopie (przeglądarka, bez własnego magazynu: pokazuje migawkę `staff` od węzła, B22).
 - [ ] Incydenty mają kolor według US-16. SOS mają osobną, pulsującą ikonę.
 - [ ] Incydent z niepewną pozycją jest rysowany jako **półprzezroczysty okrąg** o promieniu niepewności zamiast pinezki. Pozycje starsze niż 15 min mają etykietę „ostatnio widziany”. Okrąg kurczy się, gdy przyjdzie dokładniejsza pozycja.
 - [ ] Punkty mają znaczek z prognozą według US-18.
 - [ ] Panel boczny: lista incydentów posortowana według priorytetu (SOS najpierw) i wiarygodności.
-- [ ] Nowe zdarzenia pojawiają się na żywo przez WebSocket, bez przeładowania strony.
+- [ ] Zmiany pojawiają się na żywo (nowa migawka przez WebSocket, US-08), bez przeładowania strony.
 - [ ] Ciemny motyw o wysokim kontraście, czytelny z kilku metrów, czyli z projektora na scenie.
 
 ### US-20 · Szczegóły incydentu
 `Os. 3` · `1h`
 
 **Jako** koordynator **chcę** kliknąć incydent i zobaczyć jego szczegóły, **aby** podjąć decyzję bez szukania informacji.
-- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem; US-03) oraz źródło danych: WebSocket albo QR przez kuriera.
+- [ ] Panel szczegółów pokazuje kategorię, czas pierwszego i ostatniego zgłoszenia, liczbę zgłoszeń, rozbicie wiarygodności, wiek pozycji (z `pos.fixTs`) oraz drogę danych z `via` i `receivedAt` w migawce (B24): „na żywo” (`ws`) albo „przez kuriera, X min temu” (`relay`, `qr`).
+- [ ] Źródło pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem) dopiero w MVP, razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX` (C8, B24).
 - [ ] Miejsce na odpowiedzi z ankiety (UC-49) i poziom baterii (UC-50), które wypełnią się po zrobieniu MVP.
 
 ---
@@ -272,8 +273,8 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 
 | Os. | Historyjki | h |
 |---|---|---|
-| 1 · dane i węzeł | T-01, T-02, US-07, US-08, US-11, US-12, US-13, US-14 | 13 |
-| 2 · telefon mieszkańca | US-01…US-06, US-09, US-10 | 14 |
+| 1 · dane i węzeł | T-01, T-02, US-07, US-08, US-09, US-11, US-12, US-13, US-14 | 15 |
+| 2 · telefon mieszkańca | US-01…US-06, US-10 | 12 |
 | 3 · sztab i schron | T-03, US-15…US-20 | 12 |
 | **Razem** | 3 zadania techniczne + 20 historyjek | **39** |
 
@@ -290,7 +291,7 @@ Suma zgadza się z budżetem w USE_CASES.md: 34h na DEMO plus 5h fundamentu. Poz
 | Krok demo | Historyjki |
 |---|---|
 | 1. Wyłączamy internet | T-02, US-05 |
-| 2. A i B zgłaszają zalanie | US-01, US-03, US-04, US-15, US-16 |
-| 3. A przekazuje dane C przez QR | US-09, US-10, US-11, US-12 |
+| 2. A i B zgłaszają zalanie | US-03, US-04, US-15, US-16 |
+| 3. A wysyła SOS i przekazuje dane C przez QR | US-01, US-02, US-09, US-10, US-11, US-12 |
 | 4. C łączy się z hotspotem, sztab się zapełnia | US-07, US-08, US-18, US-19, US-20 |
 | 5. Dwie osoby offline zmieniają zapasy | US-13, US-17 |

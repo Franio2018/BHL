@@ -2,6 +2,8 @@
 
 > Uzupełnienie [USER_STORIES.md](USER_STORIES.md) (5.12). Historyjki mają oznaczenia `R-xx`, żeby nie myliły się z `US-xx`. Przy każdej jest sytuacja (A–D) i priorytet. **DEMO/US** oznacza, że historyjka już istnieje.
 >
+> **Priorytety to propozycje.** Historyjki bez odpowiednika w USE_CASES.md (R-02, R-05, R-06, R-07, R-09, R-11, R-13) nie mają godzin w budżecie ani miejsca na liście rezerwy MVP (DECYZJE A18). „DEMO” przy R-13 też jest propozycją: w USER_STORIES.md jest tylko `noLocation` z US-03.
+>
 > Powiązane: [MODEL_DANYCH.md](MODEL_DANYCH.md) (kontrakt danych, B22), [DECYZJE.md](DECYZJE.md) (B4, B5, B14, B16, B18, B22, C9), [JAKOSC_DANYCH.md](JAKOSC_DANYCH.md).
 >
 > **Aktualizacja 5.12 (~15:30):** sekcje 4 i 5 dostosowane do MODEL_DANYCH.md (B22): telefon ma skrzynkę nadawczą i migawkę od węzła zamiast pełnego dziennika, sync to `push` → `ack` zamiast wymiany list `id`, węzeł trzyma dziennik w SQLite. Przy okazji wyszły dwie luki w drodze powrotnej (sekcja 4, „Luki”).
@@ -75,7 +77,7 @@
 
 **Jako** ranny **chcę** zgłosić, że jest mi gorzej albo że jestem już bezpieczny, **aby** sztab wiedział, czy podnieść priorytet, czy odwołać pomoc.
 - [ ] Przyciski [Jest gorzej] i [Jestem bezpieczny]. Pierwszy podnosi priorytet incydentu, drugi to UC-10.
-- [ ] Nowe zdarzenie z tego samego telefonu aktualizuje istniejący incydent zamiast tworzyć nowy (B14).
+- [ ] Nowe zdarzenie z tego samego telefonu ma `ref` do SOS i aktualizuje jego stan zamiast tworzyć nowe wezwanie. Nowy `SOS` zawsze jest osobny, bo SOS się nie łączą (B14, `sosList` w MODEL_DANYCH.md).
 
 ### R-09 · „Nadal czekam”: sygnał, że żyję
 `A, B` i przejście do `C` · rezerwa MVP · ~1,5 h
@@ -101,7 +103,7 @@
 - [ ] Ewentualnie krótki opis do 30 znaków, bez polskich znaków (zgodność z SMS w P2).
 
 ### R-12 · „Czy jesteś w tym miejscu?”
-`B` · DEMO lub MVP (US-03, `LOCATION_CONFIRM`)
+`B` · MVP (US-03, `LOCATION_CONFIRM`, decyzja C8)
 - [ ] Jak w US-03. Jedno dotknięcie zamienia starą pozycję w potwierdzoną.
 
 ### R-13 · Brak zgody na lokalizację
@@ -307,7 +309,7 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 | Zmiany stanu: „jest gorzej”, „jestem bezpieczny” (R-08) | ✅ **na żywo** | tylko te sprzed skanu | tylko sprzed skanu | każda zmiana to nowy SMS | ❌ |
 | „Nadal czekam” / „brak kontaktu od 30 min” (R-09) | ✅ | ❌ ostatni sygnał to chwila skanu | ❌ | ❌ | ❌ |
 | Dane medyczne (R-15, P2) | ✅ | ✅ | ✅ | ❌ za mało miejsca | ❌ |
-| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, wiarygodność | ✅ czas zgłoszenia i wiarygodność; droga i czas dotarcia po uzupełnieniu migawki (wniosek 1) | jak w 1 | jak w 1 / ❔ ustnie = niska | jak w 1 | jak w 1 |
+| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, wiarygodność | ✅ czas zgłoszenia, wiarygodność, droga (`via`) i czas dotarcia (`receivedAt`) w migawce (B24, wniosek 1) | jak w 1 | jak w 1 / ❔ ustnie = niska | jak w 1 | jak w 1 |
 | Czy podpis jest prawidłowy | ✅ | ✅ | ✅ ze zdjęcia, ❌ ustnie | ✅ (klucz może być jeszcze nieznany) | ✅ (podpis świadka) |
 
 **Najważniejsza różnica:** droga 1 daje **obraz na żywo**: zmiany stanu, sygnał „nadal czekam”, alarm „brak kontaktu”. Wszystkie pozostałe drogi dają **zdjęcie stanu z jednej chwili**, a dashboard musi to pokazać, np. „stan sprzed 47 min, dotarł przez kuriera”.
@@ -335,7 +337,7 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 | ⏳ **„Nie wiemy, czy dotarło”** | Między „przekazane” a potwierdzeniem | komunikat zachęca: „Pokaż swój kod QR osobie obok, włącz sygnał »Jestem tutaj«” (R-06, R-07) |
 
 ### Wnioski do planu
-1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. Węzeł zapisuje już lokalnie `receivedAt` i `via`, ale **`SosState` i `Incident` w migawce ich nie mają**. Propozycja: dodać `receivedAt` i `via` do obu typów (osoba od modelu danych), a w US-20 wyświetlić (~0,5 h).
+1. **Dashboard musi pokazywać drogę i wiek informacji** przy każdym incydencie: „na żywo” albo „stan sprzed X min, przez kuriera”. Bez tego dyspozytor potraktuje stary stan jak aktualny. ✅ **B24:** `SosState` i `Incident` w migawce mają `via` (`ws` na żywo, `relay` lub `qr` przez kuriera) i `receivedAt`, a US-20 je wyświetla (~0,5 h).
 2. **R-06 (QR tekstowy) powinien zawierać i tekst, i podpisane zdarzenie.** Wtedy zdjęcie kodu staje się pełnoprawną drogą 4: każdy telefon może zostać kurierem.
 3. ✅ **Węzeł odsyła `ack` z przyjętymi `id`**: jest w MODEL_DANYCH.md. To źródło statusu „dotarło do sztabu” na drodze 1. Na pozostałych drogach potrzebne są `mine` i `receipts` (sekcja 4, „Luki”).
 4. **Na scenie:** „ISKRA nie zastępuje 112. Działa wtedy, gdy 112 nie działa, a każdą dostępną drogą próbuje przekazać zgłoszenie dalej”.
