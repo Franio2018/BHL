@@ -17,6 +17,7 @@ import kotlin.random.Random
 import pl.jjboss.iskra.mesh.BagEntry
 import pl.jjboss.iskra.mesh.EndpointInfo
 import pl.jjboss.iskra.mesh.Event
+import pl.jjboss.iskra.mesh.LocationPolicy
 import pl.jjboss.iskra.mesh.MeshCore
 import pl.jjboss.iskra.mesh.MeshListener
 import pl.jjboss.iskra.mesh.MeshMode
@@ -59,6 +60,7 @@ object MeshRuntime {
     private val session = SessionId()
     private var nearby: NearbyLink? = null
     private var discovery: NodeDiscovery? = null
+    private var fixes: FixSource? = null
     private var radio: Radio? = null
     private var nodeInFlight = false
     private var lastExpire = 0L
@@ -110,6 +112,7 @@ object MeshRuntime {
         SeedAssets.snapshot(app)?.let { Log.i(TAG, "migawka startowa: ${SeedSnapshot.install(bag, it, trusted, System.currentTimeMillis()).code}") }
         val c = MeshCore(bag, Signer.of(identity), trusted, log = { Log.i(TAG, it) })
         c.listener = fanOut
+        c.battery = { battery }
         nodeLink = NodeLink(bag, c.opts, http)
         core = c
         Log.i(TAG, "rdzeń gotowy: klucz ${identity.publicKeyHex.take(16)}${if (identity.created) " (nowy)" else ""}, torba ${bag.all().size}")
@@ -145,6 +148,7 @@ object MeshRuntime {
         val c = ensure(context)
         onRadioChange = onChange
         if (nearby == null) nearby = NearbyLink(app, c, ::post)
+        if (fixes == null) fixes = FixSource(app, handler.looper) { f -> post { c.onFix(f) } }
         if (discovery == null) discovery = NodeDiscovery(app) { post { nodeKick() } }.also { it.start() }
         handler.removeCallbacks(tickLoop)
         handler.post(tickLoop)
@@ -159,6 +163,8 @@ object MeshRuntime {
         nearby = null
         discovery?.stop()
         discovery = null
+        fixes?.want(false)
+        fixes = null
         radio = null
         onRadioChange = null
     }
@@ -178,6 +184,8 @@ object MeshRuntime {
                     lastExpire = now
                     c.expire()
                 }
+                // W-05.8: GPS tylko, gdy UI na wierzchu (SOS bierze ostatni fix) albo jest własne otwarte zgłoszenie
+                fixes?.want(foreground || LocationPolicy.wanted(c.bag, c.self, now))
                 val modeBefore = scheduler.mode
                 val r = scheduler.update(SchedulerInput.from(c.bag, now, foreground, battery, c.lastPeerAt))
                 nearby?.apply(r, endpointInfo(c, now), now)

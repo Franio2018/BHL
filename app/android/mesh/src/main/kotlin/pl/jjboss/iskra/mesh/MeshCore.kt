@@ -62,6 +62,13 @@ class MeshCore(
     val counters = MeshCounters()
     var listener: MeshListener = object : MeshListener {}
 
+    /** Bateria w procentach z `BatteryManager` (W-50.1); null = nie wiadomo. */
+    var battery: () -> Int? = { null }
+
+    /** Ostatni fix GPS (W-05.8); wtyczka oddaje go UI do SOS i zgłoszeń. */
+    var lastFix: Fix? = null
+        private set
+
     private class Peer(val session: GossipSession, val peerSession: String)
 
     private val peers = LinkedHashMap<String, Peer>() // endpointId → sesja
@@ -85,7 +92,7 @@ class MeshCore(
     fun publish(type: String, data: Map<String, Any?>, holdMs: Long? = null): BagEntry {
         require(type in PUBLISHABLE) { "telefon nie wydaje zdarzeń $type" }
         val now = clock()
-        val event = signer.createEvent(type, now, data)
+        val event = signer.createEvent(type, now, withBattery(type, data))
         var hold = holdMs ?: if (type in HELD) HOLD_MS else 0L
         event.ref?.let { ref ->
             val r = bag.get(ref)
@@ -99,6 +106,30 @@ class MeshCore(
         listener.onBagChanged()
         listener.onStatusChanged()
         return r.entry
+    }
+
+    /** W-50.1: SOS i `HAZARD` dostają `battery` z systemu (świeższe niż to, co podało UI). */
+    private fun withBattery(type: String, data: Map<String, Any?>): Map<String, Any?> {
+        if (type !in HELD) return data
+        val b = battery()?.coerceIn(0, 100) ?: return data
+        return data + ("battery" to b.toLong())
+    }
+
+    /**
+     * Nowy fix GPS (W-05.8): zapamiętuje go i dosyła `LOCATION_UPDATE` do własnych zgłoszeń, dla których
+     * jest wyraźnie lepszy ([LocationPolicy]). Zwraca nowe uzupełnienia.
+     */
+    fun onFix(fix: Fix): List<BagEntry> {
+        if (lastFix.let { it == null || fix.fixTs >= it.fixTs }) lastFix = fix
+        val now = clock()
+        return LocationPolicy.targets(bag, self, fix, now).mapNotNull { ref ->
+            try {
+                publish("LOCATION_UPDATE", mapOf("ref" to ref.hexToBytes(), "pos" to fix.toPos()))
+            } catch (e: IllegalArgumentException) {
+                log("LOCATION_UPDATE do ${ref.take(16)}: ${e.message}") // np. limit autora w Ingest
+                null
+            }
+        }
     }
 
     /** „Cofnij”: usuwa własne zdarzenie, póki trwa okno; nic nie wyszło z telefonu. */

@@ -34,6 +34,38 @@ describe('TsMeshApi', () => {
     expect(toPermissionsState({ granted: true, missing: [] })).toEqual({ location: 'granted', nearby: 'granted' });
   });
 
+  it('zgody: bez wtyczki systemowej powiadomień i baterii nie ma w stanie (kreator ich nie pokaże jako odmowy)', async () => {
+    const a = await api();
+    const p = await a.requestPermissions({ kinds: ['notifications'] });
+    expect(p.notifications).toBeUndefined();
+    expect(p.nearby).toBe('prompt');
+  });
+
+  it('zgody: powiadomienia i bateria z wtyczki `Mesh`, odmowa po prośbie → „denied”', async () => {
+    const m = await Mesh.open({ dbName: uniqueDb('api-perm'), plugin, fetch: noNode, quiet: true });
+    let exempt = false;
+    const asked: string[][] = [];
+    const state = () => ({ nearby: 'granted', location: 'granted', notifications: 'granted', battery: exempt ? 'granted' : 'prompt' }) as const;
+    const system = {
+      checkPermissions: async () => state(),
+      // jak MeshPlugin.kt: odpowiada po zamknięciu okna systemu
+      requestPermissions: async (o: { kinds: string[] }) => {
+        asked.push(o.kinds);
+        return state();
+      },
+    };
+    const a = new TsMeshApi(m, { system });
+
+    expect(await a.permissions()).toMatchObject({ notifications: 'granted', battery: 'prompt', nearby: 'prompt' });
+    // Android < 13: zgody na powiadomienia nie ma, wtyczka mówi „granted” i kreator idzie dalej
+    expect((await a.requestPermissions({ kinds: ['notifications'] })).notifications).toBe('granted');
+    // człowiek zamknął okno baterii bez zgody
+    expect((await a.requestPermissions({ kinds: ['battery'] })).battery).toBe('denied');
+    exempt = true;
+    expect((await a.requestPermissions({ kinds: ['battery'] })).battery).toBe('granted');
+    expect(asked).toEqual([['notifications'], ['battery'], ['battery']]);
+  });
+
   it('publish zapisuje w torbie przed powrotem; SOS i HAZARD mają okno „Cofnij”', async () => {
     const a = await api();
     const { id } = await a.publish({ type: 'HAZARD', data: hazardData({ category: 'fire' }) });

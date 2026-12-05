@@ -5,6 +5,7 @@
 import { Capacitor } from '@capacitor/core';
 import { trustedSet, type NodesFile } from '@iskra/core';
 import { DEFAULT_NODE_URL, Mesh } from '../mesh/mesh.ts';
+import { MeshNative } from '../mesh/kotlin-mesh-api.ts';
 import { TsMeshApi, lazyMeshApi } from '../mesh/mesh-api.ts';
 import nodes from '../../../seed/nodes.json';
 import { FakeMesh } from './fake-mesh.ts';
@@ -55,7 +56,7 @@ export const nodeUrl: string | undefined =
 export const realMesh: Promise<Mesh> | undefined = native ? Mesh.open({ nodeUrl, trustedNodes }) : undefined;
 
 export const mesh: MeshApi = realMesh
-  ? lazyMeshApi(realMesh.then((m) => new TsMeshApi(m, { fix: () => fix, battery: () => battery })))
+  ? lazyMeshApi(realMesh.then((m) => new TsMeshApi(m, { fix: () => fix, battery: () => battery, system: MeshNative })))
   : fakeMesh;
 
 // Atrapa sama oddaje torbę co 10 s (jak W-17.1). Na telefonie robi to warstwa A2 (co 5 s).
