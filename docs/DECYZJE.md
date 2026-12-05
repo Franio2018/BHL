@@ -310,7 +310,7 @@ Zadanie (czwarte wyzwanie) mówi o czasie przetrwania „odciętego od świata o
 - **Kto:** Os. 3 (dane startowe) + cały zespół (prezentacja), Os. 1 (pkt 3) · **Decyzja:** ______
 
 #### B24. Pytania do osoby od modelu danych
-Zebrane przy przeglądzie spójności dokumentów (PR #6). Oba wymagają zmiany albo doprecyzowania [MODEL_DANYCH.md](MODEL_DANYCH.md), więc rozstrzyga osoba od modelu danych.
+Zebrane przy przeglądzie spójności dokumentów (PR #6). Wszystkie wymagają zmiany albo doprecyzowania [MODEL_DANYCH.md](MODEL_DANYCH.md), więc rozstrzyga osoba od modelu danych.
 1. **US-20: droga danych i źródło pozycji.** US-20 chce pokazać „źródło i wiek pozycji (GPS, potwierdzona przez osobę, z przekazania QR, z połączenia ze schronem) oraz źródło danych: WebSocket albo QR przez kuriera”. Węzeł zapisuje lokalnie `receivedAt` i `via` (MODEL_DANYCH.md, pkt 5), ale `Incident` i `SosState` w migawce ich nie mają, a `Pos` nie ma źródła pozycji. Ta sama uwaga jest w HISTORIE_RANNY.md („Wnioski do planu”, pkt 1).
    - **Opcja a:** dodać `via` i `receivedAt` do `Incident` i `SosState`; źródło pozycji zostaje w MVP (razem z `LOCATION_CONFIRM` i `PROXIMITY_FIX`, C8).
    - **Opcja b:** bez zmian w modelu; US-20 pokazuje tylko wiek pozycji i promień, a drogę danych przenosimy do rezerwy MVP.
