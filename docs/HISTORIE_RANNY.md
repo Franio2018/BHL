@@ -309,7 +309,7 @@ Kilka dróg może działać naraz. To samo zgłoszenie dostarczone drogą 1 i 2 
 | Zmiany stanu: „jest gorzej”, „jestem bezpieczny” (R-08) | ✅ **na żywo** | tylko te sprzed skanu | tylko sprzed skanu | każda zmiana to nowy SMS | ❌ |
 | „Nadal czekam” / „brak kontaktu od 30 min” (R-09) | ✅ | ❌ ostatni sygnał to chwila skanu | ❌ | ❌ | ❌ |
 | Dane medyczne (R-15, P2) | ✅ | ✅ | ✅ | ❌ za mało miejsca | ❌ |
-| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, wiarygodność | ✅ czas zgłoszenia i wiarygodność; droga i czas dotarcia po uzupełnieniu migawki (wniosek 1) | jak w 1 | jak w 1 / ❔ ustnie = niska | jak w 1 | jak w 1 |
+| **Metadane jakości:** droga, czas zgłoszenia i czas dotarcia, wiarygodność | ✅ czas zgłoszenia, wiarygodność, droga (`via`) i czas dotarcia (`receivedAt`) w migawce (B24, wniosek 1) | jak w 1 | jak w 1 / ❔ ustnie = niska | jak w 1 | jak w 1 |
 | Czy podpis jest prawidłowy | ✅ | ✅ | ✅ ze zdjęcia, ❌ ustnie | ✅ (klucz może być jeszcze nieznany) | ✅ (podpis świadka) |
 
 **Najważniejsza różnica:** droga 1 daje **obraz na żywo**: zmiany stanu, sygnał „nadal czekam”, alarm „brak kontaktu”. Wszystkie pozostałe drogi dają **zdjęcie stanu z jednej chwili**, a dashboard musi to pokazać, np. „stan sprzed 47 min, dotarł przez kuriera”.
