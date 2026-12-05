@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
+import type { HazardCategory } from '@iskra/core';
 import { mesh } from './api/index.ts';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
 import { Home } from './screens/Home.tsx';
+import { Report, Reported } from './screens/Report.tsx';
+import { Sos } from './screens/Sos.tsx';
 
-export type Screen = { name: 'consent' } | { name: 'home' } | { name: 'todo'; title: string };
+export type Screen =
+  | { name: 'consent' }
+  | { name: 'home'; notice?: string }
+  | { name: 'sos'; id: string }
+  | { name: 'report' }
+  | { name: 'reported'; id: string; category: HazardCategory }
+  | { name: 'todo'; title: string };
 export type Nav = (s: Screen) => void;
 
 export function App() {
@@ -25,7 +34,13 @@ export function App() {
         />
       );
     case 'home':
-      return <Home nav={setScreen} />;
+      return <Home nav={setScreen} notice={screen.notice} />;
+    case 'sos':
+      return <Sos id={screen.id} nav={setScreen} />;
+    case 'report':
+      return <Report nav={setScreen} />;
+    case 'reported':
+      return <Reported id={screen.id} category={screen.category} nav={setScreen} />;
     case 'todo':
       return (
         <main className="screen">
