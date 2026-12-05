@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { addOfflineBasemap } from './basemap.ts';
 import { radius, type PointState, type Pos } from '@iskra/core';
 import { forecastText, stockLine, type UrgentItem } from './model.ts';
 
@@ -18,6 +19,7 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
 
   useEffect(() => {
     const m = L.map(el.current!, { zoomControl: true, attributionControl: false }).setView([52.2165, 20.988], 15);
+    addOfflineBasemap(m);
     L.control.scale({ imperial: false }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
