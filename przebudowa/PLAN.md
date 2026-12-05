@@ -6,13 +6,13 @@
 
 ## 0. Wersja minimalna na hackathon (do zamrożenia kodu 6.12, 09:00)
 
-**Stan 5.12 wieczorem:** w repo nie ma kodu, potwierdzony jest 1 telefon z Androidem (S24), zespół nie zna Kotlina, a [docs/WYKONALNOSC.md](../docs/WYKONALNOSC.md) już dla starego, mniejszego planu wyliczył lukę ~25%. Pełny plan (Kotlin, Room, BouncyCastle, CBOR w dwóch językach, latarnia, LoRa, SMS, mDNS, symulator) jest kilka razy większy. Dlatego na jutro budujemy tylko rdzeń, który pokazuje to, o co prosił mentor: **dwa obce telefony same wymieniają zgłoszenia, bez klikania**.
+**Stan 5.12 wieczorem:** w repo nie ma kodu, zespół ma **1 telefon z Androidem (Galaxy S24) i 2 iPhone'y**, zespół nie zna Kotlina, a [docs/WYKONALNOSC.md](../docs/WYKONALNOSC.md) już dla starego, mniejszego planu wyliczył lukę ~25%. Pełny plan (Kotlin, Room, BouncyCastle, CBOR w dwóch językach, latarnia, LoRa, SMS, mDNS, symulator) jest kilka razy większy. Dlatego na jutro budujemy tylko rdzeń, który pokazuje to, o co prosił mentor: **dwa obce telefony same wymieniają zgłoszenia, bez klikania**.
 
 ### 0.1 Bramka go / no-go
 | Kiedy | Co | Gotowe, gdy | Jeśli nie |
 |---|---|---|---|
-| **teraz** | zebrać **co najmniej 2, lepiej 3–4 telefony z Androidem** i Usługami Google Play; zainstalować Android Studio i zrobić pierwszy build Gradle, póki jest internet | tabela w SPRZET_I_SRODOWISKO.md, pkt 1, wypełniona; `npx cap run android` działa | bez 2 telefonów radio idzie na slajd, wracamy do planu z `docs/` |
-| **do ~22:00** | spike S-1 w wersji minimalnej: Capacitor + wtyczka Nearby, dwa telefony w trybie samolotowym z włączonym Bluetooth i Wi-Fi wysyłają sobie 1 KB w obie strony, **bez kliknięcia** | log z czasem połączenia | **wracamy do planu z `docs/`** (PWA, QR, Wi-Fi węzła), a przebudowa idzie na slajd „następna wersja” |
+| **do ~21:00** | **pożyczyć drugi telefon z Androidem** i Usługami Google Play (inna drużyna, mentor, organizatorzy, rodzina). iPhone'y się nie liczą: iOS nie ma Nearby Connections. Emulator Androida też nie: nie ma Bluetootha ani Wi-Fi Direct, więc Nearby w nim nie działa. Równolegle zainstalować Android Studio i zrobić pierwszy build Gradle, póki jest internet | 2 telefony z Androidem w tabeli w SPRZET_I_SRODOWISKO.md, pkt 1; `npx cap run android` działa | **plan awaryjny z sekcji 0.5** |
+| **do ~22:00** | spike S-1 w wersji minimalnej: Capacitor + wtyczka Nearby, dwa telefony w trybie samolotowym z włączonym Bluetooth i Wi-Fi wysyłają sobie 1 KB w obie strony, **bez kliknięcia** | log z czasem połączenia | **plan awaryjny z sekcji 0.5**, a przebudowa idzie na slajd „następna wersja” |
 
 ### 0.2 Co robimy inaczej niż w pełnym planie
 | Pełny plan | Wersja minimalna | Dlaczego |
@@ -43,6 +43,18 @@ Bez zmian względem pełnego planu: format zdarzenia z [MODEL_DANYCH.md](MODEL_D
 | Pierwszy build Android Studio i Gradle zajmuje 1–2 h | instalujemy teraz, równolegle z kodem `core/` |
 | Dwa komplety dokumentów (`CLAUDE.md` + `docs/` kontra `przebudowa/`) mylą agentów | decyzja O-10 przed pierwszą linijką kodu; po niej [ZASADY_DLA_AI.md](ZASADY_DLA_AI.md) z tą sekcją zastępuje `CLAUDE.md` |
 | Jury pyta: „obcy czytają pozycję z mojego SOS?” | odpowiedź z O-3 na slajdzie: w kolejnej wersji dokładna pozycja szyfrowana kluczem sztabu (X25519) |
+
+### 0.5 Plan awaryjny: 1 Android + 2 iPhone'y
+Jeśli do ~21:00 nie ma drugiego Androida albo spike S-1 nie przejdzie, **budujemy według planu z `docs/` (PWA + Wi-Fi węzła)**, bo PWA działa także na iPhone'ach. Wtedy mamy 3 telefony na scenie zamiast jednego. Odpowiedź na zarzut mentora („każdy musiałby skanować QR”) dajemy bez radia:
+
+| Element | Co robimy |
+|---|---|
+| **Telefony** | S24 i oba iPhone'y uruchamiają tę samą PWA. iPhone: zainstalować profil z `rootCA.pem` (mkcert), potem Ustawienia → Ogólne → To urządzenie → Ustawienia zaufania certyfikatów → włączyć pełne zaufanie. Sprawdzić `https://` i `wss://` w Safari i po dodaniu do ekranu początkowego. |
+| **Ograniczenia iOS** | Brak `BarcodeDetector` (QR tylko przez `jsQR`) i Battery API (pole `battery` pomijamy). Uwaga na B-1 z [docs/WYKONALNOSC.md](../docs/WYKONALNOSC.md): jeśli S24 jest hotspotem, nie wchodzi w tryb samolotowy, więc rolę „telefonu bez sieci” grają iPhone'y. |
+| **Wymiana bez klikania** | Protokół plotki z [PROTOKOL_MESH.md](PROTOKOL_MESH.md), pkt 3–4 (`hello` / `have` / `want` / `events`) piszemy w `core/` **niezależnie od transportu**. Na scenie transportem jest Wi-Fi węzła: zgłoszenie z jednego telefonu samo pojawia się na pozostałych, bez żadnego kliknięcia. |
+| **Symulator na dashboardzie** (N-12 przeniesione z rezerwy do zakresu) | 30 wirtualnych telefonów chodzi po mapie dzielnicy i wymienia zdarzenia **tym samym kodem z `core/`**. Widać falę rozchodzenia się zgłoszenia i SOS docierający do schronu. To wizualna odpowiedź na zarzut mentora. |
+| **QR** | Zostaje jako kanał awaryjny, nie jako główna historia na scenie. |
+| **Na slajdzie** | „W wersji natywnej na Androida transportem jest Bluetooth i Wi-Fi Direct (Nearby Connections). Protokół i format zdarzeń są już gotowe, zmienia się tylko warstwa przesyłania.” Plus latarnia, LoRa i SMS z [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md) jako plany rozwoju. |
 
 ## Definicja „gotowe” (każda historyjka)
 1. Działa na **prawdziwych telefonach** w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi (nie tylko w emulatorze).
