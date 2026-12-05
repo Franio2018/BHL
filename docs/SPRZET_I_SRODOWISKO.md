@@ -10,14 +10,14 @@
 | Telefon bramki SMS | 1 (może być jednym z powyższych w demo) | Android, karta SIM z SMS-ami | odbiór SOS SMS-em |
 | Kable USB-C | po 1 na telefon | z transmisją danych | `adb`, `scrcpy`, ładowanie |
 
-**Stan na 5.12:** potwierdzony 1 telefon (Galaxy S24, zob. audyt wykonalności wersji 1, B-2, tag `v1-pwa`). Uzupełnijcie tabelę:
+**Stan na 5.12 wieczorem:** zespół ma **1 telefon z Androidem (Galaxy S24) i 2 iPhone'y**. Do meshu przez Nearby nadaje się tylko S24, więc brakuje co najmniej jednego Androida. Emulator Androida go nie zastąpi (nie ma Bluetootha ani Wi-Fi Direct). Jeśli drugiego Androida nie będzie do ~21:00, obowiązuje plan awaryjny z [PLAN.md](PLAN.md), sekcja 0.5 (PWA na wszystkich trzech telefonach, wersja 1 z tagu `v1-pwa`). Uzupełnijcie tabelę:
 
-| Osoba | Model | Android | Google Play | Bluetooth 5 / Coded PHY | Może być w demo |
+| Osoba | Model | System | Google Play | Bluetooth 5 / Coded PHY | Może być w demo |
 |---|---|---|---|---|---|
-| | Galaxy S24 | | tak | | tak |
-| | | | | | |
-| | | | | | |
-| | | | | | |
+| | Galaxy S24 | Android | tak | | tak |
+| | iPhone | iOS | nie | nie dotyczy | tylko w planie awaryjnym (PWA) |
+| | iPhone | iOS | nie | nie dotyczy | tylko w planie awaryjnym (PWA) |
+| | *(pożyczony Android?)* | | | | |
 
 Skąd wziąć brakujące: telefony rodziny i znajomych na czas testów, używane telefony z Androidem 10+ (najtańsze modele z Bluetooth 5 wystarczą). **iPhone'y się nie nadają** (zob. [ARCHITEKTURA.md](ARCHITEKTURA.md), pkt 6).
 
