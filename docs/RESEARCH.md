@@ -8,6 +8,8 @@
 | **Meshtastic** | Tanie radia LoRa z zasięgiem rzędu kilometrów, bez sieci komórkowej. | Wymaga dodatkowego sprzętu i też służy głównie do wiadomości. |
 | **Serval Mesh** | Rozproszona sieć oparta o Wi-Fi między telefonami. | Zasięg rzędu ~100 m między telefonami, mocno zależny od przeszkód. Ostatnie wydanie pochodzi z 2016 r. |
 | **Ditto** | Komercyjna synchronizacja danych w modelu CRDT między urządzeniami przez Bluetooth, Wi-Fi i LAN, bez chmury. Używana m.in. w lotnictwie i wojsku. | To SDK dla firm (płatna licencja), a nie gotowy system dla mieszkańców. Nie ma transportu przez QR i SMS ani weryfikacji zgłoszeń. |
+| **Secure Scuttlebutt (SSB, aplikacja Manyverse)** | Sieć społecznościowa offline-first. Każde urządzenie prowadzi własny dziennik wpisów podpisanych Ed25519, do którego tylko się dopisuje. Dzienniki rozchodzą się „plotkowo” przez sieć lokalną i węzły pośredniczące, także z przesiadką przez kuriera. | Najbliższy nam **model danych**, ale to sieć społecznościowa: nie ma zgłoszeń, mapy, zasobów ani sztabu. Każdy uczestnik replikuje całe dzienniki obserwowanych osób, a ISKRA na telefonie trzyma tylko skrzynkę nadawczą i migawkę (B22). |
+| **Nostr** | Protokół zdarzeń podpisanych kluczem autora: `id` to SHA-256 z kanonicznej serializacji zdarzenia, a przekazują je przekaźniki (relays). | Bardzo podobna **koperta zdarzenia** (Nostr ma podpisy Schnorra na secp256k1, my Ed25519), ale protokół wymaga przekaźników w internecie. Nie ma transportu offline ani logiki kryzysowej. |
 | **ATAK / CivTAK** | Mapa offline i wspólny obraz sytuacji dla służb, często łączona z radiami Meshtastic. | Narzędzie dla przeszkolonych zespołów: złożony interfejs, tylko Android. Nie zbiera zgłoszeń od mieszkańców i nie odsiewa fałszywych alarmów. |
 | **Ushahidi / Sahana Eden** | Mapowanie kryzysów ze zgłoszeń przez SMS, e-mail i WWW. Sahana zarządza zgłoszeniami. | Weryfikacja zgłoszeń jest ręczna i staje się wąskim gardłem. W Kenii (Uchaguzi) z 5140 zgłoszeń zweryfikowano 2700. |
 | **Apple SOS przez satelitę** | Własna kompresja krótkich wiadomości, łącze rzędu 30–100 B/s. Zamiast tekstu wysyła odpowiedzi na ankietę, poziom baterii, lokalizację i Medical ID. | Działa tylko na iPhone’ach i wymaga widoku nieba. |
@@ -15,7 +17,7 @@
 | **Ukraina: Punkty Niezłamności (aplikacja Diia)** | Mapa punktów z ogrzewaniem, prądem i internetem, do pobrania offline. Państwo audytuje punkty. | Mapa jest tylko do czytania i aktualizuje ją centrala. |
 | **Projekty hackathonowe** (SafeTampa, CrisisOps, OpenRescue) | PWA z IndexedDB i kolejką synchronizacji. | W przejrzanych projektach hackathonowych **nie znaleźliśmy CRDT**. Jeden z autorów sam wskazuje edycję tego samego zasobu przez dwie osoby offline jako nierozwiązany problem. |
 
-**Wniosek:** CRDT i synchronizacja bez chmury już istnieją (Ditto), podobnie jak mapy offline dla służb (ATAK). Nie znaleźliśmy jednak rozwiązania, które łączy je **dla mieszkańców, na zwykłych telefonach, bez dodatkowego sprzętu i licencji**, razem z transportem przez animowany QR (SMS w planach rozwoju) oraz automatyczną weryfikacją zgłoszeń. To wyróżnik ISKRY.
+**Wniosek:** CRDT i synchronizacja bez chmury już istnieją (Ditto), podobnie jak mapy offline dla służb (ATAK) i dziennik podpisanych zdarzeń z ID liczonym z treści (SSB, Nostr). Nie wymyślamy tego modelu, tylko korzystamy ze sprawdzonego wzorca. Nie znaleźliśmy jednak rozwiązania, które łączy je **dla mieszkańców, na zwykłych telefonach, bez dodatkowego sprzętu i licencji**, razem z transportem przez animowany QR (SMS w planach rozwoju) oraz automatyczną weryfikacją zgłoszeń. To wyróżnik ISKRY.
 
 ## Co przejmujemy
 
@@ -54,6 +56,8 @@ Rozważaliśmy **Automerge**, ale go odrzuciliśmy: to ciężki moduł WASM, syn
 - [RSF: komunikatory mesh](https://resources.rsf.org/need-to-communicate-while-offline-try-a-mesh-messaging-app/)
 - [Serval Project (Wikipedia)](https://en.wikipedia.org/wiki/Serval_project)
 - [Ditto: synchronizacja peer-to-peer](https://ditto.com/)
+- [Secure Scuttlebutt](https://scuttlebutt.nz/)
+- [Nostr: NIP-01, format zdarzenia](https://github.com/nostr-protocol/nips/blob/master/01.md)
 - [CivTAK / ATAK](https://www.civtak.org/)
 - [Architektura sieci ze smartfonów po katastrofie (IIT Kanpur)](https://www.cse.iitk.ac.in/users/amitangshu/TOIT_paper_revised.pdf)
 - [LoRa MANET z aplikacją kryzysową (arXiv)](https://arxiv.org/pdf/2509.22568)
