@@ -10,6 +10,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 🧩 Historyjki użytkownika (DEMO): [docs/USER_STORIES.md](docs/USER_STORIES.md)
 🔍 Analiza podobnych rozwiązań: [docs/RESEARCH.md](docs/RESEARCH.md)
 💡 Propozycje do decyzji (lista „Hot”, przyciski, uzasadnienie CRDT bez Automerge, ryzyko HTTPS): [docs/PROPOZYCJE.md](docs/PROPOZYCJE.md)
+❓ Otwarte pytania projektowe (17 pytań z rekomendacjami i miejscem na decyzję): [docs/OTWARTE_PYTANIA.md](docs/OTWARTE_PYTANIA.md)
 
 ---
 
