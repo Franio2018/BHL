@@ -1,10 +1,52 @@
 # Plan budowy
 
-> Etapy, spike'i, historyjki z kryteriami akceptacji, podział pracy, testy i ryzyka. Czas nie jest ograniczeniem, więc kolejność wynika z ryzyka: **najpierw sprawdzamy na telefonach to, czego nie da się sprawdzić na papierze**, potem budujemy.
+> Etapy, spike'i, historyjki z kryteriami akceptacji, podział pracy, testy i ryzyka. Kolejność wynika z ryzyka: **najpierw sprawdzamy na telefonach to, czego nie da się sprawdzić na papierze**, potem budujemy.
+>
+> **Na hackathon obowiązuje wersja minimalna z sekcji 0.** Pełny plan (sekcje 1–8) to docelowa ISKRA 2.0, a do 09:00 6.12 się nie zmieści.
+
+## 0. Wersja minimalna na hackathon (do zamrożenia kodu 6.12, 09:00)
+
+**Stan 5.12 wieczorem:** w repo nie ma kodu, potwierdzony jest 1 telefon z Androidem (S24), zespół nie zna Kotlina, a [docs/WYKONALNOSC.md](../docs/WYKONALNOSC.md) już dla starego, mniejszego planu wyliczył lukę ~25%. Pełny plan (Kotlin, Room, BouncyCastle, CBOR w dwóch językach, latarnia, LoRa, SMS, mDNS, symulator) jest kilka razy większy. Dlatego na jutro budujemy tylko rdzeń, który pokazuje to, o co prosił mentor: **dwa obce telefony same wymieniają zgłoszenia, bez klikania**.
+
+### 0.1 Bramka go / no-go
+| Kiedy | Co | Gotowe, gdy | Jeśli nie |
+|---|---|---|---|
+| **teraz** | zebrać **co najmniej 2, lepiej 3–4 telefony z Androidem** i Usługami Google Play; zainstalować Android Studio i zrobić pierwszy build Gradle, póki jest internet | tabela w SPRZET_I_SRODOWISKO.md, pkt 1, wypełniona; `npx cap run android` działa | bez 2 telefonów radio idzie na slajd, wracamy do planu z `docs/` |
+| **do ~22:00** | spike S-1 w wersji minimalnej: Capacitor + wtyczka Nearby, dwa telefony w trybie samolotowym z włączonym Bluetooth i Wi-Fi wysyłają sobie 1 KB w obie strony, **bez kliknięcia** | log z czasem połączenia | **wracamy do planu z `docs/`** (PWA, QR, Wi-Fi węzła), a przebudowa idzie na slajd „następna wersja” |
+
+### 0.2 Co robimy inaczej niż w pełnym planie
+| Pełny plan | Wersja minimalna | Dlaczego |
+|---|---|---|
+| P3: rdzeń w Kotlinie (`MeshService`, Codec, Ingest, Bag, Room, BouncyCastle) | **Cała logika w TypeScripcie** w WebView: `core/` (CBOR przez `cborg`, `@noble/ed25519`), torba w IndexedDB (Dexie) | jeden język, jedna implementacja formatu, bez wektorów TS ↔ Kotlin |
+| Wtyczka `Mesh` z pkt 6 | **Cienka wtyczka `Nearby`** (~200 linii Kotlina): `start()`, `stop()`, `send(endpointId, bytes)`, zdarzenia `found`, `connected`, `disconnected`, `bytes`. Auto-akceptacja połączeń. Logika sesji (`hello`/`have`/`want`/`events`) w TS. | Kotlin tylko przenosi bajty, więc da się go napisać z AI i przetestować w godzinę |
+| Usługa w tle, praca przy zgaszonym ekranie, tryby pracy | **Aplikacja na ekranie**, ekran nie gaśnie (`keepAwake`), jeden tryb: stale ogłaszaj i szukaj | w demo telefony i tak leżą ekranem do góry i są pokazywane przez scrcpy |
+| mDNS + `NodeLink` w Kotlinie | `fetch('http://<IP>:5080/api/sync')` z TS, **adres węzła na sztywno** w ustawieniach | `NsdManager` i mDNS na Windowsie z Dockerem i ZeroTierem to ryzyko bez wartości na scenie |
+| `NODE_ACK` wraca przez mesh, nagrobki 48 h, podpisana migawka przez mesh | Węzeł odpowiada **tylko telefonowi, który do niego dotarł** (ack + migawka). Powrót potwierdzenia przez mesh to rezerwa (krok 4 demo). | jeden protokół mniej do debugowania w nocy |
+| Latarnia BLE, LoRa, SMS, symulator | **Slajd** | brak sprzętu (LoRa), brak pewności co do obsługi Coded PHY i skanu w tle, SMS gryzie się z narracją „bez sieci” |
+
+Bez zmian względem pełnego planu: format zdarzenia z [MODEL_DANYCH.md](MODEL_DANYCH.md), pkt 1 („podpisujemy bajty”), typy zdarzeń z etapów 1–3, logika stanu z [LOGIKA.md](LOGIKA.md), węzeł Node 24 z `node:sqlite`, dashboard.
+
+### 0.3 Zakres i kolejność
+1. **Os. 1:** `core/` (codec, crypto, events, `prioritize`), węzeł `POST /api/sync` + SQLite + WebSocket dla dashboardu, dane startowe.
+2. **Os. 2:** szkielet Capacitor, wtyczka `Nearby`, sesja plotki w TS (N-07 bez Kotlina), torba w Dexie.
+3. **Os. 3:** ekrany SOS i Zgłaszam (N-04, N-05), dashboard (N-17), deduplikacja i wiarygodność (N-15), punkty i prognoza (N-16), jeśli starczy czasu.
+4. **Rezerwa po 04:00:** `NODE_ACK` przez mesh (N-10), migawka przez mesh (N-14), licznik przeskoków na ekranie.
+
+**Demo:** kroki 0–3 i 5 ze [SCENARIUSZE.md](SCENARIUSZE.md), pkt 3. Krok 4 tylko z rezerwy. Wideo zapasowe nagrywamy zaraz po pierwszym udanym przejściu A → B → węzeł.
+
+### 0.4 Ryzyka wersji minimalnej
+| Ryzyko | Co robimy |
+|---|---|
+| Nearby łączy się wolno (kilka do kilkudziesięciu s), w sali hackathonu pełnej Bluetootha jeszcze wolniej | na scenie 2–3 telefony, nie 6; wideo zapasowe; na slajdzie zmierzone czasy, nie obietnice |
+| Kolizje, gdy obie strony jednocześnie wołają `requestConnection` (`ALREADY_CONNECTED`, `IO_ERROR`) | inicjuje strona o mniejszym identyfikatorze; błędy „już połączono” ignorujemy; ponowienie po 3 s |
+| Nearby wymaga włączonej lokalizacji albo dodatkowych zgód na danym Androidzie | sprawdza S-1; ekran zgód na starcie |
+| Pierwszy build Android Studio i Gradle zajmuje 1–2 h | instalujemy teraz, równolegle z kodem `core/` |
+| Dwa komplety dokumentów (`CLAUDE.md` + `docs/` kontra `przebudowa/`) mylą agentów | decyzja O-10 przed pierwszą linijką kodu; po niej [ZASADY_DLA_AI.md](ZASADY_DLA_AI.md) z tą sekcją zastępuje `CLAUDE.md` |
+| Jury pyta: „obcy czytają pozycję z mojego SOS?” | odpowiedź z O-3 na slajdzie: w kolejnej wersji dokładna pozycja szyfrowana kluczem sztabu (X25519) |
 
 ## Definicja „gotowe” (każda historyjka)
 1. Działa na **prawdziwych telefonach** w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi (nie tylko w emulatorze).
-2. Działa przy **zgaszonym ekranie**, jeśli historyjka dotyczy przekazywania danych.
+2. Działa przy **zgaszonym ekranie**, jeśli historyjka dotyczy przekazywania danych (w wersji minimalnej z sekcji 0: wystarczy włączony ekran).
 3. `npm test` przechodzi, `./gradlew test assembleDebug` w `app/android` przechodzi.
 4. Logika w `core/` i `GossipSession` ma testy jednostkowe; formaty mają wektory testowe.
 5. Interfejs po polsku, zgodny z [INTERFEJS.md](INTERFEJS.md).
