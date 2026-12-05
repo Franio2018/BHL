@@ -4,11 +4,12 @@
   "type": "module",
   "workspaces": [
     "core",
-    "server"
+    "server",
+    "app"
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p core && tsc -p server && tsc -p tools",
+    "typecheck": "tsc -p core && tsc -p server && tsc -p tools && tsc -p app",
     "seed": "node seed/sign.ts",
     "vectors": "node tools/gen-vectors.ts",
     "keygen": "node server/src/keygen.ts",
