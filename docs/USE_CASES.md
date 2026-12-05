@@ -35,7 +35,7 @@
 | **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR |
 | **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. |
 
-Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard i widok operatora.
+Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` (zdarzenia, podpisy, magazyn, kolejka, scalanie, migawka) i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard, widok operatora i funkcje stanu w `core/`: deduplikacja, wiarygodność, lista SOS, prognoza (B8).
 
 **Prezentację robimy wspólnie.** Szkic narracji (problem, rozwiązanie, odniesienie do kryteriów) ma być gotowy do ~20:00, bo do finału jury wybiera na podstawie prezentacji i kodu. Każdy dopisuje slajd o swojej części. Zrzuty ekranu i dokumentację uzupełniamy po zamrożeniu kodu.
 

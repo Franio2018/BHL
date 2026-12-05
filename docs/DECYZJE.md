@@ -207,7 +207,7 @@ PROPOZYCJE proponują sortowanie po „gorącości” z oznaczeniem „Rośnie: 
 Według US-19 robi to sztab. PROPOZYCJE chcą jednak ikon wiarygodności także na mapie mieszkańca, a UC-07 wymaga listy incydentów na telefonie. Zob. też C5.
 - **Rekomendacja:** kod klastrowania i wiarygodności w `core/`, wspólny dla telefonu i sztabu. Algorytm jest deterministyczny, więc wynik będzie ten sam. Zmienia to podział plików między osobą 1 i osobą 3.
 - **Propozycja:** przyjąć i **przenieść do decyzji przed 16:00** razem z C5. Klastrowanie i wiarygodność jako czyste funkcje w `core/`. Os. 3 pisze je w `core/` i korzysta z nich w dashboardzie, a telefon (Os. 2) wywołuje te same funkcje.
-- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ______
+- **Kto:** Os. 1 + Os. 3 · **Decyzja:** ✅ **przyjęte (5.12):** klastrowanie, wiarygodność i prognoza jako czyste funkcje w `core/` (`incidents`, `sosList`, `forecast`, MODEL_DANYCH.md, pkt 6). Pisze je Os. 3, a reszta `core/` (zdarzenia, podpisy, `EventStore`, `prioritize`, `points`, `merge`, `snapshot`) zostaje u Os. 1. Wpisane do USE_CASES („Osoby”) i CLAUDE.md.
 
 #### B9. Rozmiar przycisków na ekranie głównym
 US-01: SOS ≥ 1/3 ekranu. PROPOZYCJE: każdy z 3 przycisków ≥ 25% wysokości.
