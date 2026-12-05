@@ -2,6 +2,36 @@
 
 > Ekrany telefonu i dashboardu. Zasady: ciemne tło, wysoki kontrast, elementy dotykowe ≥ 48 px, tekst ≥ 16 px, bez zbędnych animacji, bez wolnego tekstu tam, gdzie wystarczy przycisk. Teksty w interfejsie po polsku, kody w danych po angielsku.
 
+## Makiety
+Grafiki w [makiety/](makiety/) pokazują układ i teksty ekranów z tego dokumentu. Przy sprzeczności wygrywa tekst dokumentu.
+
+**Wzorzec stylu to ekrany 01–07** (od Głównej do Zgłoszono): granatowe tło, zaokrąglone karty z cienką obwódką, czerwony SOS z poświatą, pełne kolorowe ikony, duże przyciski. Ekrany 08–11 pokazują tylko układ i treść. Rysuj je w stylu ekranów 01–07, a nie dokładnie tak, jak wyglądają na grafikach.
+
+| Nr | Ekran | Punkt |
+|---|---|---|
+| 01 | [Główna](makiety/01-glowna.webp) | 2 |
+| 02 | [Odliczanie „Cofnij”](makiety/02-odliczanie.webp) | 3.2 |
+| 03 | [Ankieta SOS](makiety/03-ankieta-sos.webp) | 3.3 |
+| 04 | [SOS nadawane](makiety/04-sos-nadawane.webp) | 3.4 |
+| 05 | [Ekipa w drodze](makiety/05-ekipa-w-drodze.webp) | 3.6 |
+| 06 | [Zgłaszam: kategorie](makiety/06-zglaszam-kategorie.webp) | 4.1 |
+| 07 | [Zgłoszono + Są ranni](makiety/07-zgloszono.webp) | 4.2–4.3 |
+| 08 | [Mapa](makiety/08-mapa.webp) | 5 |
+| 09 | [Łączność (szczegóły paska sieci)](makiety/09-lacznosc.webp) | 6 |
+| 10 | [Moje](makiety/10-moje.webp) | 4.4 |
+| 11 | [Ustawienia i role](makiety/11-ustawienia.webp) | 7 |
+
+Dolny pasek ma cztery zakładki: Główna · Mapa · Moje · Łączność. Ustawienia otwiera ⚙ na ekranie głównym.
+
+Znane odstępstwa grafik od dokumentu (w kodzie robimy według dokumentu):
+- 03: „Wyciek gazu” ma ikonę dystrybutora, a powinien mieć butlę jak na 06.
+- 04: tytuł w górnym pasku powtarza nagłówek karty. W pasku wystarczy „SOS”.
+- 08: niepewny incydent („?”) ma mieć znaczek ❔, nie ✅, i okrąg niepewności wokół siebie, nie wokół SOS.
+- 09: zielona ścieżka ma iść Ty → Urządzenie 2 → Sztab, nie z „Ty” prosto do Sztabu.
+- 10: „Zawalenie” ma szarą ikonę, a powinno mieć pomarańczową jak na 06.
+- 11: ikona „Operator punktu” (słuchawki) do zmiany, np. na skrzynkę lub magazyn.
+- Brak grafiki dla ekranu „Pozycja nieznana” (3.7) i pierwszego uruchomienia (1).
+
 ## 1. Pierwsze uruchomienie
 1. Jedno zdanie: „ISKRA przekazuje zgłoszenia między telefonami bez internetu. Twój telefon pomaga innym, nawet gdy leży w kieszeni.”
 2. Zgody po kolei, każda z jednym zdaniem „po co”:
