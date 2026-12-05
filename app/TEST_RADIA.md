@@ -42,7 +42,7 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 
 | # | S24 → A3 | A3 → S24 | Czas | Uwagi |
 |---|---|---|---|---|
-| 1 | | | – | wersja WebView na A3 (Android 7: to wersja Chrome, `adb shell dumpsys package com.android.chrome | grep versionName`): ___ |
+| 1 | | | – | wersja Chrome na A3 (na Androidzie 7 to on jest WebView): ___ |
 | 2 | | | ___ ms do połączenia | |
 | 3 | | | ___ s | |
 | 4 | | | – | |
