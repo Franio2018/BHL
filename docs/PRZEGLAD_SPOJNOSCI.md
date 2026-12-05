@@ -6,7 +6,7 @@
 
 ## 1. Błędy krytyczne (mogą wyłożyć demo albo kontrakt danych)
 
-> **Stan 5.12.2026 wieczorem: K-1…K-7 rozwiązane** na gałęzi `docs/assign-reakcja` (decyzje P16–P21 w [DECYZJE.md](DECYZJE.md), do zatwierdzenia przez zespół):
+> **Stan 5.12.2026 wieczorem: K-1…K-7 rozwiązane** w `main` (scalone z gałęzi `docs/assign-reakcja`; decyzje P16–P21 w [DECYZJE.md](DECYZJE.md), do zatwierdzenia przez zespół):
 > - ✅ **K-1:** MODEL_DANYCH.md pkt 4 „Potwierdzenia się nie zapętlają”, PROTOKOL_MESH.md pkt 5 („niepotwierdzone”), DALEKI_ZASIEG.md pkt 1 (telefon nie wysyła zdarzeń węzła, węzeł zwraca istniejący `NODE_ACK`).
 > - ✅ **K-2:** `Ingest` (PROTOKOL_MESH.md pkt 7) sprawdza zaufanie w kroku 5, przed limitami autora; zaufane węzły nie mają limitów.
 > - ✅ **K-3:** LOGIKA.md pkt 2–3: promień zgłoszenia `ts − fixTs` do łączenia, promień od „teraz” tylko na mapie.

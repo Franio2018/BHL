@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "pl.jjboss.iskra.s1"
-        minSdk = 23 // Galaxy A5 (2015) ma najwyżej Androida 6.0.1 = API 23
+        minSdk = 23 // Galaxy A3 (2016) ma Androida 7.0 = API 24; spike zostawia zapas na API 23
         targetSdk = 35
         versionCode = 1
         versionName = "0.1-s1"
