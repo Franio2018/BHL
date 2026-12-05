@@ -44,8 +44,8 @@ Polecenia (`npm install`, `npm run dev`, `npm test`) uzupełniamy po postawieniu
 ## Podział pracy (3 osoby)
 | Osoba | Zakres | Katalogi |
 |---|---|---|
-| 1 | Dane i węzeł: zdarzenia, podpisy, sync, kolejka, scalanie, HTTPS | `core/`, `server/` |
-| 2 | Telefon mieszkańca: SOS, zgłoszenia, pozycja, mapa, QR | `app/` (widoki telefonu) |
+| 1 | Dane i węzeł: zdarzenia, podpisy, sync, kolejka, scalanie, HTTPS, nadawanie QR (C1) | `core/`, `server/` |
+| 2 | Telefon mieszkańca: SOS, zgłoszenia, pozycja, mapa, odbiór QR | `app/` (widoki telefonu) |
 | 3 | Sztab i schron: dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard | `app/` (dashboard, operator), funkcje stanu w `core/` |
 
 Pracuj w swoim zakresie. Zmiana w cudzym katalogu tylko w porozumieniu z właścicielem.

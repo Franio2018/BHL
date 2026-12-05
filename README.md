@@ -81,8 +81,8 @@ Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób.
 
 ## Plan prac
 Zespół ma **3 osoby** (~51 h pracy łącznie). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
-- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację.
-- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR.
+- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR. Prowadzi integrację.
+- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR.
 - **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA.
 
 **Prezentację robimy wspólnie:** szkic narracji do ~20:00, a każdy dopisuje slajd o swojej części.

@@ -41,7 +41,7 @@
 | A16 | Zakres | W planie: DEMO (12 UC) + UC-01 i UC-25. Reszta MVP to rezerwa robiona dopiero, gdy o 04:00 działa cały scenariusz demo. Demo kończy się na kroku 5. SMS, reputacja, zdjęcia, LoRa poza zakresem. | USE_CASES |
 | A17 | Harmonogram | Punkty kontrolne 16:00 / 20:00 (szkic prezentacji) / 22:00 / 04:00 / 09:00 (zamrożenie kodu) / 11:45 (prezentacja). | USE_CASES |
 | A18 | Kolejność rezerwy i cięcia | Rezerwa MVP: UC-07 → UC-49/50 → UC-10/51 → UC-38/44/45/15. Cięcie DEMO, gdy o 22:00 jesteśmy w tyle: US-06 → US-20 → US-14 → uproszczenie US-03. | USE_CASES |
-| A19 | Podział pracy | **3 osoby.** Os. 1: dane i węzeł (model zdarzeń, podpisy, HTTPS, sync, kolejka, scalanie), prowadzi integrację; Os. 2: telefon mieszkańca (SOS, zgłoszenia, pozycja, mapa, QR); Os. 3: sztab i schron (dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard, praca offline PWA). Prezentację robimy wspólnie. | USE_CASES |
+| A19 | Podział pracy | **3 osoby.** Os. 1: dane i węzeł (model zdarzeń, podpisy, HTTPS, sync, kolejka, scalanie, nadawanie QR według C1), prowadzi integrację; Os. 2: telefon mieszkańca (SOS, zgłoszenia, pozycja, mapa, odbiór QR); Os. 3: sztab i schron (dane startowe, deduplikacja, wiarygodność, zapasy, prognoza, dashboard, praca offline PWA). Prezentację robimy wspólnie. | USE_CASES |
 
 ---
 
@@ -269,7 +269,7 @@ Klastrowanie przelicza się od nowa, gdy przyjdzie dokładniejsza pozycja, więc
 #### B16. Co nadaje QR *(Q14)*
 Po synchronizacji z węzłem telefon ma u siebie wszystkie zdarzenia, nie tylko 20 z demo. Paczka QR może urosnąć do setek zdarzeń i K przestanie wynosić ~9.
 - **Rekomendacja:** QR nadaje tylko zdarzenia, których węzeł jeszcze nie ma (flaga z B17), z limitem ~8 KB w kolejności z UC-21.
-- **Propozycja:** przyjąć rekomendację. Zgodnie z C1 nadawanie QR (US-09) przejmuje Os. 1, więc ta decyzja też przechodzi do niej.
+- **Propozycja:** przyjąć rekomendację. Zgodnie z C1 (✅) nadawanie QR (US-09) przejmuje Os. 1, więc ta decyzja też przechodzi do niej.
 - **Po B22 ✅:** flagi z B17 nie ma. Paczka QR to zawartość skrzynki nadawczej, maks. ~8 KB w kolejności `prioritize` (MODEL_DANYCH.md, pkt 7).
 - **Kto:** Os. 2 · **Decyzja:** ______
 
@@ -327,7 +327,7 @@ Przy 3 osobach: 51 h potrzebne przy ~51 h dostępnych, bez rezerwy. Integracja d
 - **Częściowo przyjęte w `eda3514`:** MVP jest już rezerwą, a nie planem, i jest lista cięcia DEMO.
 - **Do rozważenia:** osoba 2 ma 14 h samego DEMO, w tym QR (najbardziej ryzykowny element) i cały interfejs telefonu. Gdy osoba 1 skończy fundament (punkt 16:00), powinna przejąć od niej odbiór QR albo US-03. Zob. też C8.
 - **Propozycja:** Os. 1 przejmuje **nadawanie** QR (US-09, 2 h), a nie odbiór. Nadawanie to głównie logika z `core/`: kolejka priorytetów, CBOR, podział na klatki. Odbiór (kamera, pasek postępu) zostaje u Os. 2, która robi cały interfejs telefonu. Razem z C8 Os. 2 zyskuje ~2,5 h.
-- **Decyzja:** ______
+- **Decyzja:** ✅ **przyjęte (5.12):** Os. 1 robi nadawanie QR (US-09, 2 h), odbiór (US-10) zostaje u Os. 2. Wpisane do A19, US-09, budżetu w USE_CASES, podsumowania USER_STORIES, README i CLAUDE.md.
 
 #### C2. HTTPS: flaga Chrome jako baza, mkcert jako dodatek
 Flaga `unsafely-treat-insecure-origin-as-secure` to ~10 min i działa na pewno. mkcert wymaga instalacji certyfikatu CA na każdym telefonie (wymagana blokada ekranu, ostrzeżenia, różnice między wersjami Androida) i kosztuje ~2 h.

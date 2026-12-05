@@ -31,8 +31,8 @@
 ## Osoby
 | Os. | Zakres |
 |---|---|
-| **1** | **Dane i węzeł:** model zdarzeń, podpisy i ich weryfikacja, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci. Prowadzi integrację. |
-| **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, nadawanie i odbiór animowanego QR |
+| **1** | **Dane i węzeł:** model zdarzeń, podpisy i ich weryfikacja, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR (C1). Prowadzi integrację. |
+| **2** | **Telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR |
 | **3** | **Sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA. |
 
 Podział idzie po warstwach, żeby każdy pracował w swoich plikach: osoba 1 to `core/` i `server/`, osoba 2 to widoki telefonu, osoba 3 to dashboard i widok operatora.
@@ -221,8 +221,8 @@ Plan jest na styk i **nie ma rezerwy**, więc trzymamy się punktów kontrolnych
 
 | Os. | DEMO | Fundament i MVP | Razem kodu | Integracja / prezentacja |
 |---|---|---|---|---|
-| 1 | UC-17, 21, 22 + US-11 (9h) | T-01, T-02 (4h), UC-25 (1h) | 14 | prowadzi integrację; prezentacja (~3h) |
-| 2 | UC-05, 06, 12, 18 (14h) | — | 14 | integracja i prezentacja (~3h) |
+| 1 | UC-17, 21, 22 + US-09, US-11 (11h) | T-01, T-02 (4h), UC-25 (1h) | 16 | prowadzi integrację; prezentacja (~3h) |
+| 2 | UC-05, 06, 12, 18 bez US-09 i US-11 (12h) | — | 12 | integracja i prezentacja (~3h) |
 | 3 | UC-26, 27, 32, 33, 37 (11h) | T-03 (1h), UC-01 (1,5h) | 13,5 | integracja i prezentacja (~3,5h) |
 
 **MVP poza planem (rezerwa).** Robimy dopiero, gdy o 04:00 cały scenariusz demo działa, w tej kolejności:

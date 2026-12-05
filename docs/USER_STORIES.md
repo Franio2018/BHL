@@ -138,7 +138,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 ## UC-18 · Sync P2P przez animowany QR
 
 ### US-09 · Nadawanie danych animowanym kodem QR
-`Os. 2` · `2h`
+`Os. 1` · `2h` (przejęte od Os. 2, decyzja C1)
 
 **Jako** mieszkaniec z zebranymi zgłoszeniami **chcę** wyświetlić je jako animowany kod QR, **aby** przekazać je osobie obok, gdy nie ma żadnej sieci.
 - [ ] Przycisk „Przekaż dalej” buduje paczkę: zawartość skrzynki nadawczej (B22) posortowana według UC-21, maks. ~8 KB, serializacja CBOR (bez `id`, `author` i `sig` jako surowe bajty, MODEL_DANYCH.md, pkt 7) i deflate.
@@ -272,8 +272,8 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 
 | Os. | Historyjki | h |
 |---|---|---|
-| 1 · dane i węzeł | T-01, T-02, US-07, US-08, US-11, US-12, US-13, US-14 | 13 |
-| 2 · telefon mieszkańca | US-01…US-06, US-09, US-10 | 14 |
+| 1 · dane i węzeł | T-01, T-02, US-07, US-08, US-09, US-11, US-12, US-13, US-14 | 15 |
+| 2 · telefon mieszkańca | US-01…US-06, US-10 | 12 |
 | 3 · sztab i schron | T-03, US-15…US-20 | 12 |
 | **Razem** | 3 zadania techniczne + 20 historyjek | **39** |
 
