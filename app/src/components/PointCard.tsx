@@ -1,8 +1,9 @@
-// Punkt z nazwą, typem i stanem zapasów (W-12.1).
+// Punkt z nazwą, typem, stanem zapasów, prognozą i wiekiem danych (W-12.1, W-12.4, W-51.1).
 import type { PointState } from '@iskra/core';
 import { POINT_KIND, RESOURCE } from '../labels.ts';
+import { forecastText, pointAge } from '../mapview.ts';
 
-const STATUS = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as const;
+export const POINT_STATUS_LABEL = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as const;
 
 export function stockLine(p: PointState): string {
   const parts: string[] = [];
@@ -10,22 +11,26 @@ export function stockLine(p: PointState): string {
   return parts.join(' · ') || 'brak zapasów';
 }
 
-export function PointCard({ p }: { p: PointState }) {
+export function PointCard({ p, now }: { p: PointState; now: number }) {
+  const fc = forecastText(p);
+  const age = pointAge(p, now);
   return (
-    <div className="card">
+    <div className={`card point-card ${p.forecast ? `fc-border-${p.forecast.color}` : ''}`}>
       <div className="row">
         <strong>
           {POINT_KIND[p.kind].icon} {p.name}
         </strong>
-        <span className={`tag status-${p.status}`}>{STATUS[p.status]}</span>
+        <span className={`tag status-${p.status}`}>{POINT_STATUS_LABEL[p.status]}</span>
       </div>
       <div>{stockLine(p)}</div>
+      {fc && <div className={`forecast fc-${p.forecast!.color}`}>{fc}</div>}
       {(p.capacity > 0 || p.people > 0) && (
         <div className="muted">
           osoby: {p.people}
           {p.capacity > 0 ? ` / ${p.capacity}` : ''}
         </div>
       )}
+      <div className={age.stale ? 'stale' : 'muted'}>{age.stale ? `⚠️ ${age.text}` : age.text}</div>
     </div>
   );
 }

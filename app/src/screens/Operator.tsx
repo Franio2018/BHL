@@ -1,12 +1,13 @@
 // Widok operatora punktu (W-32.1, INTERFEJS.md, pkt 7): wybór punktu, zapasy −10 / −1 / +1 / +10,
-// liczba osób → `STOCK_DELTA`. Zmiana w ≤ 3 dotknięciach. Kolejne dotknięcia tego samego zasobu
+// liczba osób → `STOCK_DELTA`, status otwarty / pełny / zamknięty → `POINT_STATUS` (W-32.2). Zmiana w ≤ 3 dotknięciach. Kolejne dotknięcia tego samego zasobu
 // w ciągu 1,5 s idą jako jedno zdarzenie (mniej zdarzeń w sieci, limit 60 / h na autora).
 import { useEffect, useRef, useState } from 'react';
-import { fromHex, type Resource } from '@iskra/core';
+import { fromHex, POINT_STATUSES, type PointStatus, type Resource } from '@iskra/core';
 import type { Nav } from '../App.tsx';
 import { mesh } from '../api/index.ts';
 import { PointCard } from '../components/PointCard.tsx';
-import { useMesh, usePoints } from '../hooks.ts';
+import { POINT_STATUS_LABEL } from '../components/PointCard.tsx';
+import { useMesh, useNow, usePoints } from '../hooks.ts';
 import { POINT_KIND, RESOURCE } from '../labels.ts';
 import { prefs } from '../prefs.ts';
 
@@ -17,6 +18,7 @@ const STEPS = [-10, -1, 1, 10];
 export function Operator({ nav }: { nav: Nav }) {
   const { bag, snapshots } = useMesh();
   const pts = usePoints(bag, snapshots);
+  const now = useNow(60_000);
   const [pointId, setPointId] = useState<string | null>(() => prefs.get('operatorPoint'));
   const [pending, setPending] = useState<Partial<Record<Resource, number>>>({});
   const [saving, setSaving] = useState(false);
@@ -84,7 +86,20 @@ export function Operator({ nav }: { nav: Nav }) {
 
   return (
     <main className="screen">
-      <PointCard p={p} />
+      <PointCard p={p} now={now} />
+      <div className="choice-row" role="group" aria-label="Status punktu">
+        {POINT_STATUSES.map((s: PointStatus) => (
+          <button
+            key={s}
+            className={`btn tall ${p.status === s ? 'primary' : ''}`}
+            aria-pressed={p.status === s}
+            disabled={saving}
+            onClick={() => p.status !== s && void mesh.publish({ type: 'POINT_STATUS', data: { ref: fromHex(p.id), status: s } })} // W-32.2
+          >
+            {POINT_STATUS_LABEL[s]}
+          </button>
+        ))}
+      </div>
       <ul className="list">
         {ROWS.map((r) => {
           const d = pending[r] ?? 0;
