@@ -1,15 +1,15 @@
-// Torba w pamięci: wzorcowa implementacja [IngestStore] (kopia core/src/memory-bag.ts), testy i atrapy.
-// Torba w Room na telefonie trzyma się tych samych reguł (MODEL_DANYCH.md, pkt 4 i 6).
+// Torba w pamięci: wzorcowa implementacja [Bag] (reguły jak core/src/memory-bag.ts + MODEL_DANYCH.md, pkt 6).
+// Testy, atrapy, symulator. Na telefonie te same reguły ma torba w Room (`BagContractTest`).
 package pl.jjboss.iskra.mesh
 
-class MemoryBag(private val maxEvents: Int = BAG_MAX_EVENTS, private val maxBytes: Int = BAG_MAX_BYTES) : IngestStore {
-    companion object {
-        const val BAG_MAX_EVENTS = 500
-        const val BAG_MAX_BYTES = 1_000_000
-    }
-
+class MemoryBag(
+    private val maxEvents: Int = Bag.MAX_EVENTS,
+    private val maxBytes: Int = Bag.MAX_BYTES,
+    private val maxTombstones: Int = Bag.MAX_TOMBSTONES,
+) : Bag {
     val entries = LinkedHashMap<String, BagEntry>()
     val tombstones = LinkedHashMap<String, Long>() // id8 → until
+    private val forwarded = HashMap<String, MutableSet<String>>() // id → telefony
 
     override fun hasTombstone(id8: String) = tombstones.containsKey(id8)
     override fun get(id: String) = entries[id]
@@ -43,18 +43,31 @@ class MemoryBag(private val maxEvents: Int = BAG_MAX_EVENTS, private val maxByte
                 if (e.deliveredAt == null) e.deliveredAt = now
             } else {
                 entries.remove(e.id)
-                tombstones[e.id8] = now + Ingest.TOMBSTONE_MS
+                forwarded.remove(e.id)
+                addTombstone(e.id8, now + Ingest.TOMBSTONE_MS)
             }
         }
     }
 
-    /** Usuwa przeterminowane wpisy i nagrobki. */
-    fun expire(now: Long) {
-        entries.values.removeIf { !it.own && it.expiresAt != null && it.expiresAt <= now }
+    private fun addTombstone(id8: String, until: Long) {
+        tombstones[id8] = until
+        if (tombstones.size > maxTombstones) {
+            // najpierw te, które i tak wygasną najwcześniej
+            val drop = tombstones.entries.sortedBy { it.value }.take(tombstones.size - maxTombstones).map { it.key }
+            drop.forEach { tombstones.remove(it) }
+        }
+    }
+
+    override fun expire(now: Long) {
+        entries.values.removeIf {
+            if (it.own) it.deliveredAt != null && it.deliveredAt!! + Bag.OWN_DELIVERED_KEEP_MS <= now
+            else it.expiresAt != null && it.expiresAt <= now
+        }
+        forwarded.keys.retainAll(entries.keys)
         tombstones.values.removeIf { it <= now }
     }
 
-    /** Limity torby: najpierw cudze o najniższym priorytecie, potem najstarsze. SOS i własne zostają. */
+    /** Limity torby: najpierw cudze o najniższym priorytecie, potem najstarsze. SOS i własne zostają (W-20.3). */
     private fun evict() {
         var bytes = entries.values.sumOf { it.raw.size }
         if (entries.size <= maxEvents && bytes <= maxBytes) return
@@ -63,16 +76,42 @@ class MemoryBag(private val maxEvents: Int = BAG_MAX_EVENTS, private val maxByte
         for (v in victims) {
             if (entries.size <= maxEvents && bytes <= maxBytes) break
             entries.remove(v.id)
+            forwarded.remove(v.id)
             bytes -= v.raw.size
         }
     }
 
-    /** Do rozsyłania, w kolejności wysyłki (bez wstrzymanych przez „Cofnij”, jeśli podano `now`). */
-    fun ordered(now: Long? = null): List<BagEntry> {
-        val list = entries.values.filter { now == null || it.holdUntil == null || it.holdUntil!! <= now }
-        return Prioritize.order(list.map { it.event }).map { entries.getValue(it.id) }
+    override fun all(): List<BagEntry> = Prioritize.order(entries.values.map { it.event }).map { entries.getValue(it.id) }
+
+    override fun knows(id8: String) = hasTombstone(id8) || entries.values.any { it.id8 == id8 }
+    override fun byId8(id8: String) = entries.values.firstOrNull { it.id8 == id8 }
+
+    override fun withHold(holdUntil: Long): IngestStore = object : IngestStore by this {
+        override fun put(entry: BagEntry) {
+            entry.holdUntil = holdUntil
+            this@MemoryBag.put(entry)
+        }
     }
 
-    /** Co oddać węzłowi: bez zdarzeń zaufanych węzłów (MODEL_DANYCH.md, pkt 4, reguła 1). */
-    fun forNode(now: Long? = null): List<BagEntry> = ordered(now).filter { !it.trusted }
+    override fun undo(id: String, now: Long): Boolean {
+        val e = entries[id] ?: return false
+        val h = e.holdUntil
+        if (!e.own || h == null || h <= now) return false
+        entries.remove(id)
+        forwarded.remove(id)
+        return true
+    }
+
+    override fun tombstoneCount() = tombstones.size
+
+    override fun markForwarded(id: String, peer: String) {
+        val e = entries[id] ?: return
+        if (e.own) forwarded.getOrPut(id) { HashSet() }.add(peer)
+    }
+
+    override fun forwardedCount(id: String) = forwarded[id]?.size ?: 0
+
+    /** Zgodność z testami Ingest: kolejność bez okna „Cofnij”. */
+    fun ordered(): List<BagEntry> = all()
+    fun forNode(): List<BagEntry> = all().filter { !it.trusted }
 }
