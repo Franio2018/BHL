@@ -42,10 +42,10 @@ Log z telefonu: `adb logcat -s IskraNearby Capacitor/Console` (linie `[mesh]` to
 
 | # | S24 → A3 | A3 → S24 | Czas | Uwagi |
 |---|---|---|---|---|
-| 1 | | | – | wersja Chrome na A3 (na Androidzie 7 to on jest WebView): ___ |
-| 2 | | | ___ ms do połączenia | |
-| 3 | | | ___ s | |
-| 4 | | | – | |
+| 1 | ✅ | ✅ | – | 5.12: A3 Chrome 101 (po aktualizacji z 64), S24 Android 17 (API 37) |
+| 2 | ✅ | ✅ | 8938 ms do połączenia | inicjował S24 (mniejsza nazwa) |
+| 3 | ✅ ~6 s | ✅ 0,8 s po połączeniu | ≤ 6 s | 5 s to okno „Cofnij”; przesył ~1 s |
+| 4 | ✅ | – | – | SOS cofnięte na S24, na A3 nic nie przyszło |
 | 5 | | | – | |
 | 6 | | | ___ s | |
 | 7 | | | ___ / 10 | |
