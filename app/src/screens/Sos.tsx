@@ -6,9 +6,9 @@ import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { hhmm, plural } from '../labels.ts';
 
 export function Sos({ id, nav }: { id: string; nav: Nav }) {
-  const { bag, status } = useMesh();
+  const { bag, status, snapshots } = useMesh();
   const now = useNow(500);
-  const mine = useMyReports(bag, now).find((r) => r.item.event.id === id);
+  const mine = useMyReports(bag, now, snapshots).find((r) => r.item.event.id === id);
   const peers = status?.peersNearby ?? 0;
 
   if (!mine) return <main className="screen sos-screen" />; // jeszcze się nie wczytało albo cofnięte

@@ -43,8 +43,8 @@ export function Report({ nav }: { nav: Nav }) {
 }
 
 export function Reported({ id, category, nav }: { id: string; category: HazardCategory; nav: Nav }) {
-  const { bag } = useMesh();
-  const list = useIncidents(bag);
+  const { bag, snapshots } = useMesh();
+  const list = useIncidents(bag, snapshots);
   const confirms = confirmsExisting(list, id);
   const item = bag.find((b) => b.event.id === id);
   const injured = bag.some((b) => b.own && b.event.type === 'SURVEY' && b.event.data.injured === true && b.event.data.ref instanceof Uint8Array && toHex(b.event.data.ref) === id);
