@@ -6,6 +6,7 @@
 > 3. **„`BarcodeDetector` na Chrome Android od 158” to najpewniej błędny odczyt caniuse.** Sprawdzić jedną linijką na S24: `await BarcodeDetector.getSupportedFormats()`.
 > 4. **Bez zastrzeżeń:** B-1 (tryb samolotowy wyłącza hotspot), B-4 (zapora i profil sieci), port 8443, testy offline tylko po buildzie, API `@noble/ed25519` v3. Te punkty są już wpisane do CLAUDE.md, DECYZJE (B13, C7) i definicji „gotowe” w USER_STORIES.
 > 5. **Do decyzji zespołu (niewpisane):** cięcia z sekcji 6, zastąpienie telefonów A/B przeglądarką na laptopie (B-2), QR w wariancie laptop → S24, minimalna „reakcja” (ASSIGN + status własnego SOS w migawce) zamiast US-12/US-14, przesunięcie punktu kontrolnego 22:00 na 00:00.
+> 6. **Stan po PR #6 (5.12, wieczór):** B3 ✅ (6 kategorii), C1 ✅ (US-09 robi Os. 1; tabele w sekcjach 3 i 4 podają podział sprzed tej zmiany), C2 ❌ (zostaje `mkcert` jako baza, a flaga jako zapas; test B-3 nadal obowiązuje), B8 ✅, B16 i B17 ✅ przez B22. C7 poprawione w #12. Sprzeczność 5 z sekcji 8 (`.gitignore` a klucz „seed”) trafiła do DECYZJE B24.
 
 Stan na **sobotę 5.12.2026, 15:44** (`date`). W repo nie ma ani jednej linii kodu: brakuje `core/`, `app/` i `server/`, a ostatnie 30 commitów zmienia tylko dokumenty. Obliczenia zaczynam od **16:00**.
 

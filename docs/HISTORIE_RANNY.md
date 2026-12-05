@@ -77,7 +77,7 @@
 
 **Jako** ranny **chcę** zgłosić, że jest mi gorzej albo że jestem już bezpieczny, **aby** sztab wiedział, czy podnieść priorytet, czy odwołać pomoc.
 - [ ] Przyciski [Jest gorzej] i [Jestem bezpieczny]. Pierwszy podnosi priorytet incydentu, drugi to UC-10.
-- [ ] Nowe zdarzenie z tego samego telefonu aktualizuje istniejący incydent zamiast tworzyć nowy (B14).
+- [ ] Nowe zdarzenie z tego samego telefonu ma `ref` do SOS i aktualizuje jego stan zamiast tworzyć nowe wezwanie. Nowy `SOS` zawsze jest osobny, bo SOS się nie łączą (B14, `sosList` w MODEL_DANYCH.md).
 
 ### R-09 · „Nadal czekam”: sygnał, że żyję
 `A, B` i przejście do `C` · rezerwa MVP · ~1,5 h

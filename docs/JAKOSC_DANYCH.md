@@ -105,7 +105,7 @@ USGS od ponad 20 lat zbiera od ludzi zgłoszenia o odczutych trzęsieniach ziemi
 | **Teraz (B5, przed 16:00)** | Pola w formacie zdarzenia według CoT/CAP. W DEMO wypełniane domyślnie (`src: 'gps'`, `seen: 'direct'`, `reporter` = `loc`). | ~0 h |
 | **Rezerwa MVP (razem z UC-07)** | Wzorzec Waze: „Nadal jest?” i wygasanie incydentów bez potwierdzeń. | ~1 h |
 | **Rezerwa MVP** | Pokazywanie zgłoszenia z jego prawdziwą dokładnością: pinezka, kwadrat albo dzielnica (wzór DYFI). | ~1 h |
-| **Rezerwa MVP (jeśli jest kafelek „Ranni”)** | Przedział „co najmniej / najwyżej” i „możliwe duplikaty” dla rannych. | ~1–1,5 h |
+| **Rezerwa MVP** ~~(jeśli jest kafelek „Ranni”)~~ (po B6 ✅ kafelka nie ma; dotyczy liczby rannych z pełnej ankiety UC-49) | Przedział „co najmniej / najwyżej” i „możliwe duplikaty” dla rannych. | ~1–1,5 h |
 | **P1 / slajd** | Dwie osobne oceny według kodu Admiralicji, Plus Codes w UC-11, eksport do CAP, nakładanie obszarów. | — |
 
 Proponowane pola (do `core/events.ts`):
