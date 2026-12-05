@@ -41,3 +41,14 @@ describe('dane startowe (W-31.1, W-55.2)', () => {
     expect(Object.keys(nodes.nodes[0]).sort()).toEqual(['name', 'publicKey']);
   });
 });
+
+describe('szpital polowy (WYMAGANIA.md, sekcja N, pkt 3)', () => {
+  it('jest w seed.json jako shelter z agregatem i w prognozie czerwony (< 12 h)', () => {
+    const h = seed.points.find((p: { name: string }) => p.name.startsWith('Szpital polowy'));
+    expect(h).toMatchObject({ kind: 'shelter', generator: true });
+    expect(h.stock.meds).toBeGreaterThan(0);
+    // LOGIKA.md, pkt 6: woda 3 l/os./dobę, żywność 1 racja/os./dobę, paliwo 2 l/h
+    const hours = Math.min((h.stock.water / (3 * h.people)) * 24, (h.stock.food / h.people) * 24, h.stock.fuel / 2);
+    expect(hours).toBeLessThan(12);
+  });
+});

@@ -135,6 +135,11 @@ export class Store implements IngestStore {
     for (const x of id8s) st.run(fromHex(x), ackRaw);
   }
 
+  /** Krótkie id ostatnio potwierdzonych zdarzeń (najnowsze najpierw), do `acked` w migawce. */
+  recentAcked(limit: number): Uint8Array[] {
+    return (this.db.prepare('SELECT id8 FROM acks ORDER BY rowid DESC LIMIT ?').all(limit) as { id8: Uint8Array }[]).map((r) => u8(r.id8));
+  }
+
   // ── rejestr fałszywek ──
   addReject(at: number, reason: string, raw: Uint8Array, detail?: string): void {
     this.db.prepare('INSERT INTO rejects (at, reason, raw, detail) VALUES (?, ?, ?, ?)').run(at, reason, raw, detail ?? null);

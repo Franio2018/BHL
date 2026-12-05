@@ -4,8 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { encode } from 'cborg';
 import {
-  createEvent, encodeWire, splitWire, idOf, sign, fromHex, toHex, publicKeyOf, shortId, shortIdHex, toPos,
-  dataToVectorJson, prioritize, ingest, MemoryBag, HAZARD_CATEGORIES,
+  createEvent, encodeWire, splitWire, sha256, idOf, sign, fromHex, toHex, publicKeyOf, shortId, shortIdHex, toPos,
+  dataToVectorJson, prioritize, signSnapshot, keyPairFromSecret, ingest, MemoryBag, HAZARD_CATEGORIES,
   type Event, type EventType,
 } from '../core/src/index.ts';
 
@@ -52,6 +52,7 @@ const codecCases: CodecCase[] = [
   { name: 'STOCK_DELTA −10 l wody', key: 'residentB', type: 'STOCK_DELTA', ts: T0, data: { ref: sosRef, resource: 'water', delta: -10 } },
   { name: 'POINT_STATUS full', key: 'residentB', type: 'POINT_STATUS', ts: T0, data: { ref: sosRef, status: 'full' } },
   { name: 'TEAM', key: 'node', type: 'TEAM', ts: T0, data: { name: 'OSP Ekipa 1' } },
+  { name: 'DENY', key: 'residentB', type: 'DENY', ts: MAX_U64_TS, data: { ref: sosRef } },
   { name: 'Nieznany typ 23', key: 'residentA', type: 'UNKNOWN_23', ts: T0, data: { x: 1 } },
 ];
 write('codec.json', {
@@ -188,4 +189,71 @@ write('ack.json', {
       { send: ['sos', 'hazard'], expect: { newAcks: 1, ackFor: [shortIdHex(foreignSos.id), shortIdHex(other.id)], sameAckAsStep: 0 } },
     ],
   },
+});
+
+// ── deny.json (W-07.2, W-27.2) ──────────────────────────────────────────────
+// Wiarygodność (LOGIKA.md, pkt 4): +1 za autora zgłoszenia, −1 za każde unikalne DENY.
+// Wektor dla incidents() z core/src/state (A3). Pozycje świeże (fixTs = ts), ≤ 50 m od siebie.
+const at = (dLatMicro: number, ts: number) => ({ lat: 52_218_500 + dLatMicro, lon: 20_990_010, acc: 10, fixTs: ts });
+const hz = (key: string, ts: number, dLat = 0) => ev(key, 'HAZARD', ts, { category: 'accident', pos: at(dLat, ts) });
+const deny = (key: string, target: Event, ts: number) => ev(key, 'DENY', ts, { ref: ref(target) });
+type DenyCase = { name: string; events: Event[]; expect: { reports: number; score: number; label: string } | null; open?: string };
+const d1 = hz('residentA', T0);
+const d2 = hz('residentB', T0 + 60_000, 450); // ~50 m na północ
+const denyCases: DenyCase[] = [
+  { name: '1 zgłoszenie + 1 DENY od innego autora → fałszywy alarm', events: [d1, deny('residentB', d1, T0 + 120_000)], expect: { reports: 1, score: 0, label: 'false_alarm' } },
+  { name: '2 zgłoszenia (2 autorów) bez DENY → zweryfikowane', events: [d1, d2], expect: { reports: 2, score: 2, label: 'verified' } },
+  { name: '2 zgłoszenia + 1 DENY od trzeciego autora → niepewne', events: [d1, d2, deny('residentC', d2, T0 + 120_000)], expect: { reports: 2, score: 1, label: 'uncertain' } },
+  { name: 'dwa DENY od tego samego autora liczą się raz', events: [d1, deny('residentB', d1, T0 + 120_000), deny('residentB', d1, T0 + 180_000)], expect: { reports: 1, score: 0, label: 'false_alarm' } },
+  { name: 'DENY do drugiego zgłoszenia incydentu liczy się dla incydentu', events: [d1, d2, deny('residentC', d1, T0 + 120_000), deny('residentD', d2, T0 + 130_000)], expect: { reports: 2, score: 0, label: 'false_alarm' } },
+  {
+    name: 'DENY od autora zgłoszenia', events: [d1, deny('residentA', d1, T0 + 120_000)], expect: null,
+    open: 'Otwarte (W-07.2): czy DENY od autora zgłoszenia się liczy. Do zamknięcia własnego zgłoszenia służy CLOSE. Test pomija przypadek, dopóki właściciel LOGIKA.md nie zdecyduje.',
+  },
+];
+write('deny.json', {
+  description:
+    'Wiarygodność incydentu z DENY (LOGIKA.md, pkt 4): +1 za każdego unikalnego autora zgłoszenia, −1 za każde unikalne DENY ' +
+    '(po autorze DENY, w obrębie incydentu). Etykieta: ≥ 2 verified, 0 < x < 2 uncertain, ≤ 0 false_alarm. ' +
+    'Wszystkie zgłoszenia w przypadku tworzą jeden incydent (accident, ≤ 50 m, ≤ 30 min). expect: null = przypadek otwarty.',
+  cases: denyCases.map((c) => ({
+    name: c.name,
+    events: c.events.map((e) => ({ type: e.type, author: e.author, wire: hexOf(e) })),
+    expect: c.expect,
+    ...(c.open ? { open: c.open } : {}),
+  })),
+});
+
+// ── snapshot.json (W-J1.6, koperta migawki) ────────────────────────────────
+const nodeKp = keyPairFromSecret(sk('node'));
+const rogueKp = keyPairFromSecret(sk('rogue'));
+const snapContent = {
+  view: 'resident' as const,
+  points: [{ id: 'ab'.repeat(32), name: 'Punkt wody', kind: 'water', status: 'open', stock: { water: 85, food: 0, fuel: 0, meds: 0 } }],
+  incidents: [{ id: d1.id, category: 'accident', reports: 2, label: 'verified', reportIds: [shortIdHex(d1.id), shortIdHex(d2.id)] }],
+  acked: [id8(d1), id8(d2)],
+};
+const snapOk = signSnapshot(snapContent, nodeKp, T0);
+const snapRogue = signSnapshot(snapContent, rogueKp, T0);
+const snapFlip = snapOk.slice();
+snapFlip[snapFlip.length - 67]! ^= 0x01; // ostatni bajt treści
+write('snapshot.json', {
+  description:
+    'Podpisana migawka: [body, sig], sig = Ed25519(SHA-256(body)) kluczem węzła. Zaufane węzły: trustedNodes. ' +
+    'Oczekiwany wynik weryfikacji przy zegarze `now` i najnowszej znanej migawce `currentGen` (opcjonalnie). Treść points/incidents jest przykładowa.',
+  trustedNodes: [pk('node')],
+  now: T0,
+  content: dataToVectorJson(snapContent),
+  gen: T0,
+  signed: toHex(snapOk),
+  id: toHex(sha256(splitWire(snapOk).body)),
+  cases: [
+    { name: 'poprawna migawka zaufanego węzła', raw: toHex(snapOk), expect: 'ok' },
+    { name: 'migawka od klucza spoza listy', raw: toHex(snapRogue), expect: 'untrusted_node' },
+    { name: 'zmieniony bajt treści', raw: toHex(snapFlip), expect: 'bad_signature' },
+    { name: 'starsza albo ta sama co znana', raw: toHex(snapOk), currentGen: T0, expect: 'stale' },
+    { name: 'nowsza od znanej', raw: toHex(snapOk), currentGen: T0 - 1, expect: 'ok' },
+    { name: 'gen 10 min w przyszłości', raw: toHex(signSnapshot(snapContent, nodeKp, T0 + 600_000)), expect: 'future_gen' },
+    { name: 'ucięta', raw: toHex(snapOk.slice(0, 30)), expect: 'malformed' },
+  ],
 });

@@ -5,51 +5,93 @@
     {
       "name": "Punkt wody: Pole Mokotowskie",
       "kind": "water",
-      "lat": 52.21290,
-      "lon": 21.00110,
+      "lat": 52.2129,
+      "lon": 21.0011,
       "acc": 10,
       "capacity": 0,
       "generator": false,
-      "stock": { "water": 100, "food": 0, "fuel": 0, "meds": 0 },
+      "stock": {
+        "water": 100,
+        "food": 0,
+        "fuel": 0,
+        "meds": 0
+      },
       "people": 0
     },
     {
       "name": "Schronienie: hala sportowa przy Grójeckiej",
       "kind": "shelter",
-      "lat": 52.22020,
-      "lon": 20.98340,
+      "lat": 52.2202,
+      "lon": 20.9834,
       "acc": 10,
       "capacity": 120,
       "generator": true,
-      "stock": { "water": 600, "food": 200, "fuel": 80, "meds": 40 },
+      "stock": {
+        "water": 600,
+        "food": 200,
+        "fuel": 80,
+        "meds": 40
+      },
       "people": 64
     },
     {
       "name": "Agregat: szkoła przy Szczęśliwickiej",
       "kind": "power",
-      "lat": 52.21610,
-      "lon": 20.97450,
+      "lat": 52.2161,
+      "lon": 20.9745,
       "acc": 10,
       "capacity": 0,
       "generator": true,
-      "stock": { "water": 0, "food": 0, "fuel": 120, "meds": 0 },
+      "stock": {
+        "water": 0,
+        "food": 0,
+        "fuel": 120,
+        "meds": 0
+      },
       "people": 0
     },
     {
       "name": "Apteka dyżurna: Ochota",
       "kind": "pharmacy",
-      "lat": 52.21980,
-      "lon": 20.99520,
+      "lat": 52.2198,
+      "lon": 20.9952,
       "acc": 10,
       "capacity": 0,
       "generator": false,
-      "stock": { "water": 0, "food": 0, "fuel": 0, "meds": 150 },
+      "stock": {
+        "water": 0,
+        "food": 0,
+        "fuel": 0,
+        "meds": 150
+      },
       "people": 0
+    },
+    {
+      "name": "Szpital polowy: boisko przy Banacha",
+      "kind": "shelter",
+      "lat": 52.2116,
+      "lon": 20.9848,
+      "acc": 10,
+      "capacity": 60,
+      "generator": true,
+      "stock": {
+        "water": 400,
+        "food": 80,
+        "fuel": 20,
+        "meds": 300
+      },
+      "people": 40
     }
   ],
   "teams": [
-    { "name": "OSP Ekipa 1" },
-    { "name": "PSP JRG 2" },
-    { "name": "Ratownictwo medyczne R1" }
+    {
+      "name": "OSP Ekipa 1"
+    },
+    {
+      "name": "PSP JRG 2"
+    },
+    {
+      "name": "Ratownictwo medyczne R1"
+    }
   ]
 }

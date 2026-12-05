@@ -3,6 +3,8 @@
 import { prioritize, type PrioClass } from './prioritize.ts';
 import type { Event } from './events.ts';
 import type { BagEntry, IngestStore } from './ingest.ts';
+import { toHex } from './bytes.ts';
+import { verifySnapshot, type SnapshotVerifyResult } from './signed-snapshot.ts';
 
 export const TOMBSTONE_MS = 48 * 3_600_000;
 export const BAG_MAX_EVENTS = 500;
@@ -11,6 +13,7 @@ export const BAG_MAX_BYTES = 1_000_000;
 export class MemoryBag implements IngestStore {
   entries = new Map<string, BagEntry>();
   tombstones = new Map<string, number>(); // id8 → until
+  snapshots = new Map<string, { gen: number; raw: Uint8Array }>(); // węzeł → najnowsza migawka
   private readonly maxEvents: number;
   private readonly maxBytes: number;
 
@@ -52,7 +55,7 @@ export class MemoryBag implements IngestStore {
     this.evict();
   }
 
-  applyNodeAck(ids8: string[], _ack: Event, now: number): void {
+  applyNodeAck(ids8: string[], _ack: Event | undefined, now: number): void {
     const set = new Set(ids8);
     for (const e of [...this.entries.values()]) {
       if (!set.has(e.id8) || e.trusted) continue;
@@ -63,6 +66,20 @@ export class MemoryBag implements IngestStore {
         this.tombstones.set(e.id8, now + TOMBSTONE_MS);
       }
     }
+  }
+
+  /**
+   * Migawka z mesh albo od węzła: tylko od zaufanego węzła i tylko nowsza od znanej.
+   * Telefon czyści torbę według `acked` tak samo jak po NODE_ACK (MODEL_DANYCH.md, pkt 5).
+   */
+  acceptSnapshot(raw: Uint8Array, o: { trustedNodes: ReadonlySet<string>; now: number }): SnapshotVerifyResult {
+    const peek = verifySnapshot(raw, { ...o });
+    if (!peek.ok) return peek;
+    const current = this.snapshots.get(peek.snapshot.node);
+    if (current && peek.snapshot.gen <= current.gen) return { ok: false, reason: 'stale' };
+    this.snapshots.set(peek.snapshot.node, { gen: peek.snapshot.gen, raw });
+    if (peek.snapshot.acked?.length) this.applyNodeAck(peek.snapshot.acked.map((x) => toHex(x)), undefined, o.now);
+    return peek;
   }
 
   /** Usuwa przeterminowane wpisy i nagrobki. */

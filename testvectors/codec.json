@@ -488,6 +488,25 @@
       "wireLen": 144
     },
     {
+      "name": "DENY",
+      "key": "residentB",
+      "author": "a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0",
+      "type": "DENY",
+      "t": 13,
+      "ts": 9007199254740991,
+      "data": {
+        "ref": {
+          "$bytes": "abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "body": "a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a1637265665820abababababababababababababababababababababababababababababababab61740d6176016274731b001fffffffffffff",
+      "id": "6a5994919b82b6419d73de17d6554b5a55c9b3df04ff0449dab31e65b1fa2a9c",
+      "id8": "6a5994919b82b641",
+      "sig": "7b09c42191cdcc3e29cc8bf4648c9c8b907e94e956297f631aba4cb595a42d259c469799ef0cf369f3462422b5790dc8c6b673cc8b7caff4e942210604083a0b",
+      "wire": "825860a561615820a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f06164a1637265665820abababababababababababababababababababababababababababababababab61740d6176016274731b001fffffffffffff58407b09c42191cdcc3e29cc8bf4648c9c8b907e94e956297f631aba4cb595a42d259c469799ef0cf369f3462422b5790dc8c6b673cc8b7caff4e942210604083a0b",
+      "wireLen": 165
+    },
+    {
       "name": "Nieznany typ 23",
       "key": "residentA",
       "author": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
