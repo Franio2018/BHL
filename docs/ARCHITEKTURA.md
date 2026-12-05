@@ -93,7 +93,7 @@
 | Warstwa | Technologia | Uwagi |
 |---|---|---|
 | Wspólny kod | TypeScript, `cborg` (CBOR), `@noble/ed25519` v3 + `@noble/hashes` | v3: `ed.hashes.sha512 = sha512` (nie `ed.etc.sha512Sync`) |
-| UI telefonu | Capacitor (najnowsza stabilna), Vite, React, Leaflet | Android tylko. Min. Android 8 (API 26), zalecany ≥ 10 |
+| UI telefonu | Capacitor (najnowsza stabilna), Vite, React, Leaflet | Android tylko. Min. Android 7.0 (API 24, P22), zalecany ≥ 10. Latarnia BLE wymaga ≥ 8 (API 26) |
 | Natywny rdzeń telefonu | Kotlin, Google Play Services Nearby (`play-services-nearby`), Room (SQLite), BouncyCastle (Ed25519), biblioteka CBOR (np. `com.upokecenter:cbor` albo `kotlinx-serialization-cbor`), Android BLE API | Wymaga Usług Google Play na telefonie |
 | Węzeł | Node 24 (`.nvmrc`), `node:sqlite`, `ws`, `bonjour-service` (mDNS) | bez kompilacji natywnej |
 | Dashboard | Vite, React, Leaflet | |

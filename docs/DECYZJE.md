@@ -27,6 +27,7 @@
 | P19 | Kto zamyka (K-5) | `CLOSE` liczy się tylko od autora `ref` albo zaufanego węzła (przycisk „Zamknij” na dashboardzie); `ASSIGN` tylko od zaufanego węzła. | P |
 | P20 | Plan awaryjny (K-6) | Ten sam kod 2.0 bez radia: węzeł serwuje React po HTTP dla iPhone'ów, symulator plotki z `core/`. Bez powrotu do wersji 1. | P |
 | P21 | Demo na 2 Androidy (K-7) | Scenariusz A → B → węzeł → „Ekipa w drodze”; łańcuch 4 telefonów tylko jako wariant rozszerzony. | P |
+| P22 | Minimalny Android | `minSdk 24` (Android 7.0) zamiast 26, żeby drugi telefon demo (Galaxy A3 2016, Android 7.0) zainstalował ISKRĘ. Nearby, Capacitor i WebView działają na API 24. Latarnia BLE (rozszerzone ogłoszenia, Coded PHY) wymaga API 26, więc na starszych telefonach jest wyłączona; w zakresie hackathonu i tak jest na slajdzie. | ✅ 5.12.2026 |
 
 ## 2. Co zastąpiliśmy z wersji 1
 

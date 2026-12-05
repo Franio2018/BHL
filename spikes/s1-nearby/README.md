@@ -2,7 +2,7 @@
 
 Wyrzucalna próba S-1 do bramki go / no-go ([docs/PLAN.md](../../docs/PLAN.md), pkt 0.1). Sprawdza jedno: **czy dwa nasze telefony same się znajdują, łączą bez kliknięcia i wymieniają 1 KB w obie strony, bez internetu.** Kod nie jest częścią ISKRY i nie trafia do `app/`.
 
-Telefony: Galaxy S24 + Samsung Galaxy A3 (dowolny rocznik; aplikacja działa od Androida 6.0, `minSdk 23`).
+Telefony: Galaxy S24 + Samsung Galaxy A3 (2016, Android 7.0; aplikacja działa od Androida 6.0, `minSdk 23`).
 
 ## 0. Test w 10 minut bez kodu
 Na obu telefonach: tryb samolotowy, potem ręcznie włącz **Bluetooth, Wi-Fi i lokalizację**. Wyślij zdjęcie z S24 na A3 przez **Quick Share / Udostępnianie w pobliżu**.
@@ -47,6 +47,6 @@ Inicjuje telefon o „mniejszej” nazwie; drugi dołącza po 8 s, gdyby pierwsz
 | Ekran zgaszony 1 min | | | | | |
 | Ponowne połączenie po oddaleniu | | | | | |
 
-A3: model `SM-A3__`, Android ___, Usługi Google Play ___.
+A3: model `SM-A310_`, Android 7.0, Usługi Google Play ___.
 
 **Wniosek dla bramki go / no-go (PLAN.md, pkt 0.1):** S-1 przeszło → budujemy radio (Nearby) / nie przeszło → plan awaryjny z PLAN.md, pkt 0.5.

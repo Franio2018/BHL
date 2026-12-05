@@ -10,14 +10,14 @@
 | Telefon bramki SMS | 1 (może być jednym z powyższych w demo) | Android, karta SIM z SMS-ami | odbiór SOS SMS-em |
 | Kable USB-C | po 1 na telefon | z transmisją danych | `adb`, `scrcpy`, ładowanie |
 
-**Stan na 5.12 wieczorem:** zespół ma **2 telefony z Androidem (Galaxy S24, Galaxy A3) i 2 iPhone'y**. To minimum do demo na 2 Androidy ([SCENARIUSZE.md](SCENARIUSZE.md), pkt 3). Galaxy A3 to starszy model: trzeba sprawdzić wersję Androida (ARCHITEKTURA.md zakłada min. Android 8) i Usługi Google Play; Bluetootha 5 i Coded PHY raczej nie ma, więc nie nada się do latarni. Emulator Androida nie zastąpi telefonu (nie ma Bluetootha ani Wi-Fi Direct). Jeśli A3 nie przejdzie spike'a S-1, obowiązuje plan awaryjny z [PLAN.md](PLAN.md), sekcja 0.5: ten sam kod 2.0 bez radia (węzeł serwuje React po HTTP dla iPhone'ów, symulator plotki), bez powrotu do wersji 1 (P20). Uzupełnijcie tabelę:
+**Stan na 5.12 wieczorem:** zespół ma **2 telefony z Androidem (Galaxy S24, Galaxy A3) i 2 iPhone'y**. To minimum do demo na 2 Androidy ([SCENARIUSZE.md](SCENARIUSZE.md), pkt 3). Galaxy A3 (2016) ma **Androida 7.0 (API 24)**, dlatego aplikacja ISKRA ma `minSdk 24` (P22 w [DECYZJE.md](DECYZJE.md)); spike S-1 ma `minSdk 23`. Android 7 nie ma API rozszerzonych ogłoszeń BLE ani Coded PHY, więc A3 nie nada się do latarni. Emulator Androida nie zastąpi telefonu (nie ma Bluetootha ani Wi-Fi Direct). Jeśli A3 nie przejdzie spike'a S-1, obowiązuje plan awaryjny z [PLAN.md](PLAN.md), sekcja 0.5: ten sam kod 2.0 bez radia (węzeł serwuje React po HTTP dla iPhone'ów, symulator plotki), bez powrotu do wersji 1 (P20). Uzupełnijcie tabelę:
 
 | Osoba | Model | System | Google Play | Bluetooth 5 / Coded PHY | Może być w demo |
 |---|---|---|---|---|---|
 | | Galaxy S24 | Android | tak | | tak |
 | | iPhone | iOS | nie | nie dotyczy | tylko w planie awaryjnym (strona z węzła po HTTP) |
 | | iPhone | iOS | nie | nie dotyczy | tylko w planie awaryjnym (strona z węzła po HTTP) |
-| | Galaxy A3 (rocznik ___) | Android ___ | ___ | raczej nie | tak, jeśli przejdzie S-1 |
+| | Galaxy A3 (2016) | Android 7.0 (API 24) | ___ | nie | tak, jeśli przejdzie S-1 |
 
 Skąd wziąć brakujące: telefony rodziny i znajomych na czas testów, używane telefony z Androidem 10+ (najtańsze modele z Bluetooth 5 wystarczą). **iPhone'y się nie nadają** (zob. [ARCHITEKTURA.md](ARCHITEKTURA.md), pkt 6).
 
