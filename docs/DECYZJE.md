@@ -174,11 +174,14 @@ Ten sam błąd zatopił Secure Scuttlebutt: pełna replikacja logów, których n
       put(events: Event[]): Promise<string[]>   // id przyjętych (nowych lub już znanych)
       has(id: string): Promise<boolean>
       all(): Promise<Event[]>
+      remove(ids: string[]): Promise<void>      // usuń potwierdzone przez węzeł albo przeterminowane (`stale`)
     }
-    // app/:    DexieStore   → IndexedDB na telefonie
+    // app/:    DexieStore   → IndexedDB na telefonie (to jest skrzynka nadawcza)
     // server/: SqliteStore  → node:sqlite na węźle (zapas: JsonlStore)
     // testy:   MemoryStore  → Vitest dla core/
     ```
+    - **Na telefonie** `EventStore` to skrzynka nadawcza. `remove` woła sync po odpowiedzi węzła (lista przyjętych `id`) i sprzątanie przeterminowanych zdarzeń. Na węźle `remove` nie jest używane, bo dziennik węzła tylko rośnie; archiwizacja starych danych to osobna sprawa przy wdrożeniu.
+    - **Migawka** nie przechodzi przez `EventStore`, bo to gotowy stan od węzła, a nie zdarzenia. Na telefonie to osobna tabela w Dexie, zastępowana w całości przy każdym sync.
   - **Przy okazji, w formacie zdarzenia (B5), bo później zmiana rozjedzie hashe:** pole `v` (wersja formatu) w podpisanej treści; przy imporcie odrzucać zdarzenia z `ts` więcej niż 5 min w przyszłości (inaczej wygrywają LWW na zawsze, zob. B10) i z `data` powyżej ~1 KB.
 - **Wpływ na demo:** żaden widoczny. Krok 3 (QR) przenosi skrzynkę jak dotąd. W kroku 4 telefon oddaje skrzynkę i dostaje migawkę, więc mapa i licznik przetrwania wyglądają tak samo. W kroku 5 dwie zmiany `STOCK_DELTA` sumują się na węźle, a oba telefony dostają 85 l w migawce: „scalanie bez konfliktów” zostaje.
 - **Co tracimy:** telefon, który nigdy nie był przy węźle, widzi tylko swoje zdarzenia i to, co przyniósł mu kurier. W modelu pełnej replikacji było tak samo.
