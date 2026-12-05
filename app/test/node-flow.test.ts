@@ -1,7 +1,7 @@
 // Od zgłoszenia do reakcji na prawdziwym węźle A1 (w pamięci): W-06.6, W-15.1, W-15.2.
 import { describe, expect, it } from 'vitest';
 import {
-  createEvent, credibilityText, decodeSnapshot, decodeWire, fromHex, generateKeyPair, hazardData, incidents, points, snapshotContent, toHex,
+  createEvent, credibilityText, decodeSnapshot, decodeWire, fromHex, generateKeyPair, hazardData, incidents, points, snapshotContent, sosList, toHex,
   type Pos, type SnapshotIncident,
 } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
@@ -53,6 +53,85 @@ describe('od zgłoszenia do reakcji (atrapa + węzeł A1)', () => {
     expect(r.status).toBe('assigned');
     expect(statusText(r)).toMatch(/^🚑 ekipa w drodze: OSP Ekipa 1 \(\d\d:\d\d\)$/);
     expect((await phone.status()).carrying).toBe(0); // potwierdzone i ASSIGN nie liczą się do „niosę”
+  });
+
+  it('„Jestem bezpieczny”: zamknięte na telefonie od razu, po dotarciu CLOSE do węzła SOS znika z pilnych (W-10.1)', async () => {
+    const s = await setup();
+    const phone = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const { id } = await phone.publish({ type: 'SOS', data: { noLocation: true } });
+    s.tick(6_000);
+    await phone.syncWith(s.send);
+    const active = () => sosList(s.node.store.all().map((e) => decodeWire(e.raw)), { trustedNodes: s.trusted }).map((x) => x.id);
+    expect(active()).toEqual([id]);
+
+    await phone.publish({ type: 'CLOSE', data: { ref: fromHex(id), reason: 'safe' } });
+    const r = myReports(await phone.bag(), s.trusted, s.clock(), [s.team]).find((x) => x.item.event.id === id)!;
+    expect(r.status).toBe('closed');
+    expect(statusText(r)).toBe('zamknięte · jestem bezpieczny');
+    expect(active()).toEqual([id]); // sztab jeszcze nie wie
+    await phone.syncWith(s.send);
+    expect(active()).toEqual([]);
+  });
+
+  it('CLOSE od obcego (nie autora, nie węzła) niczego nie zamyka (W-10.1)', async () => {
+    const s = await setup();
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const x = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const { id } = await a.publish({ type: 'SOS', data: { noLocation: true } });
+    s.tick(6_000);
+    await a.syncWith(s.send);
+    // X ma SOS A z mesh i wysyła „mistake” do cudzego zgłoszenia
+    await x.receive((await a.bag())[0]!.event.raw, 'mesh', 1);
+    await x.publish({ type: 'CLOSE', data: { ref: fromHex(id), reason: 'mistake' } });
+    s.tick(6_000);
+    await x.syncWith(s.send);
+    const log = s.node.store.all().map((e) => decodeWire(e.raw));
+    expect(log.some((e) => e.type === 'CLOSE')).toBe(true); // węzeł je przyjął, ale stan pomija
+    expect(sosList(log, { trustedNodes: s.trusted }).map((e) => e.id)).toEqual([id]);
+    // a na telefonie A obce CLOSE też nic nie zmienia
+    for (const b of await x.bag()) if (b.event.type === 'CLOSE') await a.receive(b.event.raw, 'mesh', 1);
+    expect(myReports(await a.bag(), s.trusted, s.clock(), [s.team])[0]!.status).toBe('delivered');
+  });
+
+  it('„Zamknij” w sztabie: telefon autora pokazuje „zamknięte” po kontakcie z węzłem albo przez mesh (W-15.5)', async () => {
+    const s = await setup();
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const b = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const ha = await a.publish({ type: 'HAZARD', data: hazardData({ category: 'fire', pos: pos(0, T0) }) });
+    s.tick(60_000);
+    const hb = await b.publish({ type: 'HAZARD', data: hazardData({ category: 'fire', pos: pos(40, s.clock()) }) });
+    await b.receive((await a.bag())[0]!.event.raw, 'mesh', 1);
+    s.tick(6_000);
+    await b.syncWith(s.send);
+    // Po NODE_ACK B nie niesie już zgłoszenia A, więc CLOSE do samego id incydentu (A) B by nie rozpoznało.
+    // Dlatego „Zamknij” w sztabie zamyka każde zgłoszenie incydentu (W-37.6, MVP 8).
+    for (const ref of [ha.id, hb.id]) await s.node.close({ ref });
+
+    // B: przy najbliższym kontakcie z węzłem
+    await b.syncWith(s.send);
+    const rb = myReports(await b.bag(), s.trusted, s.clock(), [s.team]).find((r) => r.item.event.id === hb.id)!;
+    expect(rb.status).toBe('closed');
+    expect(statusText(rb)).toMatch(/^✓ zamknięte przez sztab \d\d:\d\d$/);
+    expect(phoneIncidents(await b.bag(), s.trusted, [s.team])).toEqual([]);
+
+    // A: bez węzła, CLOSE węzła przyniesione przez B
+    for (const x of await b.bag()) if (x.event.type === 'CLOSE') await a.receive(x.event.raw, 'mesh', 1);
+    expect(myReports(await a.bag(), s.trusted, s.clock(), [s.team])[0]!.status).toBe('closed');
+  });
+
+  it('CLOSE węzła do innego zgłoszenia incydentu, które telefon ma w torbie, też zamyka moje (W-15.5)', async () => {
+    const s = await setup();
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const b = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const ha = await a.publish({ type: 'HAZARD', data: hazardData({ category: 'fire', pos: pos(0, T0) }) });
+    s.tick(60_000);
+    const hb = await b.publish({ type: 'HAZARD', data: hazardData({ category: 'fire', pos: pos(40, s.clock()) }) });
+    await b.receive((await a.bag())[0]!.event.raw, 'mesh', 1);
+    s.tick(6_000);
+    await a.syncWith(s.send);
+    const close = await s.node.close({ ref: ha.id });
+    await b.receive(close.raw, 'mesh', 1); // B wciąż niesie zgłoszenie A (bez kontaktu z węzłem)
+    expect(myReports(await b.bag(), s.trusted, s.clock(), [s.team]).find((r) => r.item.event.id === hb.id)!.status).toBe('closed');
   });
 
   it('HAZARD: ASSIGN do innego zgłoszenia tego samego incydentu (przez also) daje „ekipa w drodze” obu autorom', async () => {

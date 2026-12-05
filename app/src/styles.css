@@ -584,3 +584,18 @@ p {
   letter-spacing: 0.02em;
   line-height: 1.25;
 }
+
+/* ── zamknięcie przez autora i przez sztab (W-10.1, W-15.5) ── */
+.card-btn.status-closed {
+  opacity: 0.7;
+}
+
+.list li > .btn.wide {
+  margin-top: 6px;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
