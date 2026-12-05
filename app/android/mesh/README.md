@@ -31,6 +31,9 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 | `Frames.kt` | ramki `hello` / `have` / `want` / `events` / `snap` / `bye`; każde pole od sąsiada sprawdzane | `app/src/mesh/frames.ts` | PROTOKOL_MESH.md, pkt 3 |
 | `GossipSession.kt` | sesja z jednym sąsiadem + plotka gorliwa; `raw` bez ponownego kodowania; sąsiad „ma” zdarzenie dopiero po udanej wysyłce; `want` też pomija hops ≥ 32 i wstrzymane | `app/src/mesh/gossip.ts` | W-J1.2, W-J1.8, W-06.7, W-15.3, W-J1.6 |
 | `NodeLink.kt` | sync z węzłem: adresy mDNS → ustawienia/QR → internet (obcy klucz z mDNS pominięty), `POST /api/sync` ≤ 256 KB, `NODE_ACK` i `out` przez `Ingest`, migawka, rytm 10 s / 30 s / 5 min, `hasNode` (bit2 `endpointInfo`); `UrlConnectionNodeHttp`; `SeedSnapshot.install` | `app/src/mesh/sync.ts` (DEMO) | W-17.1, W-17.4, W-17.5, W-01.5 |
+| `Scheduler.kt` | tryby aktywny / czuwanie / oszczędny / latarnia i stan radia (ogłaszanie, szukanie 10 s / 60 s); własne niepotwierdzone SOS trzyma tryb aktywny do `NODE_ACK` | — | N-09, W-46.1 |
+| `EndpointInfo.kt` | 10 B w ogłoszeniu Nearby: wersja, flagi, skrót torby, sesja zmieniana co godzinę | — | W-J1.9 |
+| `LinkPolicy.kt` | kiedy łączyć: równe skróty → nie, inicjuje mniejsza sesja (druga po 3 s), limit 4, ochłonięcie 60 s, 15 s ciszy → rozłączenie, „duchy” | `PeerTable.kt` (DEMO) | N-08, W-J1.7 |
 | `SignedSnapshot.kt` | weryfikacja migawki: zaufany węzeł, podpis, `gen` ≤ now + 5 min, tylko nowsza | `core/src/signed-snapshot.ts` | W-J1.6 |
 | `Identity.kt` | klucz telefonu: tworzony raz, prywatny zaszyfrowany AES-GCM (`AesGcmKeyWrapper`) | `app/src/mesh/identity.ts` (DEMO) | W-02.2 |
 
