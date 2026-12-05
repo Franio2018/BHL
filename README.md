@@ -11,6 +11,7 @@ Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z r
 🔍 Analiza podobnych rozwiązań: [docs/RESEARCH.md](docs/RESEARCH.md)
 💡 Propozycje do decyzji (lista „Hot”, przyciski, uzasadnienie CRDT bez Automerge, ryzyko HTTPS): [docs/PROPOZYCJE.md](docs/PROPOZYCJE.md)
 ✅ Decyzje projektowe i otwarte pytania (z rekomendacjami i miejscem na decyzję): [docs/DECYZJE.md](docs/DECYZJE.md)
+📝 Notatka: jakość danych od ludzi i jak to rozwiązują wdrożone systemy (Waze, CoT/ATAK, CAP, USGS, kod NATO): [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md)
 
 ---
 
