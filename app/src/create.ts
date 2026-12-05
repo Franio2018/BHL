@@ -25,6 +25,12 @@ export async function publishInjured(ref: string): Promise<string> {
   return id;
 }
 
+/** „Już nieaktualne” (W-07.2): `DENY {ref}` do cudzego zgłoszenia, −1 do wiarygodności incydentu. */
+export async function publishDeny(ref: string): Promise<string> {
+  const { id } = await mesh.publish({ type: 'DENY', data: { ref: fromHex(ref) } });
+  return id;
+}
+
 export function vibrate(pattern: number | number[]): void {
   try {
     navigator.vibrate?.(pattern);

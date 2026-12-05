@@ -1,7 +1,7 @@
 // Obraz sytuacji sztabu z dziennika węzła (widok `staff`). Czyste funkcje, testy w dashboard/test.
 import {
-  credibilityText, decodeWire, fromBase64, incidents, shortIdHex, sosList,
-  type Event, type EventMeta, type HazardCategory, type Incident, type Pos, type SosState,
+  credibilityText, decodeWire, DEFAULT_NORMS, fromBase64, incidents, points, shortIdHex, sosList,
+  type Event, type EventMeta, type HazardCategory, type Incident, type PointState, type Pos, type SosState,
 } from '@iskra/core';
 
 /** Element `items` z WebSocket `/ws` (server/README.md). */
@@ -131,6 +131,58 @@ export function urgentList(log: Log, trustedNodes: ReadonlySet<string>): UrgentI
     });
   }
   return out.sort((a, b) => a.cls - b.cls || Number(!!a.assigned) - Number(!!b.assigned) || a.ts - b.ts || (a.id < b.id ? -1 : 1));
+}
+
+const RES = { water: ['woda', 'l'], food: ['żywność', 'racji'], fuel: ['paliwo', 'l'], meds: ['leki', 'op.'] } as const;
+
+/** „woda 85 l · leki 40 op.” */
+export function stockLine(p: PointState): string {
+  return (Object.keys(RES) as (keyof typeof RES)[])
+    .filter((k) => p.stock[k] > 0)
+    .map((k) => `${RES[k][0]} ${p.stock[k]} ${RES[k][1]}`)
+    .join(' · ') || 'brak zapasów';
+}
+
+/**
+ * Punkty (W-12.1): `POINT` tylko od klucza „seed”, zapasy z `STOCK_DELTA` (W-22.3).
+ * Licznik przetrwania (W-33.1): najkrócej starczające na górze, punkty bez prognozy na końcu.
+ */
+export function pointList(log: Log, seedAuthors: ReadonlySet<string>): PointState[] {
+  const h = (p: PointState) => p.forecast?.hours ?? Infinity;
+  return points(log.events, { seedAuthors }).sort((a, b) => h(a) - h(b) || a.name.localeCompare(b.name, 'pl'));
+}
+
+const FORECAST_RES = { water: 'woda', food: 'żywność', fuel: 'paliwo' } as const;
+
+/** „⏳ 10 h · kończy się paliwo”, „⏳ 2 d 4 h · kończy się woda”; bez zużycia: undefined. */
+export function forecastText(p: PointState): string | undefined {
+  const f = p.forecast;
+  if (!f) return undefined;
+  const t = f.hours >= 48 ? `${Math.floor(f.hours / 24)} d ${f.hours % 24} h` : `${f.hours} h`;
+  return `⏳ ${t} · kończy się ${FORECAST_RES[f.resource]}`;
+}
+
+/** „⚡ prąd z agregatu: 10 h” (W-33.1). */
+export function generatorText(p: PointState): string | undefined {
+  return p.generator ? `⚡ prąd z agregatu: ${Math.floor(p.stock.fuel / DEFAULT_NORMS.fuelPerHour)} h` : undefined;
+}
+
+/** Wyniki symulatora A1 (`tools/sim/out/wyniki.json`, W-37.8). */
+export type SimPoint = { t: number; p10: number; median: number; p90: number };
+export type SimResult = {
+  phones: number;
+  runs: number;
+  allReachedSec: { median: number; p90: number; max: number; failed: number };
+  halfReachedSecMedian: number;
+  framesMedian: number;
+  kbMedian: number;
+  duplicatesInBags: boolean;
+  curvePct: SimPoint[];
+};
+
+/** Krzywe do wykresu: do `tMax` s (wszystkie serie dochodzą do 100% przed 60 s). */
+export function simSeries(results: readonly SimResult[], tMax: number): (SimResult & { curve: SimPoint[] })[] {
+  return [...results].sort((a, b) => a.phones - b.phones).map((r) => ({ ...r, curve: r.curvePct.filter((p) => p.t <= tMax) }));
 }
 
 export function teams(log: Log): { id8: string; name: string }[] {
