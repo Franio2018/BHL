@@ -20,6 +20,7 @@
 | P12 | LoRa | Moduły Meshtastic 868 MHz (`EU_868`), port `PRIVATE_APP`, tylko klasa 0–1, jeden pakiet na zdarzenie. Bramka przy węźle przez USB. | P |
 | P13 | Latarnia | Ogłoszenia BLE rozszerzone z SOS (Coded PHY, jeśli jest), odbiór w tle przez skan z `PendingIntent`; zapas 31 B + Nearby. | P |
 | P14 | Logika stanu | Bez zmian względem starych decyzji (A9–A11, B1, B14, B15, C9 z rekomendacjami), zebrane w [LOGIKA.md](LOGIKA.md). Liczba przeskoków nie podnosi wiarygodności. | P |
+| P15 | Reakcja w zakresie hackathonu | `ASSIGN` przeniesione z E6 do E3: „Wyślij pomoc” na dashboardzie, węzeł podpisuje przydział, który wraca siecią telefonów (i kanałem LoRa/SMS) jako „Ekipa w drodze” u zgłaszającego. `ASSIGN` tylko od zaufanych węzłów. Powód: kryterium „Praktyczne zastosowanie” wymaga przejścia od zgłoszenia do reakcji. Widok ekipy i `TASK_STATUS` zostają w E6. | ✅ 5.12.2026 |
 
 ## 2. Co zastąpiliśmy z wersji 1
 

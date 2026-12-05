@@ -13,6 +13,7 @@
 4. Telefon B, który właśnie dostał nowe zgłoszenie, sam przechodzi w tryb aktywny i robi to samo z telefonami, których A nie dosięgnął.
 5. Po kilku rundach zgłoszenie jest na każdym telefonie w sali. Na ekranie (jeśli ktoś akurat patrzy) pojawia się na mapie jako „wypadek, 1 zgłoszenie, 2 przeskoki”.
 6. Jeśli ktokolwiek w sali ma internet albo stoi przy węźle, zgłoszenie idzie do sztabu, a potwierdzenie odbioru wraca tą samą drogą do świadka: „✓ Sztab otrzymał zgłoszenie (14:02)”.
+7. Sztab wysyła ekipę („Wyślij pomoc” na dashboardzie). Przydział wraca tą samą drogą: „🚑 Ekipa w drodze (14:07)” u świadka i u każdego, kto zgłosił ten sam wypadek.
 
 **Cel jakościowy:** 6 telefonów w jednym pomieszczeniu, wszystkie w trybie czuwania z ekranem zgaszonym: od wejścia świadka do chwili, gdy zgłoszenie ma ostatni telefon, **≤ 60 s** (test T-ROOM w [PLAN.md](PLAN.md)).
 
@@ -52,8 +53,9 @@ Sprzęt: **co najmniej 4 telefony z Androidem** (A, B, C, D), laptop jako węze�
 | 3 | D (ostatni w łańcuchu) podchodzi do laptopa i łączy się z Wi-Fi węzła. Dashboard sztabu: incydent na mapie, „medyczny”, 1 zgłoszenie, 2 przeskoki. | dotarcie do sztabu |
 | 4 | Potwierdzenie wraca: D przekazuje je C, C przekazuje B, B przekazuje A. Na A: „✓ Sztab otrzymał zgłoszenie”. B, C, D przestają nieść zgłoszenie (licznik „niosę” spada). | potwierdzenie dostarczenia przez mesh |
 | 5 | Telefon B wcześniej (offline) zgłosił to samo z innego miejsca w pokoju. Na dashboardzie dwa zgłoszenia łączą się w jeden incydent „zweryfikowany”. | deduplikacja, wiarygodność |
-| 6 *(opcja)* | Pustkowie: telefon A z modułem Meshtastic wysyła SOS. Moduł przy laptopie odbiera je przez LoRa i SOS pojawia się na dashboardzie. Na slajdzie zasięg: km. | dalekie łącze |
-| 7 *(opcja)* | Latarnia: A nadaje SOS w trybie latarni, a telefon „przechodnia” z zablokowanym ekranem przechodzi obok i SOS samo trafia do jego torby. | AirTag dla SOS |
+| 6 | **Reakcja.** Koordynator na dashboardzie klika przy incydencie „Wyślij pomoc” → „OSP Ekipa 1”. D (wciąż w sieci węzła) pobiera przydział w ≤ 10 s i oddaje go dalej: D → C → B → A. Na A zielony ekran: „🚑 Ekipa w drodze: OSP Ekipa 1 (14:07)”. | **od zgłoszenia do reakcji**, też bez internetu |
+| 7 *(opcja)* | Pustkowie: telefon A z modułem Meshtastic wysyła SOS. Moduł przy laptopie odbiera je przez LoRa i SOS pojawia się na dashboardzie. Na slajdzie zasięg: km. | dalekie łącze |
+| 8 *(opcja)* | Latarnia: A nadaje SOS w trybie latarni, a telefon „przechodnia” z zablokowanym ekranem przechodzi obok i SOS samo trafia do jego torby. | AirTag dla SOS |
 
 **Jeśli krok 2 zawiedzie na scenie:** wideo zapasowe z próby, nagrane po etapie 2 ([PLAN.md](PLAN.md)).
 
@@ -62,6 +64,7 @@ Sprzęt: **co najmniej 4 telefony z Androidem** (A, B, C, D), laptop jako węze�
 - „Każdy telefon z ISKRĄ jest przekaźnikiem. Zgłoszenie przechodzi z kieszeni do kieszeni, bez internetu i bez klikania.”
 - „Zgłoszenia są podpisane, więc pośrednik może je przekazać, ale nie może ich zmienić. Duplikaty znikają same, bo `id` to hash treści.”
 - „Sztab potwierdza odbiór i to potwierdzenie wraca przez tę samą sieć. Poszkodowany wie, że pomoc wie.”
+- „Pełna pętla od zgłoszenia do reakcji: świadek zgłasza, sieć telefonów niesie, sztab wysyła ekipę jednym kliknięciem, a »Ekipa w drodze« wraca do świadka tą samą siecią, bez internetu.”
 - „Gdy nikogo nie ma w pobliżu, telefon wspina się po drabinie: internet → Wi-Fi schronu → telefony obok → LoRa → SMS i satelita → latarnia dla przechodnia.”
 - „Satelity nie obiecujemy na wyrost: systemowe SOS satelitarne jest zamknięte dla aplikacji, więc korzystamy z SMS-a, który przez satelitę przechodzi tam, gdzie oferuje to operator.”
 - „Wdrożenie: bramki LoRa na remizach OSP i węzły w schronach. Aplikację można przekazać telefon → telefon przez Quick Share, bez internetu.”

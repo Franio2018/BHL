@@ -32,10 +32,10 @@ Krótkie, wyrzucalne próby na prawdziwym sprzęcie. Wynik każdego wpisujemy do
 | **E0. Przygotowanie** | sprzęt (pkt 1 w SPRZET_I_SRODOWISKO.md), spike'i S-1, S-4, S-5, szkielet repo | dwa telefony wymieniają bajty; JS ↔ Kotlin; wspólne `id` |
 | **E1. Fundament** | format zdarzeń, tożsamość, torba, UI SOS i Zgłaszam, węzeł z `/api/sync` | zgłoszenie z telefonu ląduje w SQLite węzła |
 | **E2. Mesh w pokoju** | plotka przez Nearby, tryby pracy, potwierdzenia | **scenariusz pokoju działa na 4+ telefonach** (T-ROOM) |
-| **E3. Sztab** | migawka, dashboard, deduplikacja, wiarygodność, punkty i prognoza, operator | pełny scenariusz demo kroki 0–5 |
+| **E3. Sztab i reakcja** | migawka, dashboard, deduplikacja, wiarygodność, punkty i prognoza, operator, **„Wyślij pomoc” → „Ekipa w drodze”** (`ASSIGN`) | pełny scenariusz demo kroki 0–6, czyli od zgłoszenia do reakcji |
 | **E4. Daleki zasięg** | SMS i bramka SMS; LoRa (jeśli są moduły) | SOS dociera do sztabu bez meshu i bez Wi-Fi |
 | **E5. Latarnia** | ogłoszenia BLE z SOS, odbiór w tle, `PROXIMITY_FIX` | „przechodzień” zabiera SOS z zablokowanym ekranem |
-| **E6. Rozszerzenia** | `CONFIRM`/`DENY`, `ASSIGN`/`TASK_STATUS`, `NODE_CERT`, węzeł ↔ węzeł, `HEARTBEAT`, kafelki mapy, szyfrowanie (O-3) | „Ekipa w drodze” na telefonie poszkodowanego |
+| **E6. Rozszerzenia** | `CONFIRM`/`DENY`, widok ekipy i `TASK_STATUS`, `NODE_CERT`, węzeł ↔ węzeł, `HEARTBEAT`, kafelki mapy, szyfrowanie (O-3) | ekipa zmienia status zadania na swoim telefonie |
 | **E7. Prezentacja** | scenariusz z kliknięciami, wideo zapasowe, slajdy, 3 próby ze stoperem | gotowe demo |
 
 Wideo zapasowe nagrywamy po każdym etapie, który działa (najpierw po E2).
@@ -100,6 +100,13 @@ Wideo zapasowe nagrywamy po każdym etapie, który działa (najpierw po E2).
 
 **N-18 · Mapa na telefonie (Os. 3).** Punkty i incydenty z `merge(migawki, torba)`, znaczek „📡 z sieci telefonów”.
 
+**N-23 · Wyślij pomoc → Ekipa w drodze (Os. 3 dashboard i UI + Os. 1 węzeł + Os. 2 Ingest).** Zamyka kryterium „od zgłoszenia do reakcji”. Według MODEL_DANYCH.md (`ASSIGN`, pkt 4), ARCHITEKTURA.md („Reakcja”) i INTERFEJS.md (pkt 3 i 9).
+- Dashboard: przy SOS i incydencie przycisk „Wyślij pomoc” z wyborem ekipy (`TEAM` z danych startowych); węzeł tworzy `ASSIGN` swoim kluczem i oddaje go telefonom w polu `out` odpowiedzi `/api/sync`.
+- Telefon przyjmuje `ASSIGN` tylko od zaufanego węzła i niesie je plotką; `ASSIGN` od innego klucza jest odrzucone (test JUnit i T-FORGE).
+- Telefon autora zgłoszenia (w `ref` albo `also`) pokazuje „🚑 Ekipa w drodze: <ekipa> (<godzina>)” z wibracją i powiadomieniem, także przy zgaszonym ekranie.
+- Test T-REACT (pkt 5): od kliknięcia na dashboardzie do komunikatu na telefonie A, który jest 3 przeskoki od węzła, ≤ 60 s.
+- `ASSIGN` z 2 id w `also` ma `Wire` ≤ 220 B (test rozmiaru).
+
 ### E4. Daleki zasięg
 **N-19 · SOS przez SMS (Os. 2).** `SmsLink` według DALEKI_ZASIEG.md, pkt 4; bramka SMS jako rola aplikacji.
 - Telefon A bez meshu i bez Wi-Fi, z zasięgiem: SOS w ≤ 2 min na dashboardzie, „✓” wraca SMS-em.
@@ -113,7 +120,7 @@ Wideo zapasowe nagrywamy po każdym etapie, który działa (najpierw po E2).
 - Test T-BEACON (pkt 5).
 
 ### E6. Rozszerzenia (kolejność do ustalenia)
-`CONFIRM`/`DENY` w UI · `ASSIGN` z dashboardu i „Ekipa w drodze” · widok ekipy · `HEARTBEAT` · `PROXIMITY_FIX` · `NODE_CERT` · węzeł ↔ węzeł · kafelki PMTiles · szyfrowanie pozycji SOS (O-3) · Quick Share APK i strona z APK na węźle.
+`CONFIRM`/`DENY` w UI · widok ekipy z `TASK_STATUS` (przyjęte / w drodze / zamknięte) · `HEARTBEAT` · `PROXIMITY_FIX` · `NODE_CERT` · węzeł ↔ węzeł · kafelki PMTiles · szyfrowanie pozycji SOS (O-3) · Quick Share APK i strona z APK na węźle.
 
 ## 4. Podział pracy (3 osoby)
 
@@ -138,7 +145,8 @@ Wideo zapasowe nagrywamy po każdym etapie, który działa (najpierw po E2).
 | **T-ROOM** | 6 telefonów w jednym pokoju, czuwanie, ekrany zgaszone; świadek wchodzi ze zgłoszeniem | ostatni telefon ma zgłoszenie w ≤ 60 s |
 | **T-CHAIN** | 4 telefony w łańcuchu (osobne pomieszczenia / piętra), każdy widzi tylko sąsiadów | zgłoszenie z A dociera do D; `NODE_ACK` z D wraca do A |
 | **T-ACK** | po potwierdzeniu żaden telefon nie przyjmuje ponownie dostarczonego zdarzenia przez 48 h | torby puste, nagrobki działają |
-| **T-FORGE** | telefon testowy wysyła zmienione zdarzenie i fałszywy `NODE_ACK` | oba odrzucone na każdym telefonie i na węźle, widoczne w licznikach |
+| **T-FORGE** | telefon testowy wysyła zmienione zdarzenie, fałszywy `NODE_ACK` i fałszywy `ASSIGN` | wszystkie odrzucone na każdym telefonie i na węźle, widoczne w licznikach |
+| **T-REACT** | łańcuch A → B → C → D → węzeł; „Wyślij pomoc” na dashboardzie | „Ekipa w drodze” na A w ≤ 60 s od kliknięcia, przy zgaszonych ekranach |
 | **T-BATT** | 8 h czuwania | zużycie w akceptowalnym zakresie (cel do ustalenia po S-3) |
 | **T-SMS**, **T-LORA**, **T-BEACON** | według N-19, N-20, N-22 | kryteria z historyjek |
 | Próba demo | cały scenariusz ze stoperem | 3 udane z rzędu |

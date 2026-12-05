@@ -157,6 +157,17 @@ NodeLink widzi węzeł (mDNS / zapisany adres / internet)
  → NODE_ACK trafia do torby i rozchodzi się plotką do telefonów, które nadal niosą te zdarzenia
 ```
 
+### Reakcja: „Wyślij pomoc” → „Ekipa w drodze”
+```
+Dashboard: koordynator wybiera SOS albo incydent i ekipę → WebSocket { t: 'assign', ref, team }
+ → węzeł: tworzy ASSIGN {ref, team, also} podpisany kluczem węzła, zapisuje w dzienniku, przelicza migawkę
+ → dashboard: pozycja na liście „pilne” dostaje „🚑 OSP Ekipa 1 · 14:07”
+ → najbliższy POST /api/sync dowolnego telefonu: ASSIGN w polu `out`
+ → telefon przyjmuje przez Ingest (zaufany węzeł) i niesie je dalej plotką, jak NODE_ACK
+ → telefon autora zgłoszenia (ref albo also): „🚑 Ekipa w drodze: OSP Ekipa 1 (14:07)”
+ → SOS z LoRa / SMS: bramka odsyła ASSIGN tym samym kanałem
+```
+
 ### Migawka przez mesh
 Migawka jest podpisana przez węzeł, więc telefon może ją przekazać dalej jak zdarzenie. Telefon, który wraca ze schronu, przynosi do pokoju aktualny obraz sytuacji (zapasy, incydenty). Każdy telefon trzyma najnowszą migawkę od każdego węzła ([PROTOKOL_MESH.md](PROTOKOL_MESH.md), pkt 3).
 
