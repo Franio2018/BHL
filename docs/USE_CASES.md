@@ -209,8 +209,6 @@ LT warto dodać (P1), gdy paczki urosną, np. przy synchronizacji pełnej mapy p
 
 | Pozycja | h |
 |---|---|
-| Pozycja | h |
-|---|---|
 | DEMO (12 UC, historyjki US-01…US-20) | 34 |
 | Fundament spoza UC: model zdarzeń z podpisami, IndexedDB, HTTPS, dane startowe (T-01…T-03) | 5 |
 | MVP w planie: UC-01 (praca offline PWA), UC-25 (pasek stanu sieci) | 2,5 |
@@ -239,8 +237,8 @@ Plan jest na styk i **nie ma rezerwy**, więc trzymamy się punktów kontrolnych
 | Godzina | Musi działać | Jeśli nie działa |
 |---|---|---|
 | **16:00** | HTTPS na laptopie, telefon otwiera PWA i łączy się po `wss://`. Format zdarzenia ustalony. | Przechodzimy na flagę Chrome (założenie 3). Nikt nie zaczyna nowego UC, dopóki to nie działa. |
-| **22:00** | Zdarzenie z telefonu dociera do laptopa (UC-05 + UC-17). QR przesyła choć jedną paczkę. | Upraszczamy UC-18 do jednego statycznego kodu QR na zdarzenie. |
 | **20:00** | Szkic prezentacji (cały zespół): problem, rozwiązanie, odniesienie do kryteriów. | Kontynuujemy, ale slajdy muszą powstać przed snem. |
+| **22:00** | Zdarzenie z telefonu dociera do laptopa (UC-05 + UC-17). QR przesyła choć jedną paczkę. | Upraszczamy UC-18 do jednego statycznego kodu QR na zdarzenie. |
 | **04:00** | Cały scenariusz demo (kroki 1–5) działa od początku do końca. | Rezerwa MVP odpada w całości, poprawiamy tylko DEMO. |
 | **09:00** | **Zamrożenie kodu.** Od teraz tylko poprawki błędów. | Nagrywamy wideo zapasowe z działającej części. |
 | **11:45** | Prezentacja wysłana. | — |
