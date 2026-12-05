@@ -14,7 +14,12 @@ export function memoryKV(): KV {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
 }
 
-type Persisted = [raw: string, hops: number, via: Via, own: 0 | 1, receivedAt: number, holdUntil?: number | null, deliveredAt?: number | null, trusted?: 0 | 1, expiresAt?: number | null];
+/** Element prośby `/api/sync`: `[raw, hops]` dla własnych, `[raw, hops, via]` dla cudzych. */
+export type SyncItem = [raw: Uint8Array, hops: number, via?: Via];
+export type SyncReply = { acks: Uint8Array[]; out: Uint8Array[]; snap?: Uint8Array };
+export type SyncTransport = (items: SyncItem[]) => Promise<SyncReply>;
+
+type Persisted =[raw: string, hops: number, via: Via, own: 0 | 1, receivedAt: number, holdUntil?: number | null, deliveredAt?: number | null, trusted?: 0 | 1, expiresAt?: number | null];
 
 const K_KEY = 'iskra.key';
 const K_BAG = 'iskra.bag';
@@ -217,6 +222,32 @@ export class FakeMesh implements MeshApi {
       this.emit('bag');
     }
     return r.ok;
+  }
+
+  /**
+   * Synchronizacja z węzłem (kontrakt `/api/sync`, server/README.md). Na atrapie zamiast A2:
+   * oddaje torbę bez zdarzeń zaufanych węzłów i bez wstrzymanych („Cofnij”), przyjmuje
+   * `acks` i `out` przez Ingest, migawkę przez `acceptSnapshot`.
+   */
+  async syncWith(send: SyncTransport): Promise<boolean> {
+    const now = this.clock();
+    const items: SyncItem[] = this.bagStore.forNode(now).map((e) => (e.own || e.via === 'self' ? [e.raw, 0] : [e.raw, e.hops, e.via]));
+    let r: SyncReply;
+    try {
+      r = await send(items);
+    } catch {
+      if (this.nodeReachable) {
+        this.nodeReachable = false;
+        this.emit('status');
+      }
+      return false;
+    }
+    this.nodeReachable = true;
+    this.counters.sent += items.length;
+    for (const raw of [...r.acks, ...r.out]) await this.receive(raw, 'node', 0);
+    if (r.snap) this.receiveSnapshot(r.snap);
+    this.emit('status');
+    return true;
   }
 
   setPeers(n: number): void {

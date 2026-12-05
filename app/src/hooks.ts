@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { mesh, trustedNodes } from './api/index.ts';
+import { seedEvents } from './api/seed.ts';
 import type { BagItem, MeshStatus } from './api/mesh.ts';
-import { phoneIncidents, type PhoneIncident } from './situation.ts';
+import { myReports, phoneIncidents, type MyReport, type PhoneIncident } from './situation.ts';
 
 export function useIncidents(bag: readonly BagItem[]): PhoneIncident[] {
-  return useMemo(() => phoneIncidents(bag, trustedNodes), [bag]);
+  return useMemo(() => phoneIncidents(bag, trustedNodes, seedEvents), [bag]);
+}
+
+export function useMyReports(bag: readonly BagItem[], now: number): MyReport[] {
+  return useMemo(() => myReports(bag, trustedNodes, now, seedEvents), [bag, now]);
 }
 
 /** Torba i stan mesh, odświeżane po każdym zdarzeniu z warstwy mesh. */

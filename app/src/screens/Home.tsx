@@ -30,6 +30,9 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
         <span className="big-label">🗺️ WODA / PRĄD / SCHRONIENIE</span>
       </button>
       <nav className="bottom">
+        <button className="btn" onClick={() => nav({ name: 'mine' })}>
+          📋 Moje
+        </button>
         <a className="btn call" href="tel:112">
           📞 112
         </a>

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { HazardCategory } from '@iskra/core';
 import { mesh } from './api/index.ts';
+import { AssignAlert } from './components/AssignAlert.tsx';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
 import { Home } from './screens/Home.tsx';
+import { Mine } from './screens/Mine.tsx';
 import { Nearby } from './screens/Nearby.tsx';
 import { Report, Reported } from './screens/Report.tsx';
 import { Sos } from './screens/Sos.tsx';
@@ -13,21 +15,23 @@ export type Screen =
   | { name: 'home'; notice?: string }
   | { name: 'sos'; id: string }
   | { name: 'report' }
-  | { name: 'nearby' }
   | { name: 'reported'; id: string; category: HazardCategory }
-  | { name: 'todo'; title: string };
+  | { name: 'nearby' }
+  | { name: 'mine' };
 export type Nav = (s: Screen) => void;
 
 export function App() {
   const [screen, setScreen] = useState<Screen>(() => (prefs.get('onboarded') ? { name: 'home' } : { name: 'consent' }));
+  const onboarding = screen.name === 'consent';
 
   useEffect(() => {
-    if (screen.name !== 'consent') void mesh.start();
-  }, [screen.name === 'consent']);
+    if (!onboarding) void mesh.start();
+  }, [onboarding]);
 
+  let content: ReactNode;
   switch (screen.name) {
     case 'consent':
-      return (
+      content = (
         <Consent
           onDone={() => {
             prefs.set('onboarded', '1');
@@ -35,25 +39,31 @@ export function App() {
           }}
         />
       );
+      break;
     case 'home':
-      return <Home nav={setScreen} notice={screen.notice} />;
+      content = <Home nav={setScreen} notice={screen.notice} />;
+      break;
     case 'sos':
-      return <Sos id={screen.id} nav={setScreen} />;
-    case 'nearby':
-      return <Nearby nav={setScreen} />;
+      content = <Sos id={screen.id} nav={setScreen} />;
+      break;
     case 'report':
-      return <Report nav={setScreen} />;
+      content = <Report nav={setScreen} />;
+      break;
     case 'reported':
-      return <Reported id={screen.id} category={screen.category} nav={setScreen} />;
-    case 'todo':
-      return (
-        <main className="screen">
-          <h1>{screen.title}</h1>
-          <p>Ten ekran jeszcze powstaje.</p>
-          <button className="btn" onClick={() => setScreen({ name: 'home' })}>
-            ← Wróć
-          </button>
-        </main>
-      );
+      content = <Reported id={screen.id} category={screen.category} nav={setScreen} />;
+      break;
+    case 'nearby':
+      content = <Nearby nav={setScreen} />;
+      break;
+    case 'mine':
+      content = <Mine nav={setScreen} />;
+      break;
   }
+
+  return (
+    <>
+      {content}
+      {!onboarding && <AssignAlert nav={setScreen} />}
+    </>
+  );
 }

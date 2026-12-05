@@ -329,3 +329,54 @@ p {
   color: var(--muted);
   font-size: 16px;
 }
+
+/* ── status, Ekipa w drodze ── */
+.card-btn {
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  min-height: var(--touch);
+}
+
+.card-btn.status-delivered {
+  border-color: #3f7d4e;
+}
+
+.card-btn.status-assigned {
+  border-color: var(--ok);
+  background: #12301b;
+}
+
+.assigned-screen {
+  background: #0f3a1d;
+}
+
+.assigned-screen h1 {
+  color: #7ee29a;
+  font-size: 32px;
+}
+
+.alert {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  z-index: 1000;
+  padding: 14px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 20px;
+}
+
+.assigned-alert {
+  background: #0f3a1d;
+  border: 2px solid var(--ok);
+}
+
+.alert .row .btn {
+  flex: 1;
+}
