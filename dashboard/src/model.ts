@@ -77,6 +77,21 @@ export type UrgentItem = {
   sos?: SosState;
 };
 
+/** Odpowiedź „Co się stało?” z ankiety po SOS (W-49.1); kody jak w `app/src/labels.ts`. */
+const SOS_WHAT: Record<string, string> = {
+  trapped: '🧱 uwięzieni',
+  injury: '🩸 uraz, wypadek',
+  illness: '❤️ nagła choroba',
+  fire: '🔥 pożar, dym',
+  flood: '🌊 woda',
+  other: '❓ coś innego',
+};
+
+/** „Ile osób potrzebuje pomocy?”: 1, 2, 3 (= 3–5), 6 (= więcej). */
+export function peopleText(n: number): string {
+  return n >= 6 ? 'osób: 6 lub więcej' : n >= 3 ? 'osób: 3–5' : `osób: ${n}`;
+}
+
 /**
  * Panel „pilne” (W-37.3): klasa priorytetu (SOS 0, incydent z rannymi 1, reszta 3), w klasie
  * pozycje bez przydziału nad przydzielonymi (LOGIKA.md, pkt 3a), potem starsze najpierw.
@@ -93,7 +108,9 @@ export function urgentList(log: Log, trustedNodes: ReadonlySet<string>): UrgentI
       title: '🆘 SOS',
       medical: s.injured === true,
       details: [
+        ...(s.what ? [SOS_WHAT[s.what] ?? s.what] : []),
         ...(s.injured ? ['🩹 ranni'] : []),
+        ...(s.people !== undefined ? [peopleText(s.people)] : []),
         ...(s.battery !== undefined ? [`bateria ${s.battery}%`] : []),
         ...(s.pos ? [] : ['brak pozycji']),
         channelText(s.via, s.hops),

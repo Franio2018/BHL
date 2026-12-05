@@ -4,7 +4,7 @@ import {
   assignedFor, assignments, decodeSnapshot, incidentOf, merge, toHex,
   type Event, type EventMeta, type Incident, type PointState, type SignedSnapshot, type Situation,
 } from '@iskra/core';
-import type { BagItem, MeshStatus } from './api/mesh.ts';
+import type { BagItem, Fix, LinkName, MeshStatus } from './api/mesh.ts';
 import { ago, hhmm, plural } from './labels.ts';
 
 export type PhoneIncident = Incident & {
@@ -137,13 +137,69 @@ export function myReports(
   return out.sort((x, y) => y.item.event.ts - x.item.event.ts);
 }
 
+/** „przekazano 1 telefonowi”, „przekazano 2 telefonom” (W-06.7). */
+export function relayedText(n: number): string {
+  return `przekazano ${n} ${n === 1 ? 'telefonowi' : 'telefonom'}`;
+}
+
+/** Pozycja do podyktowania dyspozytorowi 112 (W-05.9): 5 miejsc po przecinku, ±m, wiek fixu. */
+export function dictatePosition(fix: Fix | undefined, now: number): { lat: string; lon: string; acc: string; age: string } | undefined {
+  if (!fix) return undefined;
+  const deg = (v: number, pos: string, neg: string) => `${Math.abs(v).toFixed(5)} ${v >= 0 ? pos : neg}`;
+  const ageMs = Math.max(0, now - fix.ts);
+  return {
+    lat: deg(fix.lat, 'N', 'S'),
+    lon: deg(fix.lon, 'E', 'W'),
+    acc: `±${Math.round(fix.accuracy)} m`,
+    age: ageMs < 60_000 ? 'aktualna' : `sprzed ${ago(ageMs).replace(/ temu$/, '')}`,
+  };
+}
+
+export type ChannelState = 'off' | 'trying' | 'sent' | 'confirmed';
+export type ChannelRow = { name: LinkName; icon: string; label: string; state: ChannelState; text: string };
+
+const CHANNEL: Record<LinkName, { icon: string; label: string }> = {
+  mesh: { icon: '📡', label: 'Telefony obok' },
+  node: { icon: '🌐', label: 'Węzeł / internet' },
+  lora: { icon: '📻', label: 'LoRa' },
+  sms: { icon: '✉️', label: 'SMS' },
+  beacon: { icon: '🔦', label: 'Latarnia' },
+};
+
+/**
+ * Stan każdego kanału na ekranie czekania (W-05.7, INTERFEJS.md, pkt 3): nieaktywny / próbuje /
+ * wysłano / potwierdzone. Kanały, których wtyczka nie zgłasza, są „nieaktywne” (np. brak modułu LoRa).
+ */
+export function channelRows(status: Pick<MeshStatus, 'peersNearby' | 'node' | 'links'> | undefined, item: Pick<BagItem, 'deliveredAt' | 'relayedTo'>): ChannelRow[] {
+  const link = (n: LinkName) => status?.links.find((l) => l.name === n);
+  const confirmed = item.deliveredAt !== undefined;
+  return (Object.keys(CHANNEL) as LinkName[]).map((name) => {
+    const l = link(name);
+    let state: ChannelState;
+    let text: string;
+    if (name === 'mesh') {
+      const peers = status?.peersNearby ?? 0;
+      const relayed = item.relayedTo ?? 0;
+      state = relayed > 0 ? 'sent' : !l || l.state === 'off' ? 'off' : 'trying';
+      text = relayed > 0 ? relayedText(relayed) : state === 'off' ? 'wyłączone' : peers > 0 ? `${peers} w zasięgu` : 'szukam…';
+    } else if (name === 'node') {
+      state = confirmed ? 'confirmed' : status?.node.reachable ? 'sent' : !l || l.state === 'off' ? 'off' : 'trying';
+      text = confirmed ? `✓ potwierdzone ${hhmm(item.deliveredAt!)}` : state === 'sent' ? 'wysyłam' : state === 'off' ? 'brak' : 'szukam węzła…';
+    } else {
+      state = !l || l.state === 'off' ? 'off' : l.state === 'working' ? 'sent' : l.state === 'error' ? 'off' : 'trying';
+      text = l?.detail ?? (state === 'off' ? (name === 'lora' ? 'brak modułu' : 'nieaktywny') : state === 'sent' ? (name === 'beacon' ? 'nadaje' : 'wysłano') : 'próbuje');
+    }
+    return { name, ...CHANNEL[name], state, text };
+  });
+}
+
 /** Tekst statusu na liście „Moje”. */
 export function statusText(r: MyReport): string {
   switch (r.status) {
     case 'held':
       return 'zapisane · można cofnąć';
     case 'waiting':
-      return 'czeka na kontakt ze sztabem';
+      return r.item.relayedTo ? `${relayedText(r.item.relayedTo)} · czeka na sztab` : 'czeka na kontakt ze sztabem';
     case 'delivered':
       return `✓ dotarło do sztabu ${hhmm(r.deliveredAt!)}`;
     case 'assigned':
