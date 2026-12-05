@@ -86,13 +86,13 @@ Zdarzenia płyną przez WebSocket (JSON) i przez QR (CBOR). Podpis musi dać si�
 | Poziom | Typy zdarzeń |
 |---|---|
 | **DEMO** | `POINT` (punkt z danych startowych), `SOS`, `HAZARD {category}`, `SURVEY {ref, injured}` (przycisk „Są ranni”, B6), `LOCATION_UPDATE`, `STOCK_DELTA` (zapasy i liczba osób), `POINT_STATUS` |
-| **MVP** | `LOCATION_CONFIRM`, `PROXIMITY_FIX` (C8), `CONFIRM`, `DENY`, `SURVEY` (pełna ankieta UC-49), `CLOSE`, `TEAM`, `ASSIGN`, `TASK_STATUS` (przyjęte / w drodze / zamknięte) |
+| **MVP** | `LOCATION_CONFIRM`, `PROXIMITY_FIX` (C8), `CONFIRM`, `DENY`, `SURVEY` (pełna ankieta UC-49), `CLOSE`, `TEAM`, `ASSIGN`, `TASK_STATUS` (przyjęte / w drodze / zamknięte), `HEARTBEAT` (R-09) |
 
 Poziom baterii to pole w `SOS` i `HAZARD`.
 
 **Do potwierdzenia (z Q3 i Q4):**
 - [x] `author` to pełny klucz publiczny Ed25519 (32 B), zapisany jako hex (64 znaki).
-- [x] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`, `STOCK_DELTA`, `POINT_STATUS`).
+- [x] Pole `ref` w zdarzeniach, które odnoszą się do innych (`LOCATION_*`, `PROXIMITY_FIX`, `CONFIRM`, `DENY`, `SURVEY`, `CLOSE`, `ASSIGN`, `TASK_STATUS`, `STOCK_DELTA`, `POINT_STATUS`, `HEARTBEAT`).
 - [x] Typy i ich pola spisane w [MODEL_DANYCH.md](MODEL_DANYCH.md): `ts` z zegara urządzenia, ID punktu = `id` zdarzenia `POINT`, żywność w racjach, leki w sztukach, pozycja `lat/lon + acc + fixTs`.
 - [ ] Os. 1 przenosi je do `core/events.ts` do 16:00.
 

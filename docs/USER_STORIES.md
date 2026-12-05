@@ -22,7 +22,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 - [ ] Import odrzuca zdarzenia z nieznanym `v`, z `ts` ponad 5 min w przyszłości i z `data` powyżej ~1 KB (MODEL_DANYCH.md, pkt 1).
 - [ ] Typy zdarzeń (B5, po decyzjach B6 i C8):
   - **DEMO:** `POINT`, `SOS`, `HAZARD {category}`, `SURVEY {ref, injured}` (przycisk „Są ranni”), `LOCATION_UPDATE`, `STOCK_DELTA {ref, resource, delta}` (także liczba osób jako `resource: people`), `POINT_STATUS`.
-  - **MVP:** `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `CONFIRM` i `DENY` (UC-07), `SURVEY` (pełna ankieta, UC-49), `CLOSE` (UC-10), `TEAM`, `ASSIGN` (UC-38), `TASK_STATUS` (UC-44, UC-45, UC-15).
+  - **MVP:** `LOCATION_CONFIRM`, `PROXIMITY_FIX`, `CONFIRM` i `DENY` (UC-07), `SURVEY` (pełna ankieta, UC-49), `CLOSE` (UC-10), `TEAM`, `ASSIGN` (UC-38), `TASK_STATUS` (UC-44, UC-45, UC-15), `HEARTBEAT` (R-09 w [HISTORIE_RANNY.md](HISTORIE_RANNY.md)).
   - Poziom baterii (UC-50) to pole w `data` zdarzeń `SOS` i `HAZARD`, a nie osobny typ.
 - [ ] Funkcje `createEvent(type, data)` (podpis kluczem urządzenia) i `verifyEvent(e)` z 5 warunkami z MODEL_DANYCH.md, sekcja 1 (wersja, `id`, podpis, `ts` ≤ 5 min w przyszłości, `data` ≤ ~1 KB).
 - [ ] `core/store.ts`: interfejs `EventStore {put, has, all, remove}` (B22) i `MemoryStore` do testów.
@@ -201,7 +201,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 `Os. 3` · `2h`
 
 **Jako** koordynator **chcę** widzieć jeden incydent zamiast pięciu zgłoszeń o tym samym, **aby** nie wysłać dwóch ekip w jedno miejsce.
-- [ ] Zgłoszenia przetwarzane są w kolejności czasu. Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
+- [ ] Zgłoszenia przetwarzane są w kolejności `(ts, id)` (MODEL_DANYCH.md, pkt 6). Zgłoszenie dołącza do incydentu tej samej kategorii, jeśli jest ≤ 200 m od jego pierwszego zgłoszenia i ≤ 30 min od ostatniego. W przeciwnym razie tworzy nowy incydent.
 - [ ] Do łączenia używamy najlepszej znanej pozycji zgłoszenia (najmniejszy promień spośród zgłoszenia i `LOCATION_UPDATE`; w MVP także `LOCATION_CONFIRM` i `PROXIMITY_FIX`, C8).
 - [ ] **Zgłoszenie z promieniem niepewności > 200 m nie jest łączone automatycznie.** Tworzy osobny incydent oznaczony „pozycja niepewna”. Gdy później przyjdzie dokładniejsza pozycja, klastrowanie liczy się od nowa.
 - [ ] Incydent pokazuje liczbę zgłoszeń i czas od pierwszego zgłoszenia.
