@@ -1,9 +1,9 @@
 // Od zgłoszenia do reakcji na prawdziwym węźle A1 (w pamięci): W-06.6, W-15.1, W-15.2.
 import { describe, expect, it } from 'vitest';
-import { createEvent, generateKeyPair, hazardData, toHex, type Pos } from '@iskra/core';
+import { createEvent, decodeWire, fromHex, generateKeyPair, hazardData, points, toHex, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
 import { FakeMesh, memoryKV, type SyncTransport } from '../src/api/fake-mesh.ts';
-import { myReports, statusText } from '../src/situation.ts';
+import { myReports, phonePoints, statusText } from '../src/situation.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -64,6 +64,31 @@ describe('od zgłoszenia do reakcji (atrapa + węzeł A1)', () => {
     await b.syncWith(s.send);
     const rb = myReports(await b.bag(), s.trusted, s.clock(), [s.team]);
     expect(rb[0]!.status).toBe('assigned');
+  });
+
+  it('operator: dwa telefony −10 i −5 przez węzeł → 85 na obu i w sztabie (W-22.3, krok demo)', async () => {
+    const s = await setup();
+    const seedKey = generateKeyPair();
+    const point = createEvent({
+      secretKey: seedKey.secretKey, publicKey: seedKey.publicKey, type: 'POINT', ts: T0 - 3_600_000,
+      data: { name: 'Punkt wody', kind: 'water', pos: pos(0, T0), capacity: 0, generator: false, stock: { water: 100, food: 0, fuel: 0, meds: 0 }, people: 0 },
+    });
+    await s.node.loadSeed([point.raw]);
+    const seedAuthors = new Set([toHex(seedKey.publicKey)]);
+    const a = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    const b = new FakeMesh({ kv: memoryKV(), trustedNodes: s.trusted, clock: s.clock });
+    await a.publish({ type: 'STOCK_DELTA', data: { ref: fromHex(point.id), resource: 'water', delta: -10 } });
+    s.tick(1_000);
+    await b.publish({ type: 'STOCK_DELTA', data: { ref: fromHex(point.id), resource: 'water', delta: -5 } });
+    s.tick(6_000);
+    await a.syncWith(s.send);
+    await b.syncWith(s.send);
+    // węzeł nie oddaje cudzych zdarzeń w `out` (tylko ASSIGN, CLOSE); telefony wymieniają je przez mesh
+    await a.receive((await b.bag()).find((x) => x.event.type === 'STOCK_DELTA')!.event.raw, 'mesh', 1);
+    await b.receive((await a.bag()).find((x) => x.event.type === 'STOCK_DELTA' && x.event.data.delta === -10)!.event.raw, 'mesh', 1);
+    for (const p of [a, b]) expect(phonePoints(await p.bag(), [point], seedAuthors)[0]!.stock.water).toBe(85);
+    const log = s.node.store.all().map((e) => decodeWire(e.raw));
+    expect(points([point, ...log], { seedAuthors })[0]!.stock.water).toBe(85);
   });
 
   it('węzeł nieosiągalny: status zostaje „czeka”, a stan pokazuje brak węzła', async () => {

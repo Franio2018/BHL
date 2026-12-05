@@ -380,3 +380,73 @@ p {
 .alert .row .btn {
   flex: 1;
 }
+
+/* ── mapa, punkty, operator ── */
+.phone-map {
+  height: 45vh;
+  min-height: 240px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background-color: #0e1216;
+  background-image: linear-gradient(#1b2129 1px, transparent 1px), linear-gradient(90deg, #1b2129 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.phone-map.leaflet-container {
+  background-color: #0e1216;
+  font: inherit;
+}
+
+.leaflet-control-scale-line {
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--text);
+}
+
+.pin {
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  background: #0b0d10cc;
+  border: 2px solid #58a6ff;
+  border-radius: 50%;
+}
+
+.map-screen h2 {
+  margin-top: 8px;
+}
+
+.tag.status-full {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.tag.status-closed {
+  color: #ff6b7d;
+  border-color: #ff6b7d;
+}
+
+.stock-row .count small {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.steps .btn {
+  font-size: 20px;
+  padding: 8px 0;
+}
+
+.card-btn.chosen {
+  border-color: var(--map);
+  background: #10243f;
+}
+
+.btn.gear {
+  flex: 0 0 64px;
+  font-size: 24px;
+}

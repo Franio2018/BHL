@@ -1,7 +1,7 @@
 // Obraz sytuacji sztabu z dziennika węzła (widok `staff`). Czyste funkcje, testy w dashboard/test.
 import {
-  credibilityText, decodeWire, fromBase64, incidents, shortIdHex, sosList,
-  type Event, type EventMeta, type HazardCategory, type Incident, type Pos, type SosState,
+  credibilityText, decodeWire, fromBase64, incidents, points, shortIdHex, sosList,
+  type Event, type EventMeta, type HazardCategory, type Incident, type PointState, type Pos, type SosState,
 } from '@iskra/core';
 
 /** Element `items` z WebSocket `/ws` (server/README.md). */
@@ -131,6 +131,21 @@ export function urgentList(log: Log, trustedNodes: ReadonlySet<string>): UrgentI
     });
   }
   return out.sort((a, b) => a.cls - b.cls || Number(!!a.assigned) - Number(!!b.assigned) || a.ts - b.ts || (a.id < b.id ? -1 : 1));
+}
+
+const RES = { water: ['woda', 'l'], food: ['żywność', 'racji'], fuel: ['paliwo', 'l'], meds: ['leki', 'op.'] } as const;
+
+/** „woda 85 l · leki 40 op.” */
+export function stockLine(p: PointState): string {
+  return (Object.keys(RES) as (keyof typeof RES)[])
+    .filter((k) => p.stock[k] > 0)
+    .map((k) => `${RES[k][0]} ${p.stock[k]} ${RES[k][1]}`)
+    .join(' · ') || 'brak zapasów';
+}
+
+/** Punkty (W-12.1): `POINT` tylko od klucza „seed”, zapasy z `STOCK_DELTA` (W-22.3). */
+export function pointList(log: Log, seedAuthors: ReadonlySet<string>): PointState[] {
+  return points(log.events, { seedAuthors });
 }
 
 export function teams(log: Log): { id8: string; name: string }[] {

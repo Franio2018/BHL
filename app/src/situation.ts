@@ -1,6 +1,6 @@
 // Obraz sytuacji na telefonie z torby (DEMO). W MVP: merge(migawki, torba) (W-12.3).
 // Czyste funkcje (testowane w app/test); hooki z API są w hooks.ts.
-import { assignedFor, assignments, incidentOf, incidents, type Event, type EventMeta, type Incident } from '@iskra/core';
+import { assignedFor, assignments, incidentOf, incidents, points, type Event, type EventMeta, type Incident, type PointState } from '@iskra/core';
 import type { BagItem } from './api/mesh.ts';
 import { hhmm, plural } from './labels.ts';
 
@@ -42,6 +42,11 @@ export function phoneIncidents(bag: readonly BagItem[], trustedNodes: ReadonlySe
 export function confirmsExisting(list: readonly PhoneIncident[], myReportId: string): number | undefined {
   const i = list.find((x) => x.reportIds.includes(myReportId.slice(0, 16)));
   return i && i.authors >= 2 ? i.authors : undefined;
+}
+
+/** Punkty z danymi startowymi + zmiany zapasów i statusu z torby (W-12.1). W MVP także z migawki. */
+export function phonePoints(bag: readonly BagItem[], seed: readonly Event[], seedAuthors: ReadonlySet<string>): PointState[] {
+  return points([...seed, ...bag.map((b) => b.event)], { seedAuthors });
 }
 
 export type MyReport = {

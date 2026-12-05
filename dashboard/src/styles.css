@@ -88,6 +88,31 @@ body,
   font-size: 22px;
 }
 
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item.point {
+  cursor: default;
+}
+
+.status-open {
+  color: #2ea043;
+}
+
+.status-full {
+  color: #f0b429;
+}
+
+.status-closed {
+  color: #8b949e;
+}
+
 .urgent {
   list-style: none;
   margin: 0;

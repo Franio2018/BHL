@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assignments, createEvent, credibilityText, fromHex, generateKeyPair, incidents, prioClass, radius, reportRadius, shortId, sosList,
+  assignments, createEvent, credibilityText, points, fromHex, generateKeyPair, incidents, prioClass, radius, reportRadius, shortId, sosList,
   toHex, type Event, type KeyPair, type Pos,
 } from '../src/index.ts';
 
@@ -167,7 +167,7 @@ describe('przydziały i zamknięcia (LOGIKA.md, pkt 3, 3a)', () => {
 });
 
 describe('niezależność od kolejności (W-22.2)', () => {
-  it('100 permutacji daje identyczny wynik incidents(), sosList(), assignments()', () => {
+  it('100 permutacji daje identyczny wynik incidents(), sosList(), assignments(), points()', () => {
     const team = ev(SEED, 'TEAM', T0 - 3_600_000, { name: 'OSP Ekipa 1' });
     const evs: Event[] = [team];
     const keys = [A, B, C];
@@ -180,12 +180,16 @@ describe('niezależność od kolejności (W-22.2)', () => {
     evs.push(ev(A, 'SURVEY', T0 + 7 * MIN, { ref: fromHex(evs[3]!.id), injured: true }));
     evs.push(ev(NODE, 'ASSIGN', T0 + 8 * MIN, { ref: fromHex(evs[2]!.id), team: shortId(team.id) }));
     evs.push(ev(NODE, 'CLOSE', T0 + 9 * MIN, { ref: fromHex(evs[5]!.id), reason: 'resolved' }));
+    const pt = ev(SEED, 'POINT', T0, { name: 'Woda', kind: 'water', pos: at(0, T0), capacity: 0, generator: false, stock: { water: 100, food: 0, fuel: 0, meds: 0 }, people: 0 });
+    evs.push(pt, ev(A, 'STOCK_DELTA', T0 + MIN, { ref: fromHex(pt.id), resource: 'water', delta: -10 }), ev(B, 'STOCK_DELTA', T0 + MIN, { ref: fromHex(pt.id), resource: 'water', delta: -5 }));
+    evs.push(ev(A, 'POINT_STATUS', T0 + 2 * MIN, { ref: fromHex(pt.id), status: 'full' }), ev(B, 'POINT_STATUS', T0 + 2 * MIN, { ref: fromHex(pt.id), status: 'closed' }));
 
     const calc = (list: Event[]) =>
       JSON.stringify({
         i: incidents(list, { trustedNodes, includeClosed: true }),
         s: sosList(list, { trustedNodes, includeClosed: true }),
         a: [...assignments(list, trustedNodes)].sort(),
+        p: points(list),
       });
     const expected = calc(evs);
     let seed = 42;

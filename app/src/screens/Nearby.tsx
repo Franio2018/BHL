@@ -1,8 +1,10 @@
-// Zgłoszenia w okolicy (z torby). Cudze mają znaczek „📡 z sieci telefonów, N przeskoków” (W-12.2),
-// własne nie. W DEMO-R ten ekran dostaje mapę z punktami (W-12.1).
+// Mapa: woda, prąd, schronienie (W-12.1) i zgłoszenia w okolicy. Cudze zgłoszenia mają znaczek
+// „📡 z sieci telefonów, N przeskoków” (W-12.2), własne nie.
 import { credibilityText } from '@iskra/core';
 import type { Nav } from '../App.tsx';
-import { useIncidents, useMesh, useNow } from '../hooks.ts';
+import { PhoneMap } from '../components/PhoneMap.tsx';
+import { PointCard } from '../components/PointCard.tsx';
+import { useIncidents, useMesh, useNow, usePoints } from '../hooks.ts';
 import { ago, CATEGORY } from '../labels.ts';
 import { meshBadge, type PhoneIncident } from '../situation.ts';
 
@@ -11,19 +13,28 @@ const LABEL_ICON = { verified: '✅', uncertain: '❔', false_alarm: '⚠️' } 
 export function Nearby({ nav }: { nav: Nav }) {
   const { bag } = useMesh();
   const list = useIncidents(bag);
+  const pts = usePoints(bag);
   const now = useNow(30_000);
   const sorted = [...list].sort((a, b) => b.lastTs - a.lastTs);
 
   return (
-    <main className="screen">
-      <h1>Zgłoszenia w okolicy</h1>
+    <main className="screen map-screen">
+      <PhoneMap points={pts} incidents={list} />
+      <h2>💧 Woda · ⚡ prąd · 🏠 schronienie</h2>
+      <ul className="list">
+        {pts.map((p) => (
+          <li key={p.id}>
+            <PointCard p={p} />
+          </li>
+        ))}
+      </ul>
+      <h2>Zgłoszenia w okolicy</h2>
       {sorted.length === 0 && <p className="muted">Na razie nikt nic nie zgłosił.</p>}
       <ul className="list">
         {sorted.map((i) => (
           <IncidentRow key={i.id} i={i} now={now} />
         ))}
       </ul>
-      <div className="spacer" />
       <button className="btn wide" onClick={() => nav({ name: 'home' })}>
         ← Ekran główny
       </button>

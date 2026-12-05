@@ -7,6 +7,8 @@ import { Consent } from './screens/Consent.tsx';
 import { Home } from './screens/Home.tsx';
 import { Mine } from './screens/Mine.tsx';
 import { Nearby } from './screens/Nearby.tsx';
+import { Operator } from './screens/Operator.tsx';
+import { currentRole, Settings } from './screens/Settings.tsx';
 import { Report, Reported } from './screens/Report.tsx';
 import { Sos } from './screens/Sos.tsx';
 
@@ -17,11 +19,15 @@ export type Screen =
   | { name: 'report' }
   | { name: 'reported'; id: string; category: HazardCategory }
   | { name: 'nearby' }
-  | { name: 'mine' };
+  | { name: 'mine' }
+  | { name: 'operator' }
+  | { name: 'settings' };
 export type Nav = (s: Screen) => void;
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>(() => (prefs.get('onboarded') ? { name: 'home' } : { name: 'consent' }));
+  const [screen, setScreen] = useState<Screen>(() =>
+    !prefs.get('onboarded') ? { name: 'consent' } : currentRole() === 'operator' ? { name: 'operator' } : { name: 'home' },
+  );
   const onboarding = screen.name === 'consent';
 
   useEffect(() => {
@@ -57,6 +63,12 @@ export function App() {
       break;
     case 'mine':
       content = <Mine nav={setScreen} />;
+      break;
+    case 'operator':
+      content = <Operator nav={setScreen} />;
+      break;
+    case 'settings':
+      content = <Settings nav={setScreen} />;
       break;
   }
 
