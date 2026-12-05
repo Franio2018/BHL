@@ -1,0 +1,59 @@
+# Analiza podobnych rozwiązań
+
+## Co już istnieje
+
+| Rozwiązanie | Co robi | Ograniczenie, które ISKRA może zaadresować |
+|---|---|---|
+| **Bridgefy / Briar** | Komunikatory mesh przez Bluetooth i Wi-Fi, szyfrowanie end-to-end. Kontakty w Briarze dodaje się osobiście lub przez link. | Służą tylko do czatu: nie ma zasobów, mapy ani sztabu. Bridgefy w wersji darmowej działa nierówno. |
+| **Meshtastic** | Tanie radia LoRa z zasięgiem rzędu kilometrów, bez sieci komórkowej. | Wymaga dodatkowego sprzętu i też służy głównie do wiadomości. |
+| **Serval Mesh** | Rozproszona sieć oparta o Wi-Fi między telefonami. | Zasięg ~100 m i wymaga linii widzenia. Ostatnie wydanie pochodzi z 2016 r. |
+| **Ushahidi / Sahana Eden** | Mapowanie kryzysów ze zgłoszeń przez SMS, e-mail i WWW. Sahana zarządza zgłoszeniami. | Weryfikacja zgłoszeń jest ręczna i staje się wąskim gardłem. W Kenii (Uchaguzi) z 5140 zgłoszeń zweryfikowano 2700. |
+| **Apple SOS przez satelitę** | Własna kompresja krótkich wiadomości, łącze rzędu 30–100 B/s. Zamiast tekstu wysyła odpowiedzi na ankietę, poziom baterii, lokalizację i Medical ID. | Działa tylko na iPhone’ach i wymaga widoku nieba. |
+| **Japonia 171 / web171** | Tablica „jestem bezpieczny”, w której kluczem jest **numer telefonu**. Działa głosowo i przez WWW. | Jest scentralizowana. |
+| **Ukraina: Punkty Niezłamności (aplikacja Diia)** | Mapa punktów z ogrzewaniem, prądem i internetem, do pobrania offline. Państwo audytuje punkty. | Mapa jest tylko do czytania i aktualizuje ją centrala. |
+| **Projekty hackathonowe** (SafeTampa, CrisisOps, OpenRescue) | PWA z IndexedDB i kolejką synchronizacji. | **Prawie nikt nie używa CRDT.** Jeden z autorów sam wskazuje edycję tego samego zasobu przez dwie osoby offline jako nierozwiązany problem. |
+
+**Wniosek:** nikt nie łączy w jednym systemie CRDT, transportu przez QR i SMS oraz automatycznej weryfikacji zgłoszeń. To wyróżnik ISKRY.
+
+## Co przejmujemy
+
+| # | Pomysł | Źródło | UC | Prio |
+|---|---|---|---|---|
+| 1 | Ankieta SOS zamiast wolnego tekstu | Apple SOS przez satelitę | UC-49 | MVP |
+| 2 | Poziom baterii w każdym zgłoszeniu | Apple SOS przez satelitę | UC-50 | MVP |
+| 3 | Świeżość i weryfikacja punktów na mapie | Ukraina, Diia | UC-51 | MVP |
+| 4 | Widok publiczny (zanonimizowany) i sztabowy | Ushahidi | UC-52 | P1 |
+| 5 | „Jestem bezpieczny” z numerem telefonu jako kluczem | Japonia 171 | UC-16 | P1 |
+| 6 | LoRa / Meshtastic jako kolejny kanał transportu | Meshtastic | UC-53 | P2 |
+| 7 | Pasywna mapa zasięgu | ukraińska mapa dostawców internetu działających przy blackoutach | UC-54 | P2 |
+
+## Uzasadnienie wyboru CRDT
+Praca z NTNU testowała replikację opartą o CRDT (LWW-Element-Set) właśnie dla zespołów kryzysowych pracujących offline lub przy słabym łączu. To naukowe uzasadnienie naszego wyboru technologii.
+
+## Źródła
+- [Kaspersky: przegląd komunikatorów mesh](https://www.kaspersky.com/blog/mesh-messengers/54192/)
+- [Bridgefy w App Store](https://apps.apple.com/ie/app/id975776347?l=en-gb)
+- [RSF: komunikatory mesh](https://resources.rsf.org/need-to-communicate-while-offline-try-a-mesh-messaging-app/)
+- [Serval Project (Wikipedia)](https://wikipedia.com/wiki/Serval_project)
+- [Architektura sieci ze smartfonów po katastrofie (IIT Kanpur)](https://www.cse.iitk.ac.in/users/amitangshu/TOIT_paper_revised.pdf)
+- [LoRa MANET z aplikacją kryzysową (arXiv)](https://arxiv.org/pdf/2509.22568)
+- [Ushahidi (W3C)](https://www.w3.org/2008/10/mw4d_ws/papers/ushahidi.pdf)
+- [Sahana (OSGeo)](https://live-archive.osgeo.org/4.5/en/overview/sahana_overview.html)
+- [Uchaguzi (UNCTAD)](https://unctad.org/meetings/en/Presentation/CSTD_2014_IPanel_ppt11_AngelaOduor_en.pdf)
+- [Crowdsourced Crisis Reporting (wiki)](https://github.com/dssg/ushine-learning/wiki/Crowdsourced-Crisis-Reporting)
+- [Apple: bezpieczeństwo komunikacji satelitarnej](https://support.apple.com/en-gb/guide/security/sec18a3be52a/web)
+- [Apple: Emergency SOS przez satelitę](https://support.apple.com/en-euro/101573)
+- [Apple Newsroom: Emergency SOS w UK](https://apple.com/uk/newsroom/2022/12/emergency-sos-via-satellite-available-in-france-germany-ireland-and-the-uk)
+- [GCN: kompresja wiadomości satelitarnych Apple](https://gcn.com/?p=23597)
+- [NTT West: web171](https://www.ntt-west.co.jp/dengon/web171/english/overview/)
+- [NTT: serwis 171](https://group.ntt/en/disaster/service/171.html)
+- [KMU: Punkty Niezłamności](https://www.kmu.gov.ua/news/punkty-nezlamnosti-znaity-svoie-bezpechne-mistse-myttievo)
+- [KMU: audyt Punktów Niezłamności](https://www.kmu.gov.ua/en/news/tryvaie-audyt-punktiv-nezlamnosti-po-vsii-kraini-oleksii-kuleba)
+- [NBU: mapa Power Banking](https://bank.gov.ua/en/news/all/mapa-viddilen-mereji-power-banking-teper-u-diyi)
+- [dev.ua: aplikacje na blackout](https://dev.ua/en/news/vaibkodynh-proty-blekautiv-10-korysnykh-dodatkiv-i-vidzhetiv-iaki-ukrainski-aitivtsi-stvoryly-dlia-vykorystannia-pry-vidkliuchenniakh-svitla-1794391841)
+- [Rubryka: mapa dostawców internetu przy blackoutach](https://rubryka.com/en/2024/04/25/pratsyuyut-pry-vidklyuchennyah-svitla-v-ukrayini-z-yavylasya-mapa-internet-provajderiv/amp)
+- [NTNU: replikacja CRDT w zarządzaniu kryzysowym](https://www.ntnu.no/ojs/index.php/nikt/article/view/6540/5825)
+- [SafeTampa (Devpost)](https://devpost.com/software/safetampa)
+- [CrisisOps (dev.to)](https://dev.to/asimie/beyond-the-grid-how-i-built-crisisops-a-mission-critical-emergency-response-platform-5536)
+- [Local-first apps (Saturday Hack Night)](https://appukurian.github.io/saturday-hack-night/archive/shn-001-local-first-apps)
+- [off-linet (Devpost)](https://devpost.com/software/off-linet)
