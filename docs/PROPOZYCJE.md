@@ -1,6 +1,6 @@
 # Propozycje i decyzje do omówienia (5.12, ~13:00)
 
-> Uzupełnienie [USE_CASES_v2.md](USE_CASES_v2.md). Cztery punkty: dwa dotyczą UI (jak pokazać jury nasze wyróżniki i jak zbudować przyciski), dwa dotyczą architektury (CRDT bez Automerge i ryzyko z HTTPS na telefonach).
+> Uzupełnienie [USE_CASES.md](USE_CASES.md). Cztery punkty: dwa dotyczą UI (jak pokazać jury nasze wyróżniki i jak zbudować przyciski), dwa dotyczą architektury (CRDT bez Automerge i ryzyko z HTTPS na telefonach).
 
 ---
 
