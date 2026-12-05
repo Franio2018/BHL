@@ -156,7 +156,7 @@ Pełna specyfikacja: [MODEL_DANYCH.md](MODEL_DANYCH.md). Tutaj tylko to, co trze
 - [ ] Po zebraniu K klatek aplikacja sprawdza hash paczki, rozpakowuje ją, przelicza `id`, weryfikuje podpisy i dopisuje zdarzenia do **swojej skrzynki** (`via: 'qr'`), więc od tej chwili niesie je dalej (B22).
 - [ ] Na koniec telefon wibruje i pokazuje podsumowanie, np. „Odebrano 20 zdarzeń (3 SOS)”.
 - [ ] 20 zdarzeń przechodzi w < 30 s, także przy ~20% zgubionych klatek. Test: zasłanianie ekranu ręką.
-- [ ] *(MVP, C8)* **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {device: nadawca, pos: pozycja odbiorcy, ts}` z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swoje ID urządzenia. To często dokładniejsza pozycja niż stary GPS nadawcy.
+- [ ] *(MVP, C8)* **Pozycja z przekazania:** skanowanie QR wymaga odległości ~1 m. Po odbiorze odbiorca tworzy zdarzenie `PROXIMITY_FIX {subject: klucz nadawcy, pos: pozycja odbiorcy, radius, via: 'qr'}` (MODEL_DANYCH.md, pkt 3) z promieniem 5 m + dokładność GPS odbiorcy. Nadawca w paczce przekazuje swój klucz publiczny. Fix dotyczy tylko zdarzeń, których autorem jest nadawca (C8). To często dokładniejsza pozycja niż stary GPS nadawcy.
 
 ### US-11 · Odrzucanie sfałszowanych danych
 `Os. 1` · `0,5h`

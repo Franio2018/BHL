@@ -101,7 +101,7 @@
 - [ ] Ewentualnie krótki opis do 30 znaków, bez polskich znaków (zgodność z SMS w P2).
 
 ### R-12 · „Czy jesteś w tym miejscu?”
-`B` · DEMO lub MVP (US-03, `LOCATION_CONFIRM`)
+`B` · MVP (US-03, `LOCATION_CONFIRM`, decyzja C8)
 - [ ] Jak w US-03. Jedno dotknięcie zamienia starą pozycję w potwierdzoną.
 
 ### R-13 · Brak zgody na lokalizację
