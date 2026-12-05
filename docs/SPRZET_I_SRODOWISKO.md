@@ -10,7 +10,7 @@
 | Telefon bramki SMS | 1 (może być jednym z powyższych w demo) | Android, karta SIM z SMS-ami | odbiór SOS SMS-em |
 | Kable USB-C | po 1 na telefon | z transmisją danych | `adb`, `scrcpy`, ładowanie |
 
-**Stan na 5.12:** potwierdzony 1 telefon (Galaxy S24, zob. [docs/WYKONALNOSC.md](../docs/WYKONALNOSC.md), B-2). Uzupełnijcie tabelę:
+**Stan na 5.12:** potwierdzony 1 telefon (Galaxy S24, zob. audyt wykonalności wersji 1, B-2, tag `v1-pwa`). Uzupełnijcie tabelę:
 
 | Osoba | Model | Android | Google Play | Bluetooth 5 / Coded PHY | Może być w demo |
 |---|---|---|---|---|---|
@@ -63,7 +63,7 @@ Obsługę Bluetooth 5 i Coded PHY sprawdza ekran diagnostyczny aplikacji (spike 
 
 Nowy model **nie potrzebuje HTTPS ani certyfikatów na telefonach**: aplikacja natywna łączy się z węzłem zwykłym HTTP w sieci lokalnej. Znikają problemy z `mkcert`, flagą Chrome i zmianą IP (stare B13, C2, A5).
 
-- Sieć: mały router podróżny albo hotspot Windows albo hotspot z telefonu, który **nie jest** telefonem demo (tryb samolotowy wyłącza hotspot, zob. B-1 w `docs/WYKONALNOSC.md`).
+- Sieć: mały router podróżny albo hotspot Windows albo hotspot z telefonu, który **nie jest** telefonem demo (tryb samolotowy wyłącza hotspot).
 - Węzeł nasłuchuje na porcie **5080** (8443 zajmuje Docker na laptopie).
 - Zapora Windows: reguła przychodząca dla Node na TCP 5080 i UDP 5353 (mDNS), profil **Any**. Profil sieci: prywatna.
 - Na czas demo wyłączyć **Docker i ZeroTier** (dodatkowe karty sieciowe mylą mDNS).
@@ -110,7 +110,7 @@ com.upokecenter:cbor        (albo kotlinx-serialization-cbor)
 
 Pozostałe: `core/` (TypeScript + Vitest), `server/` (Node 24, `ws`, `bonjour-service`, `cborg`, `@noble/ed25519`, `@noble/hashes`), `dashboard/` (Vite + React + Leaflet).
 
-Polecenia projektu (`npm test`, `npm run dev`, budowanie APK) dopisujemy do [ZASADY_DLA_AI.md](ZASADY_DLA_AI.md) zaraz po postawieniu szkieletu.
+Polecenia projektu (`npm test`, `npm run dev`, budowanie APK) dopisujemy do [CLAUDE.md](../CLAUDE.md) zaraz po postawieniu szkieletu.
 
 ## 8. Podsumowanie kosztów
 

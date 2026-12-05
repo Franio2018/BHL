@@ -1,105 +1,64 @@
-# ISKRA: sieć kryzysowa, która działa bez internetu
+# ISKRA 2.0: sieć kryzysowa, która niesie zgłoszenia z kieszeni do kieszeni
 
-> Best Hacking League 2026, kategoria Software: *Cyfrowa Tarcza: Systemy Odporne na Kryzys*
+> Best Hacking League 2026, kategoria Software: *Cyfrowa Tarcza: Systemy Odporne na Kryzys*. Drużyna **jjBOSS**.
 
-Każdy telefon jest węzłem sieci. Zgłoszenia, zasoby i alarmy przechodzą z ręki do ręki, przez Wi-Fi bez internetu albo animowany kod QR, i trafiają do sztabu, nawet jeśli żaden telefon nie ma internetu.
+Każdy telefon z ISKRĄ jest przekaźnikiem. Zgłoszenia i SOS same przechodzą z telefonu na telefon przez radio (Bluetooth, Wi-Fi Direct), **bez internetu i bez klikania**, aż dotrą do sztabu. Gdy w pobliżu nie ma nikogo, telefon sięga po kanały dalekiego zasięgu: LoRa, SMS (który u części operatorów przejdzie przez satelitę) i latarnię Bluetooth, którą przechwyci pierwszy przejeżdżający telefon z ISKRĄ.
 
-**Status:** koncepcja. Implementacja w toku.
+**Status:** projekt 2.0, implementacja w toku. Natywna aplikacja na Androida.
 
-📋 Pełna lista przypadków użycia: [docs/USE_CASES.md](docs/USE_CASES.md)
-🧩 Historyjki użytkownika (DEMO): [docs/USER_STORIES.md](docs/USER_STORIES.md)
-🩹 Historyjki z perspektywy osoby rannej, przepływ danych i wszystkie drogi informacji do dyspozytora: [docs/HISTORIE_RANNY.md](docs/HISTORIE_RANNY.md)
-🗂️ Model danych (typy zdarzeń, przechowywanie, protokół sync): [docs/MODEL_DANYCH.md](docs/MODEL_DANYCH.md)
-🔍 Analiza podobnych rozwiązań: [docs/RESEARCH.md](docs/RESEARCH.md)
-💡 Propozycje do decyzji (lista „Hot”, przyciski, uzasadnienie CRDT bez Automerge, ryzyko HTTPS): [docs/PROPOZYCJE.md](docs/PROPOZYCJE.md)
-✅ Decyzje projektowe i otwarte pytania (z rekomendacjami i miejscem na decyzję): [docs/DECYZJE.md](docs/DECYZJE.md)
-⏱️ Audyt wykonalności planu DEMO (stan 5.12, 15:44): blokery sprzętowe, budżet godzin, lista cięć: [docs/WYKONALNOSC.md](docs/WYKONALNOSC.md)
-🤖 Zasady pracy, git (lekkie PR-y) i środowisko demo dla ludzi i agentów: [CLAUDE.md](CLAUDE.md)
-📝 Notatka: jakość danych od ludzi i jak to rozwiązują wdrożone systemy (Waze, CoT/ATAK, CAP, USGS, kod NATO): [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md)
-📄 Treść zadania i kryteria oceny (BHL 2026, Software): [docs/Zadanie-SW.pdf](docs/Zadanie-SW.pdf)
-🎯 Pigułka projektu dla mentora (historia jednego zgłoszenia): [docs/PIGULKA_MENTOR.md](docs/PIGULKA_MENTOR.md)
+> **STAN PO ZMIANIE PROJEKTU (5.12.2026).** Pierwsza wersja (PWA w przeglądarce, przekazywanie animowanym kodem QR, węzeł na laptopie) została zastąpiona. Jej dokumenty są w tagu [`v1-pwa`](https://github.com/Franio2018/BHL/tree/v1-pwa). Co z niej przejęliśmy, a co zastąpiliśmy: [docs/DECYZJE.md](docs/DECYZJE.md), pkt 2.
 
----
+## Dwa scenariusze, dla których to robimy
+1. **Pokój pełen ludzi.** Świadek wypadku wchodzi do sali. Jego zgłoszenie samo przechodzi na telefon osoby 1, potem 2, 3… n.
+2. **Pustkowie.** Wypadek tam, gdzie w promieniu 5 km nie ma nikogo poza poszkodowanymi. Telefon wspina się po drabinie kanałów: internet → Wi-Fi schronu → telefony obok → LoRa → SMS/satelita → latarnia dla przechodnia → podpowiedź 112.
 
-## Kluczowe funkcje
+**Dlaczego aplikacja natywna:** przeglądarka nie umie nadawać przez Bluetooth, nie działa w tle i każde połączenie wymaga kliknięcia.
 
-### 1. Synchronizacja „z ręki do ręki”
-- Dane to **dziennik podpisanych, niezmiennych zdarzeń**. Zdarzeń się nie edytuje, tylko dopisuje nowe, a ID zdarzenia to hash jego treści. Pełny dziennik trzyma węzeł, a telefon ma skrzynkę nadawczą (zdarzenia, których węzeł jeszcze nie potwierdził) i migawkę stanu od węzła.
-- Scalanie to suma zbiorów (**G-Set**, najprostszy CRDT). Kolejność i powtórzenia nie mają znaczenia, więc konfliktów nie ma z definicji. Stan liczymy z dziennika:
-  - zapasy i liczba osób: suma zmian +/− (**PN-Counter**), więc dwie edycje offline się sumują, a nie nadpisują,
-  - status punktu: wygrywa najnowszy zapis, remis rozstrzyga para `(czas, autor)` (**LWW-Register**).
-- Kanały synchronizacji:
-  - **Lokalne Wi-Fi bez internetu:** laptop w schronie działa jako węzeł brzegowy w sieci hotspotu. Po połączeniu telefon sam wysyła zdarzenia ze swojej skrzynki nadawczej i dostaje aktualny obraz sytuacji (migawkę stanu).
-  - **Animowany kod QR:** telefon pokazuje sekwencję kodów w pętli, drugi telefon ją skanuje i zbiera brakujące klatki z kolejnych obiegów. Nie potrzeba żadnej sieci. 20 zdarzeń (~9 klatek) przechodzi w kilka sekund, nawet przy 20% zgubionych klatek.
-  - *W planach rozwoju:* **SMS** ze skompresowanym pakietem tylko z danymi krytycznymi.
-- **Data mule:** telefon nosi w skrzynce nadawczej zdarzenia, których węzeł jeszcze nie ma: własne i te odebrane od innych przez QR. Wolontariusz przechodzący między strefami sam przenosi więc cudze zgłoszenia, a zdarzenie znika z jego telefonu dopiero wtedy, gdy węzeł potwierdzi jego przyjęcie. Pełna historia jest tylko na węźle, więc telefon nie zapycha się dziennikiem całego kryzysu.
+## ISKRA 2.0 w jednym akapicie
+Usługa w tle stale szuka innych telefonów w zasięgu Bluetooth i Wi-Fi (Google Nearby Connections). Gdy je znajdzie, telefony wymieniają listy znanych zdarzeń i dosyłają sobie brakujące, najpierw SOS, potem medyczne, potem resztę. Każdy telefon niesie cudze zgłoszenia dalej, aż trafią do **węzła** (laptop w schronie albo serwer w internecie). Węzeł zapisuje je i wypuszcza do sieci podpisane **potwierdzenie odbioru**, które wraca tą samą drogą: telefony przestają nieść dostarczone zgłoszenie, a poszkodowany widzi „✓ Sztab otrzymał twoje SOS”. Zgłoszenia są podpisane Ed25519, więc pośrednik może je przekazać, ale nie może ich zmienić, a `id` = hash treści, więc duplikaty znikają same.
 
-### 2. Priorytetyzacja przy słabym łączu
-Wiadomości idą w kolejności **SOS → medyczne → zasoby → reszta**. Przy wąskim kanale (kilka klatek QR) przechodzi tylko to, od czego zależy życie.
+## Dokumentacja
 
-### 3. Weryfikacja zgłoszeń bez centralnego serwera
-- Zgłoszenia bliskie w czasie i miejscu są łączone w jeden incydent, więc duplikaty znikają.
-- Mieszkańcy w promieniu 500 m mogą jednym dotknięciem potwierdzić incydent („też to widzę”) albo mu zaprzeczyć („już nieaktualne”).
-- Każdy incydent ma **wskaźnik wiarygodności**: ile niezależnych urządzeń go zgłosiło lub potwierdziło, czy potwierdzający był fizycznie blisko i ile było zaprzeczeń. Reputacja zgłaszających jest w planach rozwoju.
-- Każde urządzenie podpisuje zdarzenia kluczem **Ed25519**, a zdarzenia ze złym podpisem są odrzucane przy imporcie, więc nikt nie zmieni cudzego zgłoszenia po drodze. Przed sztucznym tłumem (wiele kluczy w rękach jednej osoby) chronią bliskość potwierdzających, a w planach rozwoju tokeny ról i reputacja.
-- Sztab widzi mapę incydentów: zweryfikowane, niepewne, prawdopodobny fałszywy alarm.
+| Plik | Co ustala | Kto czyta najpierw |
+|---|---|---|
+| [docs/FUNKCJE.md](docs/FUNKCJE.md) | Pełna lista funkcji aplikacji z etapami | wszyscy |
+| [docs/SCENARIUSZE.md](docs/SCENARIUSZE.md) | Dwa scenariusze, drabina kanałów, scenariusz demo, co mówimy jury | wszyscy |
+| [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) | Komponenty, stos, struktura repo, przepływy danych | wszyscy |
+| [docs/MODEL_DANYCH.md](docs/MODEL_DANYCH.md) | **Kontrakt danych:** format na łączu, typy zdarzeń, przechowywanie, migawka, potwierdzenia | wszyscy, przed kodem |
+| [docs/PROTOKOL_MESH.md](docs/PROTOKOL_MESH.md) | Protokół plotkowy telefon ↔ telefon przez Nearby Connections | Android, core |
+| [docs/DALEKI_ZASIEG.md](docs/DALEKI_ZASIEG.md) | Pustkowie: latarnia BLE, LoRa (Meshtastic), SMS, satelita, internet | Android, węzeł |
+| [docs/LOGIKA.md](docs/LOGIKA.md) | Stan liczony ze zdarzeń: priorytety, deduplikacja, wiarygodność, prognoza | core, dashboard |
+| [docs/INTERFEJS.md](docs/INTERFEJS.md) | Ekrany telefonu i dashboardu, teksty, stany sieci | UI |
+| [docs/SPRZET_I_SRODOWISKO.md](docs/SPRZET_I_SRODOWISKO.md) | **Czego potrzebujemy:** telefony, moduły LoRa, narzędzia, uprawnienia, konfiguracja | wszyscy, najpierw |
+| [docs/PLAN.md](docs/PLAN.md) | Etapy, spike'i, historyjki z kryteriami akceptacji, podział pracy, testy, ryzyka | wszyscy |
+| [docs/DECYZJE.md](docs/DECYZJE.md) | Decyzje, co zastąpiły z wersji 1, otwarte pytania | wszyscy |
+| [CLAUDE.md](CLAUDE.md) | Zasady pracy dla ludzi i agentów AI, git | wszyscy, agenci |
+| [docs/RESEARCH.md](docs/RESEARCH.md), [docs/JAKOSC_DANYCH.md](docs/JAKOSC_DANYCH.md) | Tło z wersji 1: podobne rozwiązania, jakość danych od ludzi | do prezentacji |
+| [docs/Zadanie-SW.pdf](docs/Zadanie-SW.pdf) | Treść zadania i kryteria oceny | wszyscy |
 
-### 4. Licznik przetrwania schronów
-Schrony i punkty raportują zapasy wody, żywności i paliwa oraz liczbę osób. Dashboard prognozuje czas przetrwania (np. „woda na 14h, paliwo na 6h”): woda i żywność liczone są na osobę, paliwo na godzinę pracy agregatu. Punkt, któremu zostało mniej niż 12 h, jest czerwony.
-
-## Interfejs
-- Ekran główny ma 3 duże przyciski: 🆘 **POTRZEBUJĘ POMOCY** / 📍 **ZGŁASZAM** / 🗺️ **GDZIE JEST WODA / PRĄD / SCHRONIENIE**.
-- **SOS:** przytrzymanie przycisku przez 2 s (ochrona przed przypadkowym dotknięciem), a przez 5 s można cofnąć. Zamiast okienka „czy na pewno?” jest przycisk „Cofnij”.
-- **Ankieta SOS** (wzór: Apple SOS przez satelitę): po wysłaniu pojawiają się 3 duże pytania do klikania: *Co się stało? / Ile osób? / Czy ktoś jest ranny?* Idą jako osobne zdarzenie, więc SOS na nie nie czeka. Do zgłoszenia dołącza się też poziom baterii.
-- Zgłoszenie zagrożenia zajmuje 2 dotknięcia: „Zgłaszam” i kafelek kategorii (pożar, zalanie, zawalenie, wyciek gazu, blokada drogi, wypadek). Nie ma ekranu potwierdzenia, a przez 5 s można cofnąć, tak jak przy SOS.
-- **Lokalizacja bez internetu:** bieżący fix GPS albo ostatnia znana pozycja z jej wiekiem. Brak fixu nigdy nie blokuje wysłania SOS.
-- **Mapa zasobów** z datą ostatniej aktualizacji każdego punktu. Dane starsze niż 6 h mają ostrzeżenie „mogą być nieaktualne”.
-- Ta sama aplikacja ma cztery widoki: **mieszkańca**, **operatora punktu** (zapasy i liczba osób), **ekipy terenowej** (lista zadań offline, zmiana statusu) i **sztabu** (mapa incydentów, licznik przetrwania). W prototypie rolę wybiera się przełącznikiem w ustawieniach.
-- Wysoki kontrast i ciemny motyw oszczędzający baterię OLED.
-- Stały pasek stanu sieci: `OFFLINE • 12 zdarzeń czeka • ostatni sync 4 min temu`.
+**Pierwszeństwo przy sprzeczności:** MODEL_DANYCH.md → PROTOKOL_MESH.md → DECYZJE.md → reszta.
 
 ## Technologie
 
 | Warstwa | Technologia |
 |---|---|
-| Język i repo | TypeScript, npm workspaces: `core/` (wspólna logika), `app/` (PWA), `server/` (węzeł); Node 24; testy Vitest |
-| Aplikacja | PWA: React + Vite, Service Worker (`vite-plugin-pwa`) |
-| Dane lokalne | IndexedDB (Dexie) na telefonie: skrzynka nadawcza i migawka stanu. Własny CRDT: G-Set podpisanych zdarzeń + PN-Counter + LWW-Register, liczony na węźle |
-| Mapa offline | Leaflet + kafelki jednej dzielnicy (zoom 12–17) dołączone do aplikacji |
-| Węzeł brzegowy / sztab | Node.js + WebSocket (`wss://`) na laptopie w sieci hotspotu (na demo hotspot wystawia telefon); pełny dziennik w SQLite przez `node:sqlite` (zapas: JSONL) |
-| HTTPS bez internetu | Certyfikat `mkcert` na laptopie, główny certyfikat zainstalowany na telefonach demo; awaryjnie flaga Chrome `unsafely-treat-insecure-origin-as-secure` |
-| Sync przez QR | `qrcode`; skanowanie przez `BarcodeDetector` z `jsQR` jako zapasem; paczka CBOR + deflate dzielona na klatki ≤ 400 B |
-| Kryptografia | `@noble/ed25519` + `@noble/hashes` (SHA-256, SHA-512), bez WebCrypto, więc działa także poza bezpiecznym kontekstem |
-| Platforma demo | Android + Chrome |
+| Telefon: rdzeń w tle | Kotlin, foreground service, Google Nearby Connections, Android BLE, Room (SQLite), BouncyCastle (Ed25519) |
+| Telefon: ekrany | Capacitor + Vite + React, Leaflet |
+| Wspólny kod | TypeScript (`core/`): CBOR, podpisy `@noble/ed25519`, logika stanu |
+| Węzeł i sztab | Node 24, `node:sqlite`, HTTP + WebSocket, mDNS; dashboard w React |
+| Daleki zasięg | moduły LoRa z Meshtastic (868 MHz), SMS, ogłoszenia BLE 5 (Coded PHY) |
 
-## Scenariusz demo
-1. Trzy telefony i laptop sztabu. Internet zostaje wyłączony.
-2. Telefon A zgłasza „Zalanie”. Telefon B zgłasza „Zalanie” i dotyka „Są ranni”, więc system łączy oba zgłoszenia w jeden incydent, podnosi jego wiarygodność i oznacza go jako medyczny.
-3. Telefon A wysyła SOS (przytrzymanie 2 s), a potem przekazuje dane telefonowi C przez animowany QR, bez żadnej sieci. SOS idzie w paczce jako pierwsze (kolejka priorytetów).
-4. Telefon C łączy się z hotspotem schronu. Mapa sztabu się zapełnia, a licznik przetrwania zaczyna odliczać.
-5. Dwie osoby offline edytowały ten sam stan zapasów. Po połączeniu dane scalają się bez konfliktu.
-6. *(jeśli MVP gotowe)* Sztab przydziela incydent ekipie, ekipa go zamyka, a mieszkaniec widzi status.
+## Słowniczek
 
-## Plan prac
-Zespół ma **3 osoby** (~51 h pracy łącznie). Podział idzie po warstwach, żeby każdy pracował w swoich plikach:
-- **Osoba 1, dane i węzeł:** model zdarzeń z podpisami, IndexedDB, HTTPS na laptopie, serwer węzła, sync przez WebSocket, kolejka priorytetów, scalanie, pasek stanu sieci, nadawanie animowanego QR. Prowadzi integrację.
-- **Osoba 2, telefon mieszkańca:** SOS, zgłoszenia, obsługa pozycji, mapa offline, odbiór animowanego QR.
-- **Osoba 3, sztab i schron:** dane startowe, deduplikacja i wiarygodność, widok operatora (zapasy), prognoza przetrwania, dashboard, praca offline PWA.
-
-**Prezentację robimy wspólnie:** szkic narracji do ~20:00, a każdy dopisuje slajd o swojej części.
-
-**Zakres:** poziom DEMO (12 UC) w całości, z MVP tylko praca offline PWA (UC-01) i pasek stanu sieci (UC-25). Demo kończy się na kroku 5. Reszta MVP to rezerwa po punkcie kontrolnym o 04:00, w kolejności: potwierdzenia i odsiewanie fałszywego alarmu (UC-07) → ankieta SOS i bateria (UC-49/50) → zamknięcie zgłoszenia i świeżość punktów (UC-10/51) → przydział i zamknięcie przez ekipę (UC-38/44/45/15).
-
-**Punkty kontrolne:** 16:00 HTTPS i `wss://` działają na telefonie · 20:00 szkic prezentacji · 22:00 zdarzenie z telefonu dociera do laptopa, a QR przesyła paczkę · 04:00 cały scenariusz demo działa · 09:00 zamrożenie kodu · 11:45 prezentacja wysłana.
-
-Szczegóły (budżet godzin, przypisania UC i historyjek, kolejność cięcia DEMO) są w [docs/USE_CASES.md](docs/USE_CASES.md) i [docs/USER_STORIES.md](docs/USER_STORIES.md).
-
-## Plany rozwoju (poza zakresem hackathonu)
-- **Kodowanie fontannowe Luby Transform** dla QR: odbiornik kończy po dowolnych ~K·(1+ε) klatkach, w dowolnej kolejności, i kilka telefonów może skanować jeden ekran naraz. Przydatne przy większych paczkach (zob. [UC-18](docs/USE_CASES.md)).
-- **Sync przez SMS** ze skompresowanym pakietem tylko z danymi krytycznymi.
-- **Podpisane komunikaty sztabu** do wybranej strefy (np. „ewakuacja ul. X”) i **tokeny ról** przekazywane kodem QR, oparte na zaufanym kluczu sztabu.
-- **Sync węzeł ↔ węzeł** (schron ↔ schron ↔ sztab) i potwierdzenie dostarczenia dla kuriera.
-- **Check-in rodzinny** z numerem telefonu jako kluczem (wzór: Japonia 171).
-- **Nawigacja do najbliższego punktu** z omijaniem zgłoszonych blokad i zalanych ulic.
-- **Reputacja urządzeń**, ręczna weryfikacja przez sztab, widok publiczny (zanonimizowany) i sztabowy.
-- Tryb oszczędzania baterii, wiele języków (PL, UA, EN), wsparcie dla iOS, zdjęcia w zgłoszeniach.
+| Pojęcie | Znaczenie |
+|---|---|
+| **Zdarzenie** | Podpisany, niezmienny rekord (SOS, zgłoszenie, zmiana zapasu…). `id` = SHA-256 jego treści. |
+| **Torba** (`bag`) | Zdarzenia, które telefon niesie i rozsyła dalej: własne i cudze. |
+| **Węzeł** | Serwer z pełnym dziennikiem: laptop w schronie (sieć lokalna) albo serwer w internecie. Liczy obraz sytuacji i wystawia potwierdzenia. |
+| **Migawka** | Obraz sytuacji policzony i podpisany przez węzeł. Też płynie przez sieć telefonów. |
+| **Potwierdzenie** (`NODE_ACK`) | Podpisane przez zaufany węzeł zdarzenie „mam te zdarzenia”. Telefony usuwają wtedy dostarczone zdarzenia z torby. |
+| **Plotka** (gossip) | Każdy, kto coś wie, mówi to każdemu, kogo spotka, kto tego jeszcze nie wie. |
+| **Przeskok** (hop) | Jedno przekazanie telefon → telefon. |
+| **Nearby Connections** | Biblioteka Google (Android) do łączenia telefonów w pobliżu przez BLE, Bluetooth i Wi-Fi, bez internetu i bez parowania. |
+| **Latarnia** (beacon) | Tryb, w którym telefon poszkodowanego nadaje SOS w ogłoszeniach BLE, żeby przechwycił je przechodzień. |
+| **LoRa / Meshtastic** | Radio dalekiego zasięgu (km) w paśmie 868 MHz. Meshtastic to otwarty firmware do tanich modułów LoRa, łączonych z telefonem przez Bluetooth. |
