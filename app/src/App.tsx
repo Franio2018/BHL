@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { HazardCategory } from '@iskra/core';
-import { mesh, trustedNodes } from './api/index.ts';
+import { mesh, trustedNodes, watchGps } from './api/index.ts';
 import { seedEvents } from './api/seed.ts';
 import { myReports, phoneIncidents, phoneSituation } from './situation.ts';
 import { resumeSos } from './vigil.ts';
@@ -38,7 +38,9 @@ export function App() {
   const onboarding = screen.name === 'consent';
 
   useEffect(() => {
-    if (!onboarding) void mesh.start();
+    if (onboarding) return;
+    void mesh.start();
+    watchGps(); // po kreatorze zgoda na lokalizację już jest (W3)
   }, [onboarding]);
 
   // Restart w trakcie SOS (audyt UI, W1): wracamy na ekran SOS, nie na Główną.

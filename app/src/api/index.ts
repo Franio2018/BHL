@@ -17,13 +17,21 @@ if (import.meta.env.DEV && import.meta.env.VITE_ISKRA_DEV_NODE) trustedNodes.add
 
 // Ostatni fix GPS z przeglądarki (WebView). SOS nie czeka na GPS (W-05.4): bierze to, co jest.
 let fix: Fix | undefined;
-if (typeof navigator !== 'undefined' && navigator.geolocation) {
-  navigator.geolocation.watchPosition(
+let gpsWatch: number | undefined;
+/**
+ * (Ponowny) start obserwacji GPS. Przy pierwszym uruchomieniu odmowa zgody kończy obserwację,
+ * a zgoda przychodzi dopiero w kreatorze: App woła to jeszcze raz po kreatorze (audyt UI, W3).
+ */
+export function watchGps(): void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+  if (gpsWatch !== undefined) navigator.geolocation.clearWatch(gpsWatch);
+  gpsWatch = navigator.geolocation.watchPosition(
     (p) => (fix = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, ts: p.timestamp }),
     () => undefined,
     { enableHighAccuracy: true, maximumAge: 60_000 },
   );
 }
+watchGps();
 
 let battery: number | undefined;
 type BatteryManagerLike = { level: number; addEventListener(t: string, f: () => void): void };
