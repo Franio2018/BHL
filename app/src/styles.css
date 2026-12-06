@@ -405,7 +405,7 @@ button.net-text {
   color: #fff;
   padding: 10px 12px;
   gap: 10px;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   box-shadow: var(--shadow);
 }
@@ -930,8 +930,10 @@ button.net-text {
 
 .tile-btn {
   min-height: 64px;
-  padding: 8px 12px;
-  font-size: 18px;
+  padding: 8px 10px;
+  gap: 8px;
+  font-size: 17px;
+  white-space: nowrap;
 }
 
 .tile-btn.static {
