@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { HazardCategory } from '@iskra/core';
-import { mesh } from './api/index.ts';
+import { mesh, trustedNodes } from './api/index.ts';
+import { seedEvents } from './api/seed.ts';
+import { myReports, phoneIncidents, phoneSituation } from './situation.ts';
+import { resumeSos } from './vigil.ts';
 import { AssignAlert } from './components/AssignAlert.tsx';
 import { LocationFollowUp } from './components/LocationFollowUp.tsx';
 import { VigilGuard } from './components/Vigil.tsx';
@@ -37,6 +40,21 @@ export function App() {
   useEffect(() => {
     if (!onboarding) void mesh.start();
   }, [onboarding]);
+
+  // Restart w trakcie SOS (audyt UI, W1): wracamy na ekran SOS, nie na Główną.
+  useEffect(() => {
+    if (screen.name !== 'home') return;
+    let alive = true;
+    void Promise.all([mesh.bag(), mesh.snapshots()]).then(([bag, snaps]) => {
+      const situation = phoneSituation(bag, trustedNodes, seedEvents, snaps);
+      const list = phoneIncidents(bag, trustedNodes, seedEvents, snaps);
+      const id = resumeSos(myReports(bag, trustedNodes, Date.now(), seedEvents, list, situation));
+      if (alive && id) setScreen((s) => (s.name === 'home' && !s.notice ? { name: 'sos', id } : s));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []); // tylko przy starcie aplikacji
 
   // Nowy ekran zaczyna się od góry. Bez tego zostawało przewinięcie z poprzedniego ekranu i na Mapie
   // filtry chowały się pod przyklejonym paskiem sieci.

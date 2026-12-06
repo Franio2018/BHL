@@ -47,6 +47,14 @@ export function vigilSos(mine: readonly MyReport[], sosFor: (id: string) => SosF
 }
 
 /**
+ * Ekran SOS przy starcie aplikacji (audyt UI, W1): moje otwarte SOS jak w `vigilSos`,
+ * ale bez względu na „Dla kogo?” (SOS dla kogoś obok też ma wrócić na ekran po restarcie).
+ */
+export function resumeSos(mine: readonly MyReport[]): string | undefined {
+  return vigilSos(mine)?.item.event.id;
+}
+
+/**
  * Wzór latarki: SOS alfabetem Morse'a (··· – – – ···) jako naprzemienne [świeci, ciemno] w ms,
  * potem przerwa. Przy słabej baterii jeden błysk co 10 s.
  */
