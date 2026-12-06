@@ -127,7 +127,7 @@ Aktorzy: **świadek** (telefon A), **drugi świadek / kurier** (telefon B), **ko
 **Historyjka:** N-14. Telefon, który był przy węźle, przynosi podpisaną migawkę do A; mapa na A się aktualizuje.
 
 ### UC-13 · Czuwanie po własnym SOS: telefon sam przyciąga uwagę
-**Aktor:** poszkodowany (A), który wysłał SOS dla siebie i może stracić przytomność. **Historyjka:** brak (nowa, do dopisania w PLAN.md). **Kto:** Os. 3 (ekran), Os. 2 (dźwięk, latarka, praca przy zgaszonym ekranie).
+**Aktor:** poszkodowany (A), który wysłał SOS dla siebie i może stracić przytomność. **Historyjka:** N-24. **Kto:** Os. 3 (ekran), Os. 2 (dźwięk, latarka, praca przy zgaszonym ekranie).
 
 Ratownik jest już blisko (dostał SOS przez mesh albo `ASSIGN`), ale nie widzi poszkodowanego: gruz, dym, noc, krzaki. Jeśli poszkodowany osłabł i nie potwierdza co jakiś czas, że jest przytomny, telefon sam zaczyna piszczeć i świecić, żeby dało się go znaleźć. Wszystko dzieje się na telefonie, bez sieci.
 

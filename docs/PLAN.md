@@ -187,7 +187,16 @@ Wideo zapasowe nagrywamy po każdym etapie, który działa (najpierw po E2).
 - Test T-BEACON (pkt 5).
 
 ### E6. Rozszerzenia (kolejność do ustalenia)
-`CONFIRM`/`DENY` w UI · widok ekipy z `TASK_STATUS` (przyjęte / w drodze / zamknięte) · `HEARTBEAT` · `PROXIMITY_FIX` · `NODE_CERT` · węzeł ↔ węzeł · kafelki PMTiles · szyfrowanie pozycji SOS (O-3) · Quick Share APK i strona z APK na węźle.
+**N-24 · Czuwanie po własnym SOS (Os. 3 ekran i licznik + Os. 2 dźwięk i latarka).** Według PRZYPADKI_UZYCIA.md, UC-13. Funkcja wyłącznie lokalna: stan czuwania nie opuszcza telefonu.
+- Czysta logika `vigil(state, now, input)` w `app/src` (stany: `off` → `watching` → `asking` → `alarm`), test Vitest z atrapą zegara: włącza się tylko dla własnego SOS po oknie „Cofnij”, prośba co 3 min, alarm po 60 s bez reakcji, każde dotknięcie zeruje licznik, `CLOSE` własnego SOS kończy czuwanie.
+- Alarm: sygnał na `STREAM_ALARM` z maksymalną głośnością (także przy wyciszonym telefonie), latarka wzorem SOS (`CameraManager.setTorchMode`), ekran na pełnej jasności z napisem „🆘 TU JEST OSOBA POTRZEBUJĄCA POMOCY”, bez migania szybciej niż 1 Hz.
+- Jedno dotknięcie albo przycisk głośności zatrzymuje dźwięk, latarkę i jasny ekran w ≤ 1 s.
+- Bateria < 15%: latarka raz na 10 s, dźwięk zostaje; czuwanie nie zmienia trybu pracy meshu.
+- Czuwanie nie tworzy żadnego zdarzenia i nie wysyła niczego (test: torba i ramki plotki bez zmian w czasie alarmu).
+- Na hackathon: aplikacja na ekranie (`keepAwake`); dźwięk i latarka przez cienką wtyczkę Kotlina. Docelowo licznik i alarm w `MeshService`, żeby działały przy zgaszonym ekranie i zabitym WebView. Nowe metody wtyczki (np. `alarm({ on })`) wymagają uzgodnienia interfejsu `Mesh` przez Os. 2 i Os. 3 (pkt 6).
+- Na prawdziwych telefonach (S24 i A3) w trybie samolotowym i z wyciszeniem: od prośby bez reakcji do dźwięku i latarki ≤ 60 s.
+
+Pozostałe: `CONFIRM`/`DENY` w UI · widok ekipy z `TASK_STATUS` (przyjęte / w drodze / zamknięte) · `HEARTBEAT` · `PROXIMITY_FIX` · `NODE_CERT` · węzeł ↔ węzeł · kafelki PMTiles · szyfrowanie pozycji SOS (O-3) · Quick Share APK i strona z APK na węźle.
 
 ## 4. Podział pracy (3 osoby)
 
