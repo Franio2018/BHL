@@ -43,14 +43,14 @@ Dlatego telefon poszkodowanego wspina się po **drabinie kanałów**. Próbuje w
 
 ## 3. Scenariusz demo (5 minut)
 
-Sprzęt: **2 telefony z Androidem** (A, B), laptop jako węzeł i dashboard. Ekrany telefonów na projektorze przez scrcpy. Szczegóły: [SPRZET_I_SRODOWISKO.md](SPRZET_I_SRODOWISKO.md). Bez drugiego Androida obowiązuje plan awaryjny z [PLAN.md](PLAN.md), pkt 0.5.
+Sprzęt: **2 telefony z Androidem** (A, B), laptop jako węzeł i dashboard. Sieć węzła wystawia B jako hotspot (telefon z hotspotem nie wchodzi w tryb samolotowy, CLAUDE.md). Hotspotu B nie wyłączamy między próbami: po ponownym włączeniu Android może zmienić podsieć i IP laptopa, a adres węzła w aplikacji ustawia `node tools/demo-node-url.mjs http://<IP laptopa>:5080`. Ekrany telefonów na projektorze przez scrcpy. Szczegóły: [SPRZET_I_SRODOWISKO.md](SPRZET_I_SRODOWISKO.md). Bez drugiego Androida obowiązuje plan awaryjny z [PLAN.md](PLAN.md), pkt 0.5.
 
 | Krok | Na scenie | Co pokazuje |
 |---|---|---|
-| 0 | Oba telefony w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi. Laptop nie jest połączony z telefonami. | brak internetu |
+| 0 | A (Galaxy A3) w trybie samolotowym z ręcznie włączonym Bluetooth i Wi-Fi. B (Galaxy S24) wystawia hotspot (włączony cały czas, dane komórkowe wyłączone, bez trybu samolotowego, Bluetooth włączony). Laptop jest odłączony od hotspotu B i nie łączy się z nim automatycznie. | brak internetu |
 | 1 | Telefon A (świadek) zgłasza „Wypadek” + „Są ranni”. | 2–3 dotknięcia |
 | 2 | B leży obok ekranem do góry. W ciągu kilkunastu sekund wypadek sam pojawia się na B: „📡 z sieci telefonów, 1 przeskok”. B (drugi świadek) też zgłasza „Wypadek”; ekran: „To zdarzenie już zgłoszono. Twoje zgłoszenie je potwierdza.” | **plotka między telefonami**, zero kliknięć przy przekazaniu |
-| 3 | B podchodzi do laptopa i łączy się z Wi-Fi węzła. Dashboard: incydent na mapie, „medyczny”, 2 zgłoszenia, ✅ „zweryfikowany (2 niezależne zgłoszenia)”, zgłoszenie A „przyszło przez mesh, 1 przeskok”. Na B: „✓ dotarło do sztabu”. | dotarcie do sztabu, deduplikacja, wiarygodność |
+| 3 | B dociera do sztabu: na sygnał laptop dołącza do hotspotu B. Dashboard: incydent na mapie, „medyczny”, 2 zgłoszenia, ✅ „zweryfikowany (2 niezależne zgłoszenia)”, zgłoszenie A „przyszło przez mesh, 1 przeskok”. Na B: „✓ dotarło do sztabu”. | dotarcie do sztabu, deduplikacja, wiarygodność |
 | 4 | **Reakcja.** Koordynator klika przy incydencie „Wyślij pomoc” → „OSP Ekipa 1”. B (w sieci węzła) pobiera przydział w ≤ 10 s. Na B zielony ekran: „🚑 Ekipa w drodze: OSP Ekipa 1 (14:07)” (zgłoszenie B należy do incydentu, więc jest w `also`). | **od zgłoszenia do reakcji** |
 | 5 *(rezerwa)* | B wraca do A. Potwierdzenie i przydział przechodzą przez mesh: na A „✓ Sztab otrzymał zgłoszenie” i „🚑 Ekipa w drodze”. B przestaje nieść zgłoszenie A (licznik „niosę” spada). | potwierdzenie i reakcja wracają przez mesh, bez internetu |
 | 6 *(opcja)* | Pustkowie: telefon A z modułem Meshtastic wysyła SOS. Moduł przy laptopie odbiera je przez LoRa i SOS pojawia się na dashboardzie. Na slajdzie zasięg: km. | dalekie łącze |
