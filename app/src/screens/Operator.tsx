@@ -52,6 +52,7 @@ export function Operator({ nav }: { nav: Nav }) {
   if (!p) {
     return (
       <Page nav={nav} title="Wybierz swój punkt">
+        {pts.length === 0 && <p className="muted">Brak punktów w danych startowych.</p>}
         <ul className="list">
           {pts.map((x) => (
             <li key={x.id}>
