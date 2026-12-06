@@ -7,8 +7,8 @@ import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
 import { SimChart } from './SimChart.tsx';
 import {
-  closeRefs, forecastText, gatewayStatus, generatorText, hhmm, logRows, placesText, POINT_KIND, pointList, stockLine, teamBoard, teams, urgentList,
-  type Log, type RejectJson, type UrgentItem,
+  closeRefs, forecastText, gatewayStatus, generatorText, hhmm, logRows, placesText, POINT_KIND, pointList, stockLine, teamBoard, teamGroups, teams, urgentList,
+  type Log, type RejectJson, type TeamRow, type UrgentItem,
 } from './model.ts';
 import { fetchRejects, useNode, type Stats } from './ws.ts';
 
@@ -47,6 +47,10 @@ export function App() {
   const gateways = useMemo(() => gatewayStatus(log, now), [log, now]);
   const board = useMemo(() => teamBoard(teamList, items), [teamList, items]);
   const freeTeams = board.filter((t) => t.tasks.length === 0).length;
+  const openTask = useCallback((id: string) => {
+    setSelected(id);
+    setTab('urgent');
+  }, []);
   const pointIds = useMemo(() => new Set(points.map((p) => p.id)), [points]);
   // Kliknięcie na mapie otwiera zakładkę z tym obiektem.
   const onSelect = useCallback(
@@ -106,29 +110,36 @@ export function App() {
           </>
         )}
         {tab === 'teams' && (
-          <ol className="urgent">
+          <>
             {board.length === 0 && <p className="muted">Brak ekip w danych startowych.</p>}
-            {board.map((t) => (
-              <li key={t.id8} className={`item team ${t.tasks.length ? 'busy' : 'free'}`}>
-                <div className="item-head">
-                  <strong>🚑 {t.name}</strong>
-                  <span className={t.tasks.length ? 'warn' : 'ok'}>{t.tasks.length ? 'zajęta' : 'wolna'}</span>
-                </div>
-                {t.tasks.map((k) => (
-                  <button
-                    key={k.id}
-                    className="task"
-                    onClick={() => {
-                      setSelected(k.id);
-                      setTab('urgent');
-                    }}
-                  >
-                    {k.title} · od {hhmm(k.at)} ({durText(now - k.at)})
-                  </button>
-                ))}
-              </li>
+            {teamGroups(board).map((g) => (
+              <details key={g.key} className="group">
+                <summary>
+                  <span>
+                    {g.icon} {g.label}
+                  </span>
+                  <span className={g.free ? 'ok' : 'warn'}>
+                    {g.free}/{g.total} wolne
+                  </span>
+                </summary>
+                {g.subgroups.map((sg) =>
+                  sg.label && g.subgroups.length > 1 ? (
+                    <details key={sg.key} className="group sub">
+                      <summary>
+                        <span>{sg.label}</span>
+                        <span className={sg.free ? 'ok' : 'warn'}>
+                          {sg.free}/{sg.rows.length} wolne
+                        </span>
+                      </summary>
+                      <TeamList rows={sg.rows} icon={g.icon} now={now} onTask={openTask} />
+                    </details>
+                  ) : (
+                    <TeamList key={sg.key} rows={sg.rows} icon={g.icon} now={now} onTask={openTask} />
+                  ),
+                )}
+              </details>
             ))}
-          </ol>
+          </>
         )}
         {tab === 'points' && (
           <>
@@ -229,6 +240,28 @@ function UrgentRow({
         </div>
       )}
     </li>
+  );
+}
+
+function TeamList({ rows, icon, now, onTask }: { rows: TeamRow[]; icon: string; now: number; onTask: (id: string) => void }) {
+  return (
+    <ol className="urgent">
+      {rows.map((t) => (
+        <li key={t.id8} className={`item team ${t.tasks.length ? 'busy' : 'free'}`}>
+          <div className="item-head">
+            <strong>
+              {icon} {t.name}
+            </strong>
+            <span className={t.tasks.length ? 'warn' : 'ok'}>{t.tasks.length ? 'zajęta' : 'wolna'}</span>
+          </div>
+          {t.tasks.map((k) => (
+            <button key={k.id} className="task" onClick={() => onTask(k.id)}>
+              {k.title} · od {hhmm(k.at)} ({durText(now - k.at)})
+            </button>
+          ))}
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -368,3 +368,52 @@ export function logRows(log: Log, own: { node?: string; seed?: ReadonlySet<strin
 
 /** Wiersz z `GET /api/rejects` (server/src/node.ts, `rejectsJson`). */
 export type RejectJson = { at: number; reason: string; label: string; detail: string | null; size: number };
+
+type ServiceRule = { test: RegExp; group: string; label: string; icon: string; sub?: string };
+
+/** Służba z nazwy ekipy (dane startowe: `TEAM {name}`). Kolejność reguł = kolejność grup w panelu. */
+const SERVICES: ServiceRule[] = [
+  { test: /^OSP\b/i, group: 'fire', label: 'Straż pożarna', icon: '🚒', sub: 'OSP' },
+  { test: /^(PSP|JRG)\b/i, group: 'fire', label: 'Straż pożarna', icon: '🚒', sub: 'PSP' },
+  { test: /ratownictw\w* medyczn|^(ZRM|PRM)\b|karetk|pogotowi/i, group: 'med', label: 'Ratownictwo medyczne', icon: '🚑' },
+  { test: /^policj/i, group: 'police', label: 'Policja', icon: '🚓' },
+  { test: /^(WOPR|GOPR|TOPR)\b/i, group: 'rescue', label: 'Ratownictwo wodne i górskie', icon: '🛟' },
+];
+const OTHER = { group: 'other', label: 'Inne', icon: '🚐' };
+
+export type TeamSubgroup = { key: string; label?: string; rows: TeamRow[]; free: number };
+export type TeamGroup = { key: string; label: string; icon: string; subgroups: TeamSubgroup[]; free: number; total: number };
+
+/**
+ * Ekipy zwinięte w służby: OSP i PSP pod „Straż pożarna” (z podgrupami), reszta bez podgrup.
+ * Kolejność wierszy w podgrupie jak w `teamBoard` (wolne najpierw).
+ */
+export function teamGroups(board: readonly TeamRow[]): TeamGroup[] {
+  const out = new Map<string, TeamGroup>();
+  const order = [...new Set(SERVICES.map((r) => r.group)), OTHER.group];
+  for (const row of board) {
+    const r = SERVICES.find((x) => x.test.test(row.name));
+    const g = r ?? OTHER;
+    let group = out.get(g.group);
+    if (!group) {
+      group = { key: g.group, label: g.label, icon: g.icon, subgroups: [], free: 0, total: 0 };
+      out.set(g.group, group);
+    }
+    const subKey = r?.sub ?? '';
+    let sub = group.subgroups.find((s) => s.key === subKey);
+    if (!sub) {
+      sub = { key: subKey, ...(r?.sub ? { label: r.sub } : {}), rows: [], free: 0 };
+      group.subgroups.push(sub);
+    }
+    sub.rows.push(row);
+    const free = row.tasks.length === 0 ? 1 : 0;
+    sub.free += free;
+    group.free += free;
+    group.total++;
+  }
+  for (const g of out.values()) {
+    const rank = (k: string) => SERVICES.findIndex((r) => r.sub === k);
+    g.subgroups.sort((a, b) => rank(a.key) - rank(b.key));
+  }
+  return [...out.values()].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+}

@@ -172,6 +172,11 @@ body,
   outline: 3px solid #fff;
 }
 
+/* Przewinięcie do zaznaczonej pozycji zostawia miejsce na przyklejone zakładki panelu. */
+.side .item {
+  scroll-margin-top: 140px;
+}
+
 .item.assigned {
   opacity: 0.85;
 }
@@ -423,7 +428,6 @@ body,
   color: inherit;
   background: none;
   border: 0;
-  text-decoration: underline dotted;
   cursor: pointer;
 }
 
@@ -548,4 +552,52 @@ body,
 .mk-sel {
   outline: 3px solid #fff;
   outline-offset: 2px;
+}
+
+/* Ekipy zwinięte w służby (Straż pożarna → OSP, PSP). */
+.group {
+  margin-bottom: 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #11151a;
+}
+
+.group > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.group > summary::before {
+  content: '▸';
+  margin-right: 4px;
+  color: var(--muted);
+}
+
+.group[open] > summary::before {
+  content: '▾';
+}
+
+.group > summary > span:first-child {
+  flex: 1;
+}
+
+.group > .urgent,
+.group > .group {
+  margin: 0 10px 10px;
+}
+
+.group.sub > summary {
+  font-size: 17px;
 }

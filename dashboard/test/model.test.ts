@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, decodeWire, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, logRows, placesText, teamBoard, channelText, gatewayStatus, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, logRows, placesText, teamBoard, teamGroups, channelText, gatewayStatus, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -230,5 +230,30 @@ describe('podgląd dziennika', () => {
     expect(haz.channel).toBe('przyszło przez mesh, 2 przeskoki');
     expect(rows.indexOf(assign)).toBeLessThan(rows.indexOf(haz));
     expect(logRows(log, {}, 1)).toHaveLength(1);
+  });
+});
+
+describe('ekipy zwinięte w służby', () => {
+  it('OSP i PSP pod „Straż pożarna” z podgrupami, medyczne bez podgrup, nieznane w „Inne”', () => {
+    const row = (name: string, busy = false) => ({ id8: name, name, tasks: busy ? [{ id: 'x', title: 'x', at: T0 }] : [] });
+    const groups = teamGroups([
+      row('PSP JRG 2'),
+      row('OSP Ekipa 1', true),
+      row('OSP Ekipa 2'),
+      row('Ratownictwo medyczne R1'),
+      row('Harcerze'),
+    ]);
+    expect(groups.map((g) => [g.label, g.free, g.total])).toEqual([
+      ['Straż pożarna', 2, 3],
+      ['Ratownictwo medyczne', 1, 1],
+      ['Inne', 1, 1],
+    ]);
+    const fire = groups[0]!;
+    expect(fire.subgroups.map((s) => [s.label, s.rows.map((r) => r.name), s.free])).toEqual([
+      ['OSP', ['OSP Ekipa 1', 'OSP Ekipa 2'], 1],
+      ['PSP', ['PSP JRG 2'], 1],
+    ]);
+    expect(groups[1]!.subgroups).toHaveLength(1);
+    expect(groups[1]!.subgroups[0]!.label).toBeUndefined();
   });
 });
