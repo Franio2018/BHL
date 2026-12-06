@@ -40,6 +40,14 @@ describe('kreator zgód (W-01.4)', () => {
     expect(pendingSteps(await m.permissions(), new Set()).map((s) => s.kind)).toEqual(['notifications', 'battery', 'sms']);
   });
 
+  it('zgody nieznane wtyczce (stan undefined) pomijamy zamiast pokazywać odmowę (audyt UI, W2)', () => {
+    // Tak wygląda stan z wtyczki Nearby na telefonie: tylko nearby i location.
+    const phone = { nearby: 'prompt', location: 'prompt' } as const;
+    expect(pendingSteps(phone, new Set()).map((s) => s.kind)).toEqual(['nearby', 'location']);
+    expect(missingRequired({ nearby: 'granted', location: 'granted' })).toEqual([]);
+    expect(missingRequired({ nearby: 'granted', location: 'denied' }).map((s) => s.kind)).toEqual(['location']);
+  });
+
   it('instrukcja dla Samsunga tylko na Samsungu', () => {
     expect(isSamsung('Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36')).toBe(true);
     expect(isSamsung('Mozilla/5.0 (Linux; Android 7.0; SAMSUNG SM-A320FL)')).toBe(true);
