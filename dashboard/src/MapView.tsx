@@ -9,6 +9,8 @@ import { forecastText, stockLine, type UrgentItem } from './model.ts';
 
 const FORECAST_COLOR = { red: '#ff3b4f', yellow: '#f0b429', green: '#2ea043' } as const;
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
+// Tooltip Leafleta to HTML, a nazwy (ekipy, punkty) pochodzą ze zdarzeń.
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Najmniejsze powiększenie, przy którym widok jest cały w granicy (bez pustego tła wokół mapy). */
 function fillZoom(m: L.Map): void {
   const b = m.options.maxBounds;
@@ -48,7 +50,7 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
       const off = p.status !== 'open';
       const fill = off ? '#484f58' : p.forecast ? FORECAST_COLOR[p.forecast.color] : '#1f6feb';
       L.circleMarker(ll(p.pos), { radius: 8, color: off ? '#8b949e' : '#58a6ff', weight: 2, fillColor: fill, fillOpacity: 0.9 })
-        .bindTooltip([p.name, forecastText(p), stockLine(p)].filter(Boolean).join('<br>'))
+        .bindTooltip([p.name, forecastText(p), stockLine(p)].filter(Boolean).map((s) => esc(s!)).join('<br>'))
         .addTo(g);
     }
 
@@ -65,7 +67,9 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
         fillColor: color,
         fillOpacity: 0.9,
       })
-        .bindTooltip(`${it.title}${it.assigned ? ` · 🚑 ${it.assigned.teamName}` : ''}`)
+        .bindTooltip(
+          [`<strong>${esc(it.title)}</strong>`, ...it.details.map(esc), ...(it.assigned ? [`🚑 ${esc(it.assigned.teamName)}`] : [])].join('<br>'),
+        )
         .on('click', () => onSelect(it.id))
         .addTo(g);
     }

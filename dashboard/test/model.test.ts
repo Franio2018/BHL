@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, decodeWire, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, channelText, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, channelText, gatewayStatus, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -156,5 +156,17 @@ describe('wykres symulatora (W-37.8)', () => {
       expect(x.allReachedSec.median).toBeLessThanOrEqual(70); // wszyscy mają zgłoszenie w przyciętym oknie
       expect(x.curve.find((p) => p.t === x.allReachedSec.median)!.median).toBe(100);
     }
+  });
+});
+describe('pasek kanałów (INTERFEJS.md, pkt 9)', () => {
+  it('pokazuje tylko kanały, które coś przyniosły, z wiekiem ostatniego pakietu', () => {
+    const log = emptyLog();
+    log.meta.set('a', { via: 'lora', hops: 0, receivedAt: T0 - 5 * 60_000 });
+    log.meta.set('b', { via: 'lora', hops: 0, receivedAt: T0 - 2 * 60_000 });
+    log.meta.set('c', { via: 'node', hops: 0, receivedAt: T0 });
+    log.meta.set('d', { via: 'mesh', hops: 2, receivedAt: T0 });
+    expect(gatewayStatus(log, T0)).toEqual(['bramka LoRa: ostatni pakiet 2 min temu']);
+    log.meta.set('e', { via: 'sms', hops: 0, receivedAt: T0 - 10_000 });
+    expect(gatewayStatus(log, T0)).toEqual(['bramka LoRa: ostatni pakiet 2 min temu', 'bramka SMS: ostatni pakiet przed chwilą']);
   });
 });
