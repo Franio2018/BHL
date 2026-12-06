@@ -66,11 +66,13 @@ class AlarmPlugin : Plugin() {
     fun start(call: PluginCall) {
         val torch = longs(call, "torch")
         val beep = longs(call, "beep")
+        // Głośność 0..1 (domyślnie 1). Mniej tylko do testu z ekranu diagnostycznego.
+        val volume = (call.getDouble("volume") ?: 1.0).coerceIn(0.0, 1.0)
         main.post {
             stopAll()
             running = true
             screenOn(true)
-            startSound(beep)
+            startSound(beep, volume)
             startTorch(torch)
             call.resolve()
         }
@@ -108,11 +110,12 @@ class AlarmPlugin : Plugin() {
         if (wasRunning) screenOn(false)
     }
 
-    private fun startSound(pattern: List<Long>) {
+    private fun startSound(pattern: List<Long>, volume: Double) {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         runCatching {
             savedVolume = am.getStreamVolume(AudioManager.STREAM_ALARM)
-            am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            am.setStreamVolume(AudioManager.STREAM_ALARM, (max * volume).toInt().coerceIn(1, max), 0)
         }.onFailure { Log.w(TAG, "głośność", it) }
         tone = try {
             ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME)

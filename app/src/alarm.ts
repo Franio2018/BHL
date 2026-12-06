@@ -4,7 +4,8 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 export interface AlarmPlugin {
   /** Głośny sygnał na strumieniu alarmu, latarka według `torch` ([świeci, ciemno, …] ms), pełna jasność. */
-  start(o: { torch: number[]; beep: number[] }): Promise<void>;
+  /** `volume` 0..1 (domyślnie 1); mniej tylko do testu z ekranu diagnostycznego. */
+  start(o: { torch: number[]; beep: number[]; volume?: number }): Promise<void>;
   stop(): Promise<void>;
   /** Przycisk głośności = „jestem przytomny”. */
   addListener(e: 'volumeKey', fn: () => void): Promise<PluginListenerHandle>;
@@ -15,7 +16,7 @@ class WebAlarm implements AlarmPlugin {
   private ctx?: AudioContext;
   private timer?: ReturnType<typeof setInterval>;
 
-  async start(o: { torch: number[]; beep: number[] }): Promise<void> {
+  async start(o: { torch: number[]; beep: number[]; volume?: number }): Promise<void> {
     await this.stop();
     const [on = 600, off = 400] = o.beep;
     const beep = () => {
@@ -23,7 +24,9 @@ class WebAlarm implements AlarmPlugin {
         this.ctx ??= new AudioContext();
         const osc = this.ctx.createOscillator();
         osc.frequency.value = 1_600;
-        osc.connect(this.ctx.destination);
+        const gain = this.ctx.createGain();
+        gain.gain.value = o.volume ?? 1;
+        osc.connect(gain).connect(this.ctx.destination);
         osc.start();
         osc.stop(this.ctx.currentTime + on / 1000);
       } catch {

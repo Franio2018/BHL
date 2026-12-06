@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import type { Nav } from '../App.tsx';
 import { mesh } from '../api/index.ts';
 import type { Fix, PermissionsState } from '../api/mesh.ts';
+import { alarm } from '../alarm.ts';
 import { diagnostics } from '../diagnostics.ts';
+import { BEEP_PATTERN, torchPattern } from '../vigil.ts';
 import { useMesh, useNow } from '../hooks.ts';
 
 export function Diagnostics({ nav }: { nav: Nav }) {
@@ -38,6 +40,16 @@ export function Diagnostics({ nav }: { nav: Nav }) {
           </section>
         ))}
       <div className="spacer" />
+      <button
+        className="btn wide"
+        onClick={() => {
+          // Test czuwania po SOS (N-24): cicho i tylko 5 s, żeby nie budzić nikogo w nocy.
+          void alarm.start({ torch: torchPattern(undefined), beep: BEEP_PATTERN, volume: 0.15 });
+          setTimeout(() => void alarm.stop(), 5_000);
+        }}
+      >
+        🔔 Test alarmu (cicho, 5 s)
+      </button>
       <button className="btn wide" onClick={() => nav({ name: 'home' })}>
         ← Ekran główny
       </button>
