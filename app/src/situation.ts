@@ -222,19 +222,44 @@ export function statusText(r: MyReport): string {
   }
 }
 
+/** Moje zgłoszenia, które jeszcze nie dotarły do sztabu (bez czasu na „Cofnij”). */
+export type Waiting = { sos: number; reports: number };
+
+/**
+ * Ile moich SOS i zgłoszeń czeka na sztab. Odpowiedzi z ankiety, zamknięcia i cudze zdarzenia, które
+ * telefon niesie dla innych, się nie liczą: mieszkańca obchodzą jego zgłoszenia (cudze są w Łączności).
+ */
+export function waitingMine(bag: readonly BagItem[], now: number): Waiting {
+  const w: Waiting = { sos: 0, reports: 0 };
+  for (const b of bag) {
+    if (!b.own || b.deliveredAt !== undefined || (b.holdUntil !== undefined && b.holdUntil > now)) continue;
+    if (b.event.type === 'SOS') w.sos++;
+    else if (b.event.type === 'HAZARD') w.reports++;
+  }
+  return w;
+}
+
+/** „1 SOS”, „2 zgłoszenia”, „1 SOS i 3 zgłoszenia”; pusto, gdy nic nie czeka. */
+export function waitingText(w: Waiting): string {
+  const parts: string[] = [];
+  if (w.sos) parts.push(`${w.sos} SOS`);
+  if (w.reports) parts.push(`${w.reports} ${plural(w.reports, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń')}`);
+  return parts.join(' i ');
+}
+
 /**
  * Pasek sieci (W-25.1, INTERFEJS.md, pkt 6), jedna linia:
- * „🌐 połączono ze sztabem · wszystko dostarczone”,
- * „📡 3 telefony obok · niosę 5 (1 SOS) · sztab: 14 min temu”,
- * „📡 nikogo w pobliżu · niosę 5 · sztab: 2 h temu”, „🔋 tryb oszczędny · szukam rzadziej”.
+ * „🌐 połączono ze sztabem · wszystko dostarczone”, „🌐 połączono ze sztabem · wysyłam 1 SOS”,
+ * „📡 3 telefony obok · czeka na sztab: 1 SOS · sztab: 14 min temu”,
+ * „📡 nikogo w pobliżu · sztab: 2 h temu”, „🔋 tryb oszczędny · szukam rzadziej”.
  */
-export function networkBar(s: Pick<MeshStatus, 'mode' | 'peersNearby' | 'carrying' | 'carryingSos' | 'node'>, now: number): string {
+export function networkBar(s: Pick<MeshStatus, 'mode' | 'peersNearby' | 'node'>, now: number, waiting: Waiting = { sos: 0, reports: 0 }): string {
   if (s.mode === 'saver') return '🔋 tryb oszczędny · szukam rzadziej';
-  if (s.node.reachable) return `🌐 połączono ze sztabem · ${s.carrying ? `wysyłam ${s.carrying}` : 'wszystko dostarczone'}`;
+  const wait = waitingText(waiting);
+  if (s.node.reachable) return `🌐 połączono ze sztabem · ${wait ? `wysyłam ${wait}` : 'wszystko dostarczone'}`;
   const peers = s.peersNearby ? `${s.peersNearby} ${plural(s.peersNearby, 'telefon', 'telefony', 'telefonów')} obok` : 'nikogo w pobliżu';
-  const carry = `niosę ${s.carrying}${s.carryingSos ? ` (${s.carryingSos} SOS)` : ''}`;
   const hq = s.node.lastAckAt !== undefined ? `sztab: ${ago(now - s.node.lastAckAt)}` : 'sztab: jeszcze bez kontaktu';
-  return `📡 ${peers} · ${carry} · ${hq}`;
+  return ['📡 ' + peers, wait && `czeka na sztab: ${wait}`, hq].filter(Boolean).join(' · ');
 }
 
 /** „📡 z sieci telefonów, 1 przeskok” (W-12.2). */

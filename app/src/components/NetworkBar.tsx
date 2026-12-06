@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { mesh } from '../api/index.ts';
 import type { MeshStatus } from '../api/mesh.ts';
-import { networkBar } from '../situation.ts';
+import { networkBar, waitingMine, type Waiting } from '../situation.ts';
 import { Call112 } from './Call112.tsx';
 import { Icon } from './icons.tsx';
 
@@ -16,10 +16,14 @@ const STATE_ICON: Record<string, 'antenna' | 'battery'> = { '🔋': 'battery' };
  * a 112 pokazuje się w karcie (CSS `.home-112`, styles.css). `compact`: 112 zawsze w pasku.
  */
 export function NetworkBar({ onOpen, variant = 'compact' }: { onOpen?: () => void; variant?: 'card' | 'compact' }) {
-  const [s, setS] = useState<{ status: MeshStatus; at: number }>();
+  const [s, setS] = useState<{ status: MeshStatus; waiting: Waiting; at: number }>();
   useEffect(() => {
     let alive = true;
-    const refresh = () => void mesh.status().then((status) => alive && setS({ status, at: Date.now() }));
+    const refresh = () =>
+      void Promise.all([mesh.status(), mesh.bag()]).then(([status, bag]) => {
+        const at = Date.now();
+        if (alive) setS({ status, waiting: waitingMine(bag, at), at });
+      });
     refresh();
     const off = mesh.onChange(refresh);
     const t = setInterval(refresh, 2_000);
@@ -29,7 +33,7 @@ export function NetworkBar({ onOpen, variant = 'compact' }: { onOpen?: () => voi
       clearInterval(t);
     };
   }, []);
-  const text = s ? networkBar(s.status, s.at) : '';
+  const text = s ? networkBar(s.status, s.at, s.waiting) : '';
   const [lead = '', ...rest] = text.split(' ');
   const body = rest.join(' ');
   const online = s?.status.node.reachable ?? false;
@@ -46,9 +50,9 @@ export function NetworkBar({ onOpen, variant = 'compact' }: { onOpen?: () => voi
   );
 }
 
-/** „niosę 2” pogrubione jak na makiecie 01. */
+/** „czeka na sztab: 1 SOS” pogrubione (jak „niosę 2” na makiecie 01). */
 function Emph({ text }: { text: string }) {
-  const parts = text.split(/(niosę \d+(?: \(\d+ SOS\))?)/);
+  const parts = text.split(/(czeka na sztab: [^·]+?)(?= ·|$)/);
   return (
     <>
       {parts.map((p, i) => (i % 2 ? <strong key={i}>{p}</strong> : p))}

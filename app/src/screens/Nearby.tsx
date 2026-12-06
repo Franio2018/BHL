@@ -10,7 +10,7 @@ import { PhoneMap } from '../components/PhoneMap.tsx';
 import { PointCard } from '../components/PointCard.tsx';
 import { useIncidents, useMesh, useMyFix, useNow, usePoints } from '../hooks.ts';
 import { ago, CATEGORY, POINT_KIND } from '../labels.ts';
-import { parseHidden, uncertainty, visiblePoints } from '../mapview.ts';
+import { distanceText, parseHidden, uncertainty, visiblePoints } from '../mapview.ts';
 import { prefs } from '../prefs.ts';
 import { meshBadge, type PhoneIncident } from '../situation.ts';
 
@@ -51,7 +51,7 @@ export function Nearby({ nav }: { nav: Nav }) {
         <ul className="list-rows">
           {pts.map((p) => (
             <li key={p.id}>
-              <PointCard p={p} now={now} asRow />
+              <PointCard p={p} now={now} asRow distance={distanceText(me, p.pos)} />
             </li>
           ))}
         </ul>

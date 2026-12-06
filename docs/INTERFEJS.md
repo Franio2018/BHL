@@ -46,17 +46,17 @@ Znane odstępstwa grafik od dokumentu (w kodzie robimy według dokumentu):
 
 ```
 ┌──────────────────────────────────┐
-│ 📡 3 telefony obok · niosę 2      │  ← pasek sieci (pkt 6)
-│ ⚠ brak węzła · ostatni 14 min     │
+│ 📡 3 telefony obok · czeka na     │  ← pasek sieci (pkt 6)
+│ sztab: 1 SOS · sztab: 14 min temu │
 ├──────────────────────────────────┤
 │                                  │
-│      🆘 POTRZEBUJĘ POMOCY         │  ← ≥ 1/3 ekranu, czerwony,
+│      🆘 POTRZEBUJĘ POMOCY         │  ← największy, czerwony,
 │    dla ciebie lub osoby obok     │     przytrzymaj 2 s
 │                                  │
 ├──────────────────────────────────┤
-│         ⚠️ ZGŁASZAM               │  ← ≥ 25%, pomarańczowy
+│         ⚠️ ZGŁASZAM               │  ← pomarańczowy, ≥ 64 px
 ├──────────────────────────────────┤
-│  🗺️ WODA / PRĄD / SCHRONIENIE     │  ← ≥ 25%, niebieski → mapa
+│  🗺️ WODA / PRĄD / SCHRONIENIE     │  ← niebieski → mapa, ≥ 64 px
 ├──────────────────────────────────┤
 │  📞 112        ⚙                  │
 └──────────────────────────────────┘
@@ -64,10 +64,12 @@ Znane odstępstwa grafik od dokumentu (w kodzie robimy według dokumentu):
 
 **Zasada trzech pytań:** *ja* jestem w niebezpieczeństwie → SOS; *widzę* zagrożenie → Zgłaszam; *szukam* pomocy → mapa.
 
+**Całość mieści się bez przewijania**, także na małym telefonie (Galaxy A3, ~360×616 dp). SOS bierze miejsce, które zostaje po pozostałych przyciskach. Na niskim ekranie znika podpis pod SOS i dolny rząd, a 📞 112 przechodzi do karty sieci (decyzja z 6.12, PR #74; wcześniej „Zgłaszam” i „Woda” po ≥ 25% ekranu, co na A3 zostawiało za mało miejsca na SOS).
+
 ## 3. SOS
 1. Przytrzymanie 2 s (pierścień postępu, wibracja na końcu).
-2. Ekran „Cofnij (5)” przez 5 s. Nic nie wychodzi z telefonu, dopóki trwa odliczanie.
-3. Po 5 s ankieta, trzy duże pytania, każde można pominąć: *Co się stało?* (kafelki) / *Ile osób?* (1, 2, 3–5, więcej) / *Czy ktoś jest ranny?* (Tak / Nie). Odpowiedzi idą jako osobne `SURVEY`, SOS na nie nie czeka.
+2. Ekran „Cofnij (5)” przez 5 s. Nic nie wychodzi z telefonu, dopóki trwa odliczanie. Krótka wibracja co sekundę (4, 3, 2, 1), tylko przy SOS. „Cofnij” widoczny bez przewijania.
+3. Po 5 s ankieta, trzy duże pytania, każde można pominąć: *Co się stało?* (kafelki) / *Ile osób?* (1, 2, 3–5, 6+) / *Czy ktoś jest ranny?* (Tak / Nie). Odpowiedzi idą jako osobne `SURVEY`, SOS na nie nie czeka.
 4. **Ekran czekania** (zostaje, dopóki nie przyjdzie potwierdzenie):
 
 ```
@@ -122,6 +124,7 @@ Znane odstępstwa grafik od dokumentu (w kodzie robimy według dokumentu):
 - Punkty (woda, prąd, schronienie, apteka) z filtrami, kolorem prognozy i wiekiem danych („sprzed 7 h, mogą być nieaktualne”).
 - Incydenty z ikoną wiarygodności (✅ zweryfikowane, ❔ niepewne, ⚠️ fałszywy alarm) i liczbą zgłoszeń. Niepewna pozycja jako okrąg.
 - Zdarzenia z torby, których sztab jeszcze nie ma, mają znaczek „📡 z sieci telefonów”.
+- Lista „W pobliżu”: przy punkcie odległość od ostatniej pozycji telefonu („350 m od ciebie”, „1,2 km od ciebie”); bez pozycji bez odległości.
 
 ## 6. Pasek sieci
 Jedna linia, zawsze widoczna:
@@ -129,9 +132,12 @@ Jedna linia, zawsze widoczna:
 | Stan | Tekst |
 |---|---|
 | Węzeł osiągalny | `🌐 połączono ze sztabem · wszystko dostarczone` |
-| Mesh, bez węzła | `📡 3 telefony obok · niosę 5 (1 SOS) · sztab: 14 min temu` |
-| Nikogo | `📡 nikogo w pobliżu · niosę 5 · sztab: 2 h temu` |
+| Węzeł osiągalny, moje jeszcze idą | `🌐 połączono ze sztabem · wysyłam 1 SOS` |
+| Mesh, bez węzła | `📡 3 telefony obok · czeka na sztab: 1 SOS · sztab: 14 min temu` |
+| Nikogo, nic nie czeka | `📡 nikogo w pobliżu · sztab: 2 h temu` |
 | Oszczędny | `🔋 tryb oszczędny · szukam rzadziej` |
+
+„Czeka na sztab” liczy tylko **moje** SOS i zgłoszenia zagrożeń, które nie dotarły jeszcze do sztabu (bez czasu na „Cofnij”): „1 SOS”, „2 zgłoszenia”, „1 SOS i 3 zgłoszenia”. Odpowiedzi z ankiety i zdarzenia, które telefon niesie dla innych, się nie liczą; te drugie są w Łączności („Niosę dla innych”). Gdy nic nie czeka, tej części nie ma (decyzja z 6.12, PR #74; wcześniej „niosę N (M SOS)”, co liczyło też ankietę i cudze zdarzenia).
 
 Dotknięcie paska otwiera szczegóły: lista łączy i ich stan, liczba odebranych / wysłanych / odrzuconych zdarzeń. Ten ekran pokazujemy jury.
 

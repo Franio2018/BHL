@@ -13,7 +13,8 @@ export function stockLine(p: PointState): string {
 }
 
 /** Wiersz punktu (makieta 08): ikona typu, nazwa ze stanem, zapasy, prognoza, osoby i wiek danych. */
-export function PointCard({ p, now, asRow = false }: { p: PointState; now: number; asRow?: boolean }) {
+/** `distance`: „350 m” od mojej pozycji (lista „W pobliżu”). */
+export function PointCard({ p, now, asRow = false, distance }: { p: PointState; now: number; asRow?: boolean; distance?: string }) {
   const fc = forecastText(p);
   const age = pointAge(p, now);
   return (
@@ -24,6 +25,7 @@ export function PointCard({ p, now, asRow = false }: { p: PointState; now: numbe
           <strong>{p.name}</strong>
           <span className={`tag status-${p.status}`}>{POINT_STATUS_LABEL[p.status]}</span>
         </div>
+        {distance && <div className="distance">{distance} od ciebie</div>}
         <div className="sub">{stockLine(p)}</div>
         {fc && <div className={`forecast fc-${p.forecast!.color}`}>{fc}</div>}
         {(p.capacity > 0 || p.people > 0) && (

@@ -1264,6 +1264,11 @@ button.net-text {
   color: var(--ok-text);
 }
 
+.distance {
+  font-weight: 700;
+  color: var(--map-hi);
+}
+
 .point-card {
   flex-direction: row;
   align-items: flex-start;
