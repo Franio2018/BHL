@@ -3,12 +3,18 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { addOfflineBasemap } from './basemap.ts';
+import { addOfflineBasemap, MAP_BOUNDS } from './basemap.ts';
 import { radius, type PointState, type Pos } from '@iskra/core';
 import { forecastText, stockLine, type UrgentItem } from './model.ts';
 
 const FORECAST_COLOR = { red: '#ff3b4f', yellow: '#f0b429', green: '#2ea043' } as const;
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
+/** Najmniejsze powiększenie, przy którym widok jest cały w granicy (bez pustego tła wokół mapy). */
+function fillZoom(m: L.Map): void {
+  const b = m.options.maxBounds;
+  if (b) m.setMinZoom(m.getBoundsZoom(b as L.LatLngBounds, true));
+}
+
 const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.lon / 1e6];
 
 export function MapView({ items, points, selected, onSelect, now }: { items: UrgentItem[]; points: PointState[]; selected?: string; onSelect: (id: string) => void; now: number }) {
@@ -20,6 +26,7 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
   useEffect(() => {
     const m = L.map(el.current!, { zoomControl: true, attributionControl: false }).setView([52.2165, 20.988], 15);
     addOfflineBasemap(m);
+    m.on('resize', () => fillZoom(m));
     L.control.scale({ imperial: false }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
@@ -62,6 +69,13 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
         .on('click', () => onSelect(it.id))
         .addTo(g);
     }
+
+    // Granica przesuwania i oddalania: obszar kafelków (meta.json), rozszerzony o zgłoszenia spoza
+    // niego (np. SOS z LoRa), żeby żadne nie było poza zasięgiem, a mapa nie odjeżdżała w pustkę.
+    const limit = L.latLngBounds(MAP_BOUNDS.getSouthWest(), MAP_BOUNDS.getNorthEast());
+    for (const p of all) limit.extend(p);
+    m.setMaxBounds(limit);
+    fillZoom(m);
 
     if (!fitted.current && all.length) {
       m.fitBounds(L.latLngBounds(all), { padding: [40, 40], maxZoom: 16 });
