@@ -42,7 +42,7 @@ export function Mine({ nav }: { nav: Nav }) {
                   <span className="sos-chip">SOS</span>
                 )}
                 <span className="row-main">
-                  <strong className="mine-title">{cat ? CATEGORY[cat].label : 'SOS'}</strong>
+                  <strong className="mine-title">{cat ? CATEGORY[cat].label : 'Wezwanie pomocy'}</strong>
                   <span className="sub">{ago(now - e.ts)}</span>
                 </span>
                 <span className={`mine-status tone-${si.tone}`}>

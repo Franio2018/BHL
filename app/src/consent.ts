@@ -64,13 +64,14 @@ export function isSamsung(userAgent: string): boolean {
 
 /**
  * Kroki do pokazania: zgody jeszcze nie dane, o które nie pytaliśmy w tym przejściu kreatora.
- * Zgody już dane (np. po ponownej instalacji) pomijamy.
+ * Zgody już dane (np. po ponownej instalacji) pomijamy. Pomijamy też zgody, których stanu wtyczka
+ * nie zna (`undefined`): o nie nie umie zapytać, więc krok kończyłby się zawsze „odmową” (audyt UI, W2).
  */
 export function pendingSteps(state: PermissionsState, asked: ReadonlySet<PermissionKind>): ConsentStep[] {
-  return CONSENT_STEPS.filter((s) => state[s.kind] !== 'granted' && !asked.has(s.kind));
+  return CONSENT_STEPS.filter((s) => state[s.kind] !== undefined && state[s.kind] !== 'granted' && !asked.has(s.kind));
 }
 
-/** Wymagane zgody, których brakuje (do podsumowania po kreatorze). */
+/** Wymagane zgody, których brakuje (do podsumowania po kreatorze). Bez zgód nieznanych wtyczce. */
 export function missingRequired(state: PermissionsState): ConsentStep[] {
-  return CONSENT_STEPS.filter((s) => !s.optional && state[s.kind] !== 'granted');
+  return CONSENT_STEPS.filter((s) => !s.optional && state[s.kind] !== undefined && state[s.kind] !== 'granted');
 }

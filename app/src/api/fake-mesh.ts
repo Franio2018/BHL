@@ -118,8 +118,10 @@ export class FakeMesh implements MeshApi {
     this.emit('status');
   }
 
+  /** Atrapa zna wszystkie zgody; `undefined` w stanie znaczy „wtyczka tego nie obsługuje” (consent.ts). */
   async permissions(): Promise<PermissionsState> {
-    return JSON.parse(this.kv.getItem(K_PERM) ?? '{"nearby":"prompt","location":"prompt"}');
+    const all: PermissionsState = { nearby: 'prompt', location: 'prompt', notifications: 'prompt', battery: 'prompt', sms: 'prompt' };
+    return { ...all, ...JSON.parse(this.kv.getItem(K_PERM) ?? '{}') };
   }
 
   /** Atrapa: te zgody „użytkownik odrzuca” (testy, iskraDev.denyPermissions). */
