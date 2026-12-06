@@ -3,11 +3,16 @@ package pl.jjboss.iskra.alarm
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Log
 import android.view.WindowManager
 import com.getcapacitor.JSObject
@@ -23,7 +28,9 @@ import com.getcapacitor.annotation.CapacitorPlugin
  * - dźwięk: `ToneGenerator` na `STREAM_ALARM` z maksymalną głośnością (gra też przy wyciszonym
  *   telefonie); poprzednia głośność wraca po `stop`;
  * - latarka: `CameraManager.setTorchMode` (bez zgody CAMERA) według wzoru [świeci, ciemno, …] z TS;
- * - ekran: pełna jasność, nie gaśnie, widoczny nad blokadą.
+ * - ekran: pełna jasność, nie gaśnie, widoczny nad blokadą;
+ * - wibracja (`vibrate`): na pełnej amplitudzie i jako alarm, bo `navigator.vibrate` z WebView
+ *   wibruje domyślną, słabą siłą i bywa wyciszany.
  *
  * Zdarzenie do JS: `volumeKey` (przycisk głośności = „jestem przytomny”), przekazywane z MainActivity.
  */
@@ -85,6 +92,51 @@ class AlarmPlugin : Plugin() {
             call.resolve()
         }
     }
+
+    /**
+     * Wibracja jak `navigator.vibrate`: wzór [wibruje, przerwa, wibruje, …] w ms, ale z pełną siłą (255)
+     * tam, gdzie silnik ma sterowanie amplitudą, i z kategorią alarmu (działa też w trybie cichym).
+     */
+    @PluginMethod
+    fun vibrate(call: PluginCall) {
+        val pattern = longs(call, "pattern").map { it.coerceIn(0L, 5_000L) }
+        val v = vibrator()
+        if (pattern.isEmpty() || v == null || !v.hasVibrator()) {
+            call.resolve()
+            return
+        }
+        // Android: timings zaczynają się od przerwy, więc [0, on, off, on, …].
+        val timings = (listOf(0L) + pattern).toLongArray()
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = if (v.hasAmplitudeControl()) {
+                    VibrationEffect.createWaveform(timings, IntArray(timings.size) { if (it % 2 == 1) 255 else 0 }, -1)
+                } else {
+                    VibrationEffect.createWaveform(timings, -1)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+                } else {
+                    @Suppress("DEPRECATION")
+                    v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(timings, -1)
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "wibracja", e)
+        }
+        call.resolve()
+    }
+
+    private fun vibrator(): Vibrator? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
 
     private fun longs(call: PluginCall, key: String): List<Long> {
         val a = call.getArray(key) ?: return emptyList()

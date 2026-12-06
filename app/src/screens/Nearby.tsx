@@ -111,7 +111,7 @@ function DenyButton({ i }: { i: PhoneIncident }) {
         setBusy(true);
         try {
           await publishDeny(i.id); // zapis w torbie; stan odświeży się z torby
-          vibrate(60);
+          vibrate(100);
         } finally {
           setBusy(false);
         }
