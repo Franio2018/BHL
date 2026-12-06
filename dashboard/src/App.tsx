@@ -60,6 +60,11 @@ export function App() {
     },
     [pointIds],
   );
+  // Jak w „Pilne”: zaznaczony punkt ma być widoczny w panelu (bez animacji, INTERFEJS.md).
+  const pointsList = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (tab === 'points') pointsList.current?.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+  }, [selected, tab]);
 
   return (
     <div className="layout">
@@ -144,7 +149,7 @@ export function App() {
         {tab === 'points' && (
           <>
             <PointTotals points={points} />
-            <ol className="points">
+            <ol className="points" ref={pointsList}>
               {points.map((p, n) => (
                 <li
                   key={p.id}
