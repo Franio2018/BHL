@@ -47,7 +47,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
         <Call112 />
         <h1 className="logo">
           <Icon name="bolt" size={34} tone="sos" />
-          ISKRA 2.0
+          ISKRA
         </h1>
         <p className="lead">ISKRA przekazuje zgłoszenia między telefonami bez internetu. Twój telefon pomaga innym, nawet gdy leży w kieszeni.</p>
         {queue && queue.length > 0 && (

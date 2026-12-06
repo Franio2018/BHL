@@ -1,4 +1,4 @@
-# Przegląd spójności ISKRY 2.0: problemy i błędy krytyczne
+# Przegląd spójności ISKRY: problemy i błędy krytyczne
 
 > Stan na 5.12.2026, 17:32, `main` @ `94eeb0a`. W toku: PR #18 (wersja minimalna i plan awaryjny), oznaczany jako **[#18]**. PR #15 dotyczy usuniętego katalogu `przebudowa/` i jest zastąpiony przez #18.
 >
@@ -12,7 +12,7 @@
 > - ✅ **K-3:** LOGIKA.md pkt 2–3: promień zgłoszenia `ts − fixTs` do łączenia, promień od „teraz” tylko na mapie.
 > - ✅ **K-4:** typ jako liczba 1–23, klucze w kolejności RFC 8949 pkt 4.2.1, `NODE_ACK` przez LoRa ≤ 8 id; nowa tabela rozmiarów w MODEL_DANYCH.md pkt 2 (wszystkie ≤ 220 B).
 > - ✅ **K-5:** LOGIKA.md pkt 3 „Kto może zamknąć”, przycisk „Zamknij” w INTERFEJS.md pkt 9, wiersz w PROTOKOL_MESH.md pkt 9.
-> - ✅ **K-6:** PLAN.md pkt 0.5: ten sam kod 2.0 bez radia, React z węzła po HTTP (bez trybu offline na iPhone'ach), symulator.
+> - ✅ **K-6:** PLAN.md pkt 0.5: ten sam kod bez radia, React z węzła po HTTP (bez trybu offline na iPhone'ach), symulator.
 > - ✅ **K-7:** SCENARIUSZE.md pkt 3 na 2 Androidy (łańcuch jako wariant rozszerzony), PLAN.md 0.3 i ryzyka, DECYZJE.md O-1.
 
 ### K-1. `NODE_ACK` potwierdza sam siebie: pętla bez końca i zalanie sieci
@@ -75,9 +75,9 @@ Ekipa nie ma żadnej listy kluczy. Nie ma też reguły „`CLOSE` z `safe` tylko
 - [#18] 0.5: „budujemy według planu wersji 1 z tagu `v1-pwa`”. W tagu jest 14 plików i wszystkie to dokumenty, bez kodu.
 - Plan wersji 1 to kanoniczny JSON (B5). DECYZJE.md pkt 2: „B5 … zastąpione przez P6”.
 - Plan wersji 1 wymaga mkcert i HTTPS. DECYZJE.md pkt 2: „A5, B13, C2, C3, C7 (HTTPS, mkcert…) znikają”. CLAUDE.md: „Nie przywracaj z niej kodu ani dokumentów bez decyzji zespołu”.
-- [#18] 0.5 i tak bierze protokół plotki z PROTOKOL_MESH.md, czyli formatu 2.0. Wychodzi mieszanka dwóch kontraktów.
+- [#18] 0.5 i tak bierze protokół plotki z PROTOKOL_MESH.md, czyli nowego formatu. Wychodzi mieszanka dwóch kontraktów.
 
-**Propozycja:** plan B = ten sam kod 2.0 (`core/`, węzeł, dashboard, ten sam React), który na iPhone'ach i w Chrome działa przez węzeł (`fetch` + WebSocket), a do tego symulator plotki (N-12). Pierwsze godziny pracy są wtedy wspólne dla planu A i B.
+**Propozycja:** plan B = ten sam kod (`core/`, węzeł, dashboard, ten sam React), który na iPhone'ach i w Chrome działa przez węzeł (`fetch` + WebSocket), a do tego symulator plotki (N-12). Pierwsze godziny pracy są wtedy wspólne dla planu A i B.
 
 ### K-7. Demo zakłada sprzęt, którego nie ma
 - SCENARIUSZE.md pkt 3: „co najmniej 4 telefony z Androidem (A, B, C, D)”.

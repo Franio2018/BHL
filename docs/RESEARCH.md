@@ -1,6 +1,6 @@
 # Analiza podobnych rozwiązań
 
-> **Notatka z wersji 1 (PWA + QR).** Analiza rozwiązań nadal jest aktualna, ale odwołania do QR, UC-xx i B22 dotyczą wersji 1 (tag `v1-pwa`). W wersji 2.0 wyróżnikiem jest automatyczny przekaz radiowy telefon → telefon z potwierdzeniem od sztabu ([SCENARIUSZE.md](SCENARIUSZE.md)), a Bridgefy, Briar i Meshtastic z tabeli to najbliższe technicznie rozwiązania.
+> **Notatka z wersji 1 (PWA + QR).** Analiza rozwiązań nadal jest aktualna, ale odwołania do QR, UC-xx i B22 dotyczą wersji 1 (tag `v1-pwa`). W obecnym projekcie wyróżnikiem jest automatyczny przekaz radiowy telefon → telefon z potwierdzeniem od sztabu ([SCENARIUSZE.md](SCENARIUSZE.md)), a Bridgefy, Briar i Meshtastic z tabeli to najbliższe technicznie rozwiązania.
 
 ## Co już istnieje
 

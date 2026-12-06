@@ -1,6 +1,6 @@
 # Architektura
 
-> Jak ISKRA 2.0 jest zbudowana, z jakich technologii i dlaczego. Kontrakt danych: [MODEL_DANYCH.md](MODEL_DANYCH.md). Protokół między telefonami: [PROTOKOL_MESH.md](PROTOKOL_MESH.md).
+> Jak ISKRA jest zbudowana, z jakich technologii i dlaczego. Kontrakt danych: [MODEL_DANYCH.md](MODEL_DANYCH.md). Protokół między telefonami: [PROTOKOL_MESH.md](PROTOKOL_MESH.md).
 
 ## 1. Najważniejsza decyzja: natywny Android z usługą w tle
 

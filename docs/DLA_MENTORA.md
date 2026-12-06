@@ -1,4 +1,4 @@
-# ISKRA 2.0: ściąga na rozmowę z mentorem
+# ISKRA: ściąga na rozmowę z mentorem
 
 > Drużyna jjBOSS, BHL 2026, kategoria Software. Szczegóły w pozostałych plikach `docs/`.
 
@@ -7,7 +7,7 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 
 ## Co zmieniliśmy po ostatniej rozmowie
 - Wersja 1 (PWA + przekazywanie kodem QR) wymagała, żeby ludzie skanowali sobie QR. **Odrzuciliśmy to.**
-- Wersja 2.0: przekaz **automatyczny przez radio**: telefon w kieszeni sam niesie cudze zgłoszenia, bez klikania.
+- Obecny projekt: przekaz **automatyczny przez radio**: telefon w kieszeni sam niesie cudze zgłoszenia, bez klikania.
 
 ## Z czego korzystamy
 | Warstwa | Technologia | Po co |
@@ -42,7 +42,7 @@ Aplikacja na Androida do zgłaszania zagrożeń i SOS, w której **każdy telefo
 - Pozycja w SOS jest jawna dla przekaźników (w planach: szyfrowanie kluczem sztabu).
 
 ## Stan na teraz
-- Dokumentacja 2.0 gotowa, problemy krytyczne z przeglądu spójności rozwiązane w dokumentach (decyzje P1–P21 są proponowane i czekają na zatwierdzenie przez zespół, P22 o `minSdk 24` jest zatwierdzona).
+- Dokumentacja gotowa, problemy krytyczne z przeglądu spójności rozwiązane w dokumentach (decyzje P1–P21 są proponowane i czekają na zatwierdzenie przez zespół, P22 o `minSdk 24` jest zatwierdzona).
 - Spike S-1 (Nearby między dwoma telefonami) jest w repo, testujemy go na sprzęcie.
 - Sprzęt: 2 Androidy (Galaxy S24, Galaxy A3) + 2 iPhone'y. To wystarcza na demo na 2 telefonach, jeśli starszy A3 przejdzie spike S-1.
 - Plan awaryjny (gdyby A3 nie działał z Nearby): ten sam kod bez radia, iPhone'y przez stronę z węzła + **symulator** 30 telefonów na mapie, który pokazuje rozchodzenie się plotki.
