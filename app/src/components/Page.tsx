@@ -1,4 +1,4 @@
-// Szkielet ekranu w stylu makiet (docs/makiety/, INTERFEJS.md): górny pasek (logo „ISKRA 2.0” albo
+// Szkielet ekranu w stylu makiet (docs/makiety/, INTERFEJS.md): górny pasek (logo „ISKRA” albo
 // „←” + tytuł), pasek sieci (zawsze widoczny, W-25.1), treść i dolny pasek 4 zakładek
 // Główna · Mapa · Moje · Łączność. Ustawienia otwiera ⚙ na Głównej.
 import { useEffect, useState, type ReactNode } from 'react';
@@ -30,7 +30,7 @@ export function Page({
   children,
 }: {
   nav: Nav;
-  /** Bez tytułu: logo „ISKRA 2.0” (ekran główny). */
+  /** Bez tytułu: logo „ISKRA” (ekran główny). */
   title?: ReactNode;
   back?: Screen;
   /** Zamiast nawigacji do `back` (np. zapis przed wyjściem). */
@@ -55,7 +55,7 @@ export function Page({
         {title === undefined ? (
           <div className="logo">
             <Icon name="bolt" size={30} tone="sos" />
-            <span>ISKRA 2.0</span>
+            <span>ISKRA</span>
           </div>
         ) : (
           <>

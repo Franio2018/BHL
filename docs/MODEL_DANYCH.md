@@ -1,4 +1,4 @@
-# Model danych ISKRY 2.0
+# Model danych ISKRY
 
 > **Kontrakt dla całego zespołu.** Na tych formatach piszemy Kotlin (telefon), TypeScript (`core/`, węzeł, dashboard) i wektory testowe. Zmiana tylko po uzgodnieniu z osobą odpowiedzialną za model danych.
 >

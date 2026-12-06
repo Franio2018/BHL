@@ -1,8 +1,8 @@
-# CLAUDE.md: zasady pracy nad ISKRĄ 2.0 (dla ludzi i agentów)
+# CLAUDE.md: zasady pracy nad ISKRĄ (dla ludzi i agentów)
 
-**ISKRA 2.0** to natywna aplikacja na Androida do zgłaszania zagrożeń i SOS, która przekazuje zgłoszenia między telefonami przez radio (Nearby Connections, BLE), bez internetu, a gdy nikogo nie ma w pobliżu, przez LoRa, SMS i latarnię BLE. Drużyna **jjBOSS**, Best Hacking League 2026, kategoria Software. Dokumenty i interfejs po polsku.
+**ISKRA** to natywna aplikacja na Androida do zgłaszania zagrożeń i SOS, która przekazuje zgłoszenia między telefonami przez radio (Nearby Connections, BLE), bez internetu, a gdy nikogo nie ma w pobliżu, przez LoRa, SMS i latarnię BLE. Drużyna **jjBOSS**, Best Hacking League 2026, kategoria Software. Dokumenty i interfejs po polsku.
 
-**Stan po zmianie projektu (5.12.2026):** wersja 1 (PWA + QR) jest tylko w tagu `v1-pwa`. Nie przywracaj z niej kodu ani dokumentów bez decyzji zespołu.
+**Stan po zmianie projektu (5.12.2026):** wcześniejszy projekt (PWA + QR) jest tylko w tagu `v1-pwa`. Nie przywracaj z niego kodu ani dokumentów bez decyzji zespołu.
 
 ## Źródła prawdy (przeczytaj przed pisaniem kodu)
 | Dokument | Co ustala |

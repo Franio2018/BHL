@@ -1,4 +1,4 @@
-# Wymagania ISKRY 2.0 według przypadków użycia z wersji 1
+# Wymagania ISKRY według przypadków użycia z wersji 1
 
 > Lista wymagań ułożona według przypadków użycia UC-01…UC-55 z wersji 1 (`docs/USE_CASES.md` w tagu `v1-pwa`) i przypisana do komponentów obecnej architektury ([ARCHITEKTURA.md](ARCHITEKTURA.md)). Wymagania, które w wersji 1 nie miały swojego UC (mesh, praca w tle, latarnia, LoRa), są w sekcji J.
 >
@@ -23,7 +23,7 @@
 | **MVP** | Domyka proces od zgłoszenia do reakcji w **docelowej** architekturze: działa w kieszeni, przy zgaszonym ekranie, bez ręcznej konfiguracji. | **Pełna architektura**: `MeshService` w Kotlinie (Identity, Codec, Ingest, Bag w Room, Scheduler, `NearbyLink`, `NodeLink`), wtyczka `Mesh`, mDNS, podpisana migawka. | E1–E3 w całości |
 | **P1** | Daleki zasięg i rozszerzenia, które mają już typ zdarzenia w MODEL_DANYCH.md. | `SmsLink`, `LoraLink`, `BeaconLink`, bramki przy węźle | E4, E5, większość E6 |
 | **P2** | Wizja wdrożenia: na slajd. Wymaga nowego typu zdarzenia (zmiana kontraktu), decyzji w otwartym pytaniu albo wykracza poza E6. | — | reszta E6 i dalej |
-| **✖** | Usunięte w 2.0. | — | — |
+| **✖** | Usunięte w obecnym projekcie. | — | — |
 
 Składnia identyfikatora: **W-05.2** = drugie wymaganie przypadku UC-05. Wymagania z sekcji J mają przedrostek **W-Jn**.
 
@@ -320,11 +320,11 @@ Składnia identyfikatora: **W-05.2** = drugie wymaganie przypadku UC-05. Wymagan
 
 ---
 
-## L. Podsumowanie: UC z wersji 1 → poziom w 2.0
+## L. Podsumowanie: UC z wersji 1 → poziom teraz
 
-Poziom w 2.0 to najwyższy poziom, na którym UC daje użytkownikowi swój główny efekt.
+Poziom teraz to najwyższy poziom, na którym UC daje użytkownikowi swój główny efekt.
 
-| UC | Nazwa | v1 | 2.0 | Co się zmieniło |
+| UC | Nazwa | v1 | teraz | Co się zmieniło |
 |---|---|---|---|---|
 | 01 | Instalacja offline | MVP | DEMO | APK zamiast PWA; offline z natury |
 | 02 | Tożsamość | MVP | DEMO | w MVP klucz w Keystore |

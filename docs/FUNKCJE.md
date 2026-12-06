@@ -1,4 +1,4 @@
-# Funkcje ISKRY 2.0
+# Funkcje ISKRY
 
 > Pełna lista funkcji aplikacji zebrana z dokumentów w tym katalogu. Szczegóły są w plikach źródłowych: [INTERFEJS.md](INTERFEJS.md), [PROTOKOL_MESH.md](PROTOKOL_MESH.md), [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md), [LOGIKA.md](LOGIKA.md), [MODEL_DANYCH.md](MODEL_DANYCH.md). Przy sprzeczności rozstrzygają te pliki, a nie ta lista.
 >

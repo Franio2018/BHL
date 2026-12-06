@@ -2,7 +2,7 @@
 
 > Etapy, spike'i, historyjki z kryteriami akceptacji, podział pracy, testy i ryzyka. Kolejność wynika z ryzyka: **najpierw sprawdzamy na telefonach to, czego nie da się sprawdzić na papierze**, potem budujemy.
 >
-> **Na hackathon obowiązuje wersja minimalna z sekcji 0.** Pełny plan (sekcje 1–8) to docelowa ISKRA 2.0, a do 09:00 6.12 się nie zmieści.
+> **Na hackathon obowiązuje wersja minimalna z sekcji 0.** Pełny plan (sekcje 1–8) to docelowa ISKRA, a do 09:00 6.12 się nie zmieści.
 
 ## 0. Wersja minimalna na hackathon (do zamrożenia kodu 6.12, 09:00)
 
@@ -50,13 +50,13 @@ Szczegóły, kryteria akceptacji i plan godzinowy: [PRZYPADKI_UZYCIA.md](PRZYPAD
 | Telefony nie łączą się ponownie po oddaleniu | ✅ rozwiązane w spike'u (#28): po rozłączeniu i co 15 s bez nikogo w zasięgu szukanie startuje od nowa; to samo przenosimy do wtyczki `Nearby` |
 | Galaxy A3 ma Androida 7.0, więc może mieć stary WebView, a od niego zależy cały interfejs w Capacitorze | sprawdzić wersję „Android System WebView” na A3 (aktualizacja ze Sklepu Play, póki jest internet) i pierwszy szkielet Capacitora uruchomić od razu na A3, nie tylko na S24 |
 | Brak internetu na laptopie w trakcie budowania (Gradle pobiera zależności) | pierwszy build `app/` robimy, póki jest internet; potem `--offline` |
-| Dwa komplety dokumentów mylą agentów | ✅ rozwiązane (O-10, #17): `CLAUDE.md` i `docs/` opisują tylko wersję 2.0, wersja 1 jest w tagu `v1-pwa` |
+| Dwa komplety dokumentów mylą agentów | ✅ rozwiązane (O-10, #17): `CLAUDE.md` i `docs/` opisują tylko obecny projekt, wersja 1 jest w tagu `v1-pwa` |
 | Jury pyta: „obcy czytają pozycję z mojego SOS?” | odpowiedź z O-3 na slajdzie: w kolejnej wersji dokładna pozycja szyfrowana kluczem sztabu (X25519) |
 
 ### 0.5 Plan awaryjny: 1 Android + 2 iPhone'y
 > **Nieaktywny od 5.12 wieczorem:** bramka z pkt 0.1 przeszła. Zostaje jako opis na wypadek awarii jednego z telefonów.
 
-Jeśli do ~21:00 nie ma drugiego Androida albo spike S-1 nie przejdzie, **budujemy dalej ten sam kod 2.0, tylko bez radia**: `core/` (format, podpisy, plotka, logika stanu), węzeł, dashboard i ten sam React. Nie wracamy do wersji 1 (tag `v1-pwa` zawiera same dokumenty, a jej kontrakt, kanoniczny JSON i mkcert, zastąpiły decyzje P6 i DECYZJE.md pkt 2). Dzięki temu pierwsze godziny pracy są wspólne dla planu A i B, a decyzję podejmujemy bez straty kodu.
+Jeśli do ~21:00 nie ma drugiego Androida albo spike S-1 nie przejdzie, **budujemy dalej ten sam kod, tylko bez radia**: `core/` (format, podpisy, plotka, logika stanu), węzeł, dashboard i ten sam React. Nie wracamy do wersji 1 (tag `v1-pwa` zawiera same dokumenty, a jej kontrakt, kanoniczny JSON i mkcert, zastąpiły decyzje P6 i DECYZJE.md pkt 2). Dzięki temu pierwsze godziny pracy są wspólne dla planu A i B, a decyzję podejmujemy bez straty kodu.
 
 | Element | Co robimy |
 |---|---|

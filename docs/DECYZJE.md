@@ -1,6 +1,6 @@
-# Decyzje ISKRY 2.0
+# Decyzje ISKRY
 
-> Decyzje, na których stoi ISKRA 2.0, oraz to, które decyzje z wersji 1 (PWA + QR, dokumenty w tagu `v1-pwa`) zastępują. Numery w pkt 2 (A1, B22…) to numery ze starego `docs/DECYZJE.md` w tym tagu. Oznaczenia: **P** = proponowane, do zatwierdzenia przez zespół; ✅ = zatwierdzone.
+> Decyzje, na których stoi ISKRA, oraz to, które decyzje z wersji 1 (PWA + QR, dokumenty w tagu `v1-pwa`) zastępują. Numery w pkt 2 (A1, B22…) to numery ze starego `docs/DECYZJE.md` w tym tagu. Oznaczenia: **P** = proponowane, do zatwierdzenia przez zespół; ✅ = zatwierdzone.
 
 ## 1. Decyzje
 
@@ -25,7 +25,7 @@
 | P17 | Promień do łączenia (K-3) | Deduplikacja liczy promień na chwilę zgłoszenia (`ts − fixTs`); promień od „teraz” tylko na mapie. | P |
 | P18 | Rozmiar na LoRa (K-4) | Typ zdarzenia jako liczba 1–23 (1 B) zamiast nazwy; klucze CBOR w kolejności RFC 8949 pkt 4.2.1; `NODE_ACK` przez LoRa ≤ 8 id. Wszystkie typy LoRa/SMS mieszczą się w 220 B. | P (zmienia kontrakt danych) |
 | P19 | Kto zamyka (K-5) | `CLOSE` liczy się tylko od autora `ref` albo zaufanego węzła (przycisk „Zamknij” na dashboardzie); `ASSIGN` tylko od zaufanego węzła. | P |
-| P20 | Plan awaryjny (K-6) | Ten sam kod 2.0 bez radia: węzeł serwuje React po HTTP dla iPhone'ów, symulator plotki z `core/`. Bez powrotu do wersji 1. | P |
+| P20 | Plan awaryjny (K-6) | Ten sam kod bez radia: węzeł serwuje React po HTTP dla iPhone'ów, symulator plotki z `core/`. Bez powrotu do wersji 1. | P |
 | P21 | Demo na 2 Androidy (K-7) | Scenariusz A → B → węzeł → „Ekipa w drodze”; łańcuch 4 telefonów tylko jako wariant rozszerzony. | P |
 | P22 | Minimalny Android | `minSdk 24` (Android 7.0) zamiast 26, żeby drugi telefon demo (Galaxy A3 2016, Android 7.0) zainstalował ISKRĘ. Nearby, Capacitor i WebView działają na API 24. Latarnia BLE (rozszerzone ogłoszenia, Coded PHY) wymaga API 26, więc na starszych telefonach jest wyłączona; w zakresie hackathonu i tak jest na slajdzie. | ✅ 5.12.2026 |
 
@@ -62,4 +62,4 @@ Bez zmian (przechodzą do nowego modelu): A1, A2 (z nowym sposobem liczenia), A6
 | O-7 | Węzeł w internecie (VPS) na demo? | nie; na slajd. Na demo tylko węzeł lokalny | |
 | O-8 | Nazwa pakietu Androida | `pl.jjboss.iskra` | |
 | O-9 | Czy zostawiamy wersję webową dla iPhone'ów (PWA podłączona tylko do węzła)? | nie na start; E6 jako „strona w schronie” bez meshu. Wyjątek: plan awaryjny (PLAN.md, pkt 0.5), gdzie węzeł serwuje ten sam build Reacta po HTTP, bez trybu offline | |
-| O-10 | Przejście na wersję 2.0 | wersja 1 w tagu `v1-pwa`, dokumenty 2.0 w `docs/`, zasady w głównym `CLAUDE.md` | ✅ 5.12.2026 |
+| O-10 | Przejście z projektu PWA na aplikację natywną | wersja 1 w tagu `v1-pwa`, nowe dokumenty w `docs/`, zasady w głównym `CLAUDE.md` | ✅ 5.12.2026 |

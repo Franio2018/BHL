@@ -1,6 +1,6 @@
 # Scenariusze
 
-> Po co budujemy ISKRĘ 2.0 i jak ma się zachować w dwóch skrajnych sytuacjach. Szczegóły techniczne: [PROTOKOL_MESH.md](PROTOKOL_MESH.md) (pokój) i [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md) (pustkowie).
+> Po co budujemy ISKRĘ i jak ma się zachować w dwóch skrajnych sytuacjach. Szczegóły techniczne: [PROTOKOL_MESH.md](PROTOKOL_MESH.md) (pokój) i [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md) (pustkowie).
 
 ## 1. Pokój pełen ludzi
 

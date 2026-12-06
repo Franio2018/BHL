@@ -1,6 +1,6 @@
-# Historyjki osoby rannej i przepływ danych (ISKRA 2.0)
+# Historyjki osoby rannej i przepływ danych (ISKRA)
 
-> Przepisana wersja dokumentu z wersji 1 (tag `v1-pwa`, ostatnio gałąź `docs/przebudowa-demo`). Tamta wersja opisywała PWA, animowany QR i skrzynkę nadawczą (B22). Ta opisuje **ISKRĘ 2.0**: torbę, plotkę przez Nearby, `NODE_ACK`, `ASSIGN`, migawkę i drabinę kanałów.
+> Przepisana wersja dokumentu z wersji 1 (tag `v1-pwa`, ostatnio gałąź `docs/przebudowa-demo`). Tamta wersja opisywała PWA, animowany QR i skrzynkę nadawczą (B22). Ta opisuje **ISKRĘ**: torbę, plotkę przez Nearby, `NODE_ACK`, `ASSIGN`, migawkę i drabinę kanałów.
 >
 > **Ten plik niczego nie rozstrzyga.** Źródła prawdy: [MODEL_DANYCH.md](MODEL_DANYCH.md) → [PROTOKOL_MESH.md](PROTOKOL_MESH.md) → [DECYZJE.md](DECYZJE.md) → [DALEKI_ZASIEG.md](DALEKI_ZASIEG.md), [ARCHITEKTURA.md](ARCHITEKTURA.md) pkt 5, [PLAN.md](PLAN.md). Przywrócenie dokumentu z wersji 1 wymaga decyzji zespołu (CLAUDE.md). Nowe ryzyka (sekcja 4) i sprzeczności (sekcja 5) są propozycjami do decyzji.
 >
@@ -19,7 +19,7 @@
 
 Treść historyjek („Jako ranny chcę…”) jest w wersji 1. Tu tylko to, co się zmieniło. Etapy według [PLAN.md](PLAN.md); **Hack** = wersja minimalna na 6.12.
 
-| # | Historyjka | Co się zmieniło w 2.0 | Etap / Hack |
+| # | Historyjka | Co się zmieniło względem PWA | Etap / Hack |
 |---|---|---|---|
 | R-01 | SOS jednym przytrzymaniem | Bez zmian: przytrzymanie 2 s, „Cofnij (5)” (N-04). | E1 / ✅ |
 | R-02 | SOS jak najszybciej | Skrót z manifestu PWA znika. Natywnie: skrót aplikacji („App Shortcut”) i ekran główny z SOS na ⅓ ekranu. Ekran blokady: tylko systemowe SOS Androida. | E6 / ❌ |
@@ -29,15 +29,15 @@ Treść historyjek („Jako ranny chcę…”) jest w wersji 1. Tu tylko to, co 
 | R-06 | Mój SOS zabierze każdy, kto mnie mija | **QR usunięty** (A8). Zastępuje go **latarnia BLE** (N-21, N-22): przechodzień z ISKRĄ zabiera SOS bez dotykania telefonu. Osoba **bez** ISKRY nie może już nic przenieść; zostaje 112 i pozycja do podyktowania. | E5 / slajd |
 | R-07 | „Jestem tutaj”: dźwięk i światło | Bez zmian, nie ma w FUNKCJE.md. Natywnie da się to zrobić także przy zgaszonym ekranie. | brak / ❌ |
 | R-08 | Mój stan się zmienił | „Jestem bezpieczny” = `CLOSE {reason: safe}`. „Jest gorzej” nie ma typu zdarzenia: wymaga decyzji (np. nowe `SURVEY`). | E1 / częściowo |
-| R-09 | „Nadal czekam” | `HEARTBEAT` (E6). W 2.0 działa w `MeshService` w tle, bez Wake Locka. | E6 / ❌ |
+| R-09 | „Nadal czekam” | `HEARTBEAT` (E6). Docelowo działa w `MeshService` w tle, bez Wake Locka. | E6 / ❌ |
 | R-10 | SOS nie czeka na GPS | `noLocation`, potem `LOCATION_UPDATE` (N-04). | E1 / ✅ |
 | R-11 | Adres i piętro | Nadal brak pola w `d`. Każde nowe pole w `SOS` trzeba sprawdzić testem rozmiaru (≤ 220 B). | brak / ❌ |
-| R-12 | „Czy jesteś w tym miejscu?” | **`LOCATION_CONFIRM` nie istnieje** w tabeli typów 2.0 (MODEL_DANYCH.md pkt 3). Historyjka bez pokrycia. | brak / ❌ |
+| R-12 | „Czy jesteś w tym miejscu?” | **`LOCATION_CONFIRM` nie istnieje** w tabeli typów (MODEL_DANYCH.md pkt 3). Historyjka bez pokrycia. | brak / ❌ |
 | R-13 | Brak zgody na lokalizację | SOS wychodzi z `noLocation`. **Nowe ryzyko:** na Androidzie ≤ 11 Nearby wymaga zgody na lokalizację, więc odmowa może wyłączyć cały mesh (R-D3). | E1 / do sprawdzenia w S-1 |
 | R-14 | Świadek zgłasza za mnie | „Zgłaszam → Wypadek → Są ranni” (`HAZARD` + `SURVEY {injured}`), krok 1–2 demo. | E1 / ✅ |
 | R-15 | Dane medyczne | Bez kodu: „Informacje alarmowe” w Androidzie. Bez zmian. | — |
 | R-16 | Sztab widzi brak odpowiedzi | Zależy od R-09 (`HEARTBEAT`). | E6 / ❌ |
-| R-17 | Bliscy zgłaszają brak kontaktu | Bez zmian, sprawa prywatności. W 2.0 ostatni ślad to też `PROXIMITY_FIX` z latarni. | P1 / ❌ |
+| R-17 | Bliscy zgłaszają brak kontaktu | Bez zmian, sprawa prywatności. Teraz ostatni ślad to też `PROXIMITY_FIX` z latarni. | P1 / ❌ |
 | R-18 | Ktoś bez ISKRY | Tylko przez świadka (R-14). | — |
 | R-19 | Ekipa potwierdza, że mnie znalazła | Na razie „Zamknij” na dashboardzie (`CLOSE resolved` od węzła). `TASK_STATUS` w E6. | E3 / ✅ (dashboard) |
 | R-20 | Wykrycie upadku | Odrzucone. Natywnie technicznie możliwe, ale fałszywe alarmy zostają. | ❌ |
@@ -182,7 +182,7 @@ Drogi działają **równolegle** do `NODE_ACK` (DALEKI_ZASIEG.md pkt 0). To samo
 
 ### Co dostaje dyspozytor (zależnie od drogi)
 
-W 2.0 każde zdarzenie jest **tym samym podpisanym `Wire`** na każdej drodze, więc jakość nie zależy od kanału, tylko od tego, **które zdarzenia** kanał przenosi.
+Teraz każde zdarzenie jest **tym samym podpisanym `Wire`** na każdej drodze, więc jakość nie zależy od kanału, tylko od tego, **które zdarzenia** kanał przenosi.
 
 | Informacja | 1–3 Internet, Wi-Fi, mesh | 4–5 LoRa, SMS | 6 Latarnia | 7 Świadek |
 |---|---|---|---|---|
@@ -208,7 +208,7 @@ W 2.0 każde zdarzenie jest **tym samym podpisanym `Wire`** na każdej drodze, w
 | **Latarnia** | **nic**: latarnia tylko nadaje | odpowiedź przychodzi meshem, gdy ktoś zbliży się na zasięg Nearby (tryb latarni nadal szuka) |
 | **Migawka** | pole `acked` (≤ 500 id) i `assigned` incydentów | inni zgłaszający ten sam incydent (poza 2 w `also`) dowiadują się tylko z migawki |
 
-**Uczciwy wniosek:** droga powrotna jest nadal **słabsza** niż droga do sztabu, ale w 2.0 jest tym samym mechanizmem (podpisane zdarzenie w torbie), a nie osobnym protokołem. Status na telefonie nie może sugerować, że ktoś wie o zgłoszeniu, dopóki nie wróci `NODE_ACK`.
+**Uczciwy wniosek:** droga powrotna jest nadal **słabsza** niż droga do sztabu, ale teraz jest tym samym mechanizmem (podpisane zdarzenie w torbie), a nie osobnym protokołem. Status na telefonie nie może sugerować, że ktoś wie o zgłoszeniu, dopóki nie wróci `NODE_ACK`.
 
 ### Co wie poszkodowany (na swoim telefonie)
 
@@ -309,7 +309,7 @@ Nie rozstrzygamy ich tutaj (CLAUDE.md: sprzeczność zgłoś w PR-ze).
 
 | # | Gdzie | Problem | Propozycja |
 |---|---|---|---|
-| S-1 | MODEL_DANYCH.md pkt 3 / historyjka R-12 | `LOCATION_CONFIRM` z wersji 1 (decyzja C8) nie ma kodu typu w 2.0, a DECYZJE.md pkt 2 go nie wymienia ani jako zastąpionego, ani jako przeniesionego. | Dopisać w DECYZJE.md pkt 2: usunięte albo przeniesione do E6. |
+| S-1 | MODEL_DANYCH.md pkt 3 / historyjka R-12 | `LOCATION_CONFIRM` z wersji 1 (decyzja C8) nie ma kodu typu w obecnym modelu, a DECYZJE.md pkt 2 go nie wymienia ani jako zastąpionego, ani jako przeniesionego. | Dopisać w DECYZJE.md pkt 2: usunięte albo przeniesione do E6. |
 | S-2 | LOGIKA.md pkt 1 / DALEKI_ZASIEG.md pkt 3 | `SURVEY` bez `injured` (klasa 2) nie przechodzi przez wąskie łącza (R-E2). | `SURVEY` z `ref` do `SOS` w klasie 0. |
 | S-3 | PROTOKOL_MESH.md pkt 4 / spike S-1 | Protokół nie opisuje ponownego szukania po rozłączeniu, a S-1 pokazał, że bez niego telefony się nie łączą ponownie. | Dopisać regułę do pkt 4 i do kryteriów N-08. |
 | S-4 | MODEL_DANYCH.md pkt 1 / DALEKI_ZASIEG.md pkt 1 | Brak mechanizmu na zły zegar telefonu (R-A4). | Czas węzła w odpowiedzi `/api/sync`, ostrzeżenie w UI. Zmiana kontraktu: do uzgodnienia z Os. 1. |
