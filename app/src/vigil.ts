@@ -31,13 +31,18 @@ export function vigilRemaining(phase: VigilPhase, lastAck: number, now: number):
   return 0;
 }
 
+/** Odpowiedź na „Dla kogo?” w ankiecie SOS. Zostaje na telefonie (nie idzie w `SURVEY`). */
+export type SosFor = 'self' | 'other';
+
 /**
- * Moje SOS, które uruchamia czuwanie: najnowsze własne SOS po oknie „Cofnij” (nie `held`)
- * i nie zamknięte (`CLOSE` od autora albo węzła kończy czuwanie).
+ * Moje SOS, które uruchamia czuwanie: najnowsze własne SOS po oknie „Cofnij” (nie `held`),
+ * nie zamknięte (`CLOSE` od autora albo węzła kończy czuwanie) i nie wysłane „dla kogoś obok”.
+ * Bez odpowiedzi na „Dla kogo?” czuwamy: nieprzytomny nie odpowie na ankietę.
  */
-export function vigilSos(mine: readonly MyReport[]): MyReport | undefined {
+export function vigilSos(mine: readonly MyReport[], sosFor: (id: string) => SosFor | undefined = () => undefined): MyReport | undefined {
   return mine
     .filter((r) => r.kind === 'SOS' && r.status !== 'held' && r.status !== 'closed')
+    .filter((r) => sosFor(r.item.event.id) !== 'other')
     .sort((a, b) => b.item.event.ts - a.item.event.ts)[0];
 }
 

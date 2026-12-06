@@ -1,10 +1,14 @@
 // Ankieta po SOS (W-49.1, INTERFEJS.md, pkt 3): trzy duże pytania, każde można pominąć.
 // Każda odpowiedź od razu idzie jako osobne `SURVEY` z `ref` = id SOS; SOS na nią nie czeka.
-// Pominięcie wszystkich pytań nie tworzy żadnego zdarzenia. Układ z makiety 03: wszystkie trzy
+// Pominięcie wszystkich pytań nie tworzy żadnego zdarzenia. „Dla kogo?” zostaje na telefonie
+// (wyłącza czuwanie po SOS, N-24) i nie idzie w `SURVEY`.
+// Układ z makiety 03: wszystkie trzy
 // pytania na jednym ekranie; na każde jedna odpowiedź (wybrana zostaje podświetlona).
 import { useEffect, useState } from 'react';
 import { publishSurvey } from '../create.ts';
 import { SOS_PEOPLE, SOS_WHAT } from '../labels.ts';
+import type { SosFor } from '../vigil.ts';
+import { getSosFor, setSosFor } from './Vigil.tsx';
 import { Icon, SOS_WHAT_ICON } from './icons.tsx';
 
 type Answers = { what?: string; people?: number; injured?: boolean };
@@ -13,6 +17,12 @@ type Q = keyof Answers;
 export function SosSurvey({ sosId, onDone }: { sosId: string; onDone: () => void }) {
   const [given, setGiven] = useState<Answers>({});
   const [busy, setBusy] = useState<Q>();
+  const [forWhom, setForWhom] = useState<SosFor | undefined>(() => getSosFor(sosId));
+  const pickFor = (v: SosFor) => {
+    if (forWhom) return;
+    setSosFor(sosId, v);
+    setForWhom(v);
+  };
 
   const answer = async <K extends Q>(q: K, v: NonNullable<Answers[K]>) => {
     if (given[q] !== undefined || busy) return;
@@ -25,12 +35,12 @@ export function SosSurvey({ sosId, onDone }: { sosId: string; onDone: () => void
     }
   };
 
-  const all = given.what !== undefined && given.people !== undefined && given.injured !== undefined;
+  const all = forWhom !== undefined && given.what !== undefined && given.people !== undefined && given.injured !== undefined;
   useEffect(() => {
     if (all) onDone();
   }, [all, onDone]);
 
-  const some = Object.keys(given).length > 0;
+  const some = forWhom !== undefined || Object.keys(given).length > 0;
   const cls = (q: Q, picked: boolean, tone = 'on') => (picked ? `picked ${tone}` : given[q] !== undefined ? 'dimmed' : '');
 
   return (
@@ -38,6 +48,25 @@ export function SosSurvey({ sosId, onDone }: { sosId: string; onDone: () => void
       <div className="banner sos slim" role="status">
         <span className="sos-chip">SOS</span>
         <span>SOS nadawane · możesz pominąć pytania</span>
+      </div>
+      <h2>Dla kogo?</h2>
+      <div className="choice-row two">
+        {(
+          [
+            ['self', 'Dla mnie'],
+            ['other', 'Dla kogoś obok'],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            className={`btn outline-soft tall ${forWhom === v ? 'picked on' : forWhom !== undefined ? 'dimmed' : ''}`}
+            disabled={forWhom !== undefined && forWhom !== v}
+            aria-pressed={forWhom === v}
+            onClick={() => pickFor(v)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <h2>Co się stało?</h2>
       <div className="grid grid-3">
