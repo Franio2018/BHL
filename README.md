@@ -12,96 +12,53 @@ Gdy w kryzysie pada sieć komórkowa, każda zwykła aplikacja alarmowa milknie.
 </p>
 <p align="center"><sub>Prawdziwe zrzuty: Galaxy A3 (2016, Android 7.0, tryb samolotowy) i Galaxy S24. Główna · Łączność · Moje zgłoszenia · Mapa offline.</sub></p>
 
-**Wyzwania z zadania, które łączymy:** weryfikacja zagrożeń (zgłoszenia od mieszkańców, odsiewanie duplikatów i fałszywych alarmów, obraz sytuacji dla sztabu) + lokalna koordynacja zasobów offline-first (mapa punktów wody, prądu i schronień z prognozą zapasów) + dyspozycja ekip („Wyślij pomoc”).
+**W liczbach:** ok. **70 m** między dwoma telefonami w zatłoczonym budynku hackathonu (każdy telefon po drodze to kolejne ok. 70 m) · zgłoszenie na telefonie obok po **ok. 6 s**, bez dotknięcia · w symulacji **100 telefonów** ma zgłoszenie po **53 s** · **320** testów Vitest i **70** JUnit.
+
+**Wyzwania z zadania, które łączymy:** weryfikacja zagrożeń (zgłoszenia od mieszkańców, odsiewanie duplikatów i fałszywych alarmów) + lokalna koordynacja zasobów offline-first (punkty wody, prądu i schronień z prognozą zapasów) + dyspozycja ekip.
 
 **Najszybciej zobaczyć działanie:** [Szybki podgląd w przeglądarce](#szybki-podgląd-bez-telefonu-ok-3-min) (3 polecenia, bez telefonu).
 
 ## Kryteria oceny: gdzie to jest w projekcie
 
-| Kryterium | Co zrobiliśmy | Gdzie w kodzie |
+| Kryterium | Co zrobiliśmy | Gdzie |
 |---|---|---|
-| **Pomysłowość i innowacyjność (30%)** | Sieć telefonów zamiast infrastruktury: zgłoszenie przechodzi z telefonu na telefon bez internetu, a **wystarczy jeden telefon, który dotrze do sztabu**, żeby sztab wiedział o wszystkich. Odpowiedź sztabu wraca tą samą drogą. Fałszywe alarmy odsiewa podpis cyfrowy, potwierdzenie przez niezależnych świadków i „Już nieaktualne”. Prognoza, na ile starczy wody i paliwa w punktach. | [core/src/state/](core/src/state/), [app/src/mesh/gossip.ts](app/src/mesh/gossip.ts) |
-| **Inżynieria odpornościowa (20%)** | Offline-first: każda funkcja telefonu działa w trybie samolotowym, zapis do lokalnej bazy przed pokazaniem sukcesu. Synchronizacja po odzyskaniu łącza bez kliknięcia (co 5 s). Mały transfer: binarny CBOR, SOS ≤ 220 B, wymieniamy tylko brakujące zdarzenia. Priorytety: najpierw SOS i zgłoszenia z rannymi. | [core/src/prioritize.ts](core/src/prioritize.ts), [app/src/mesh/sync.ts](app/src/mesh/sync.ts), [app/src/mesh/bag.ts](app/src/mesh/bag.ts) |
-| **Praktyczne zastosowanie (20%)** | Pełna ścieżka od zgłoszenia do reakcji, sprawdzona na prawdziwych telefonach: zgłoszenie → telefon obok → sztab → „Wyślij pomoc” → „Ekipa w drodze” u zgłaszającego, który przez cały czas był bez sieci. Do tego przycisk 112 i pozycja GPS do podyktowania dyspozytorowi. | [app/src/screens/](app/src/screens/), [dashboard/src/](dashboard/src/), [server/src/](server/src/) |
-| **Design i łatwość interakcji (20%)** | SOS jednym przytrzymaniem (2 s), zgłoszenie w 2–3 dotknięciach, bez konta i logowania. Ciemne tło, wysoki kontrast, przyciski ≥ 48 px, tekst ≥ 16 px. 5 s na „Cofnij” zamiast okna „Czy na pewno?”. | [app/src/screens/](app/src/screens/), [app/src/styles.css](app/src/styles.css) |
-| **Kompletność i wartość wdrożeniowa (10%)** | Działa na flagowcu (Galaxy S24) i 10-letnim telefonie (Galaxy A3, Android 7.0). Konflikty po synchronizacji rozwiązane konstrukcyjnie (niżej). 320 testów Vitest i 70 JUnit, ten sam format bajt w bajt w TypeScripcie i Kotlinie. | [core/test/](core/test/), [testvectors/](testvectors/), [app/android/mesh/](app/android/mesh/src/test/kotlin/pl/jjboss/iskra/mesh/) |
+| **Pomysłowość (30%)** | Telefony zamiast infrastruktury: **wystarczy jeden, który dotrze do sztabu**, żeby sztab wiedział o wszystkich; odpowiedź wraca tą samą drogą. | [core/src/state/](core/src/state/), [gossip.ts](app/src/mesh/gossip.ts) |
+| **Odporność (20%)** | Offline-first, zapis lokalny przed sukcesem, synchronizacja bez kliknięcia, SOS ≤ 220 B, najpierw SOS i ranni. | [prioritize.ts](core/src/prioritize.ts), [sync.ts](app/src/mesh/sync.ts), [bag.ts](app/src/mesh/bag.ts) |
+| **Praktyczność (20%)** | Pełna pętla zgłoszenie → sztab → „Ekipa w drodze” sprawdzona na prawdziwych telefonach w trybie samolotowym; przycisk 112. | [app/src/screens/](app/src/screens/), [dashboard/src/](dashboard/src/), [server/src/](server/src/) |
+| **Design (20%)** | SOS jednym przytrzymaniem, zgłoszenie w 2–3 dotknięciach, bez konta; wysoki kontrast, duże przyciski, „Cofnij” zamiast „Czy na pewno?”. | [app/src/screens/](app/src/screens/), [styles.css](app/src/styles.css) |
+| **Kompletność (10%)** | Działa na Galaxy S24 i 10-letnim Galaxy A3; ten sam format bajt w bajt w TypeScripcie i Kotlinie. | [core/test/](core/test/), [testvectors/](testvectors/), [mesh/](app/android/mesh/src/test/kotlin/pl/jjboss/iskra/mesh/) |
 
 ## Jak działa: pokój pełen ludzi, zero internetu
 
 1. **Ania widzi wypadek.** Jej telefon jest w trybie samolotowym. Przytrzymuje SOS przez 2 s albo wybiera „Zgłaszam” → „Wypadek” → „Są ranni”. Zgłoszenie od razu trafia do *torby* telefonu (lokalna baza); przez 5 s można je cofnąć.
-2. **Telefon obok sam je bierze** (ok. 6 s, zero kliknięć). Telefony wymieniają listy znanych zdarzeń i dosyłają brakujące, najpierw SOS i zgłoszenia z rannymi. Odbiorca widzi „📡 z sieci telefonów, 1 przeskok”.
-3. **Ktoś w łańcuchu dociera do sztabu.** Wystarczy jeden telefon w Wi-Fi węzła albo z internetem. Dashboard pokazuje incydent: SOS na górze, dwa zgłoszenia z jednego miejsca to jeden „zweryfikowany” incydent, widać, którędy przyszło.
+2. **Telefon obok sam je bierze** (ok. 6 s, zero kliknięć). Najpierw SOS i zgłoszenia z rannymi. Odbiorca widzi „📡 z sieci telefonów, 1 przeskok”.
+3. **Ktoś w łańcuchu dociera do sztabu.** Wystarczy jeden telefon w Wi-Fi węzła albo z internetem. Dashboard pokazuje incydent: SOS na górze, dwa zgłoszenia z jednego miejsca to jeden „zweryfikowany” incydent.
 4. **Odpowiedź wraca tą samą drogą.** Koordynator klika „Wyślij pomoc”. Podpisane potwierdzenie i przydział ekipy płyną przez telefony z powrotem, także do telefonu Ani, który nigdy nie był w sieci sztabu.
 
 <p align="center"><img src="docs/img/dash.jpg" width="820" alt="Dashboard sztabu: mapa offline z incydentami i punktami, panel Pilne z SOS na górze i przyciskami Wyślij pomoc"></p>
 <p align="center"><sub>Dashboard sztabu: panel „Pilne”, mapa offline z OpenStreetMap, „Wyślij pomoc” jednym kliknięciem.</sub></p>
 
-Symulator tego samego protokołu (`npm run sim`, realne czasy łączenia Nearby, 10% nieudanych prób) daje medianę czasu, po którym zgłoszenie ma **każdy** telefon w sali: **10 telefonów: 16 s, 30: 32 s, 100: 53 s**.
+## Stan prototypu (6.12.2026)
 
-## Rozwiązania techniczne
+**Sprawdzone na prawdziwych telefonach** (Galaxy S24 i Galaxy A3 w trybie samolotowym, laptop jako węzeł):
+- zgłoszenie bez internetu w 2–3 dotknięciach; SOS z 5 s na „Cofnij”; zgłoszenie przetrwa zabicie aplikacji;
+- zgłoszenie samo przechodzi na telefon obok (ok. 6 s od zapisu, w tym 5 s na „Cofnij”), a stamtąd do węzła (ok. 1 s);
+- dashboard: incydent z typem, liczbą zgłoszeń, wiarygodnością i kanałem; „Wyślij pomoc”;
+- „✓ dotarło do sztabu” i „🚑 Ekipa w drodze” wracają przez telefony do telefonu, który nigdy nie był w sieci węzła;
+- pasek sieci, punkty wody, prądu i schronień z zapasami i prognozą, podpisana migawka przez sieć telefonów;
+- czuwanie po własnym SOS: latarka wzorem SOS i alarm (S24).
 
-### Architektura
+**Sprawdzone testami automatycznymi:** łączenie zgłoszeń w zweryfikowany incydent niezależnie od kolejności, „Już nieaktualne”, odrzucanie podrobionych podpisów i potwierdzeń od niezaufanych węzłów, plotka na 2–10 telefonach bez duplikatów, ten sam format w TypeScripcie i Kotlinie.
 
-```mermaid
-flowchart LR
-  A["📱 Telefon A<br/>(świadek, bez internetu)"] <-- "Nearby Connections<br/>plotka: have / want / events" --> B["📱 Telefon B"]
-  B <-- "Nearby" --> C["📱 Telefon C"]
-  C -- "HTTP POST /api/sync (CBOR)<br/>torba →" --> N["💻 Węzeł sztabu<br/>Node 24 + SQLite"]
-  N -- "← NODE_ACK, ASSIGN,<br/>podpisana migawka" --> C
-  N -- "WebSocket" --> D["🖥️ Dashboard sztabu"]
-```
-
-- **Telefon** trzyma *torbę*: własne i cudze zdarzenia, które niesie dalej. Przy każdym spotkaniu z innym telefonem rusza sesja plotki: `hello` → `have` (krótkie id, które mam) → `want` (których mi brakuje) → `events` (tylko brakujące). Nowe zdarzenie idzie od razu do połączonych sąsiadów.
-- **Węzeł sztabu** (laptop w schronie albo serwer) przyjmuje torbę przez `POST /api/sync`, zapisuje w SQLite, odpowiada podpisanym potwierdzeniem `NODE_ACK`, przydziałami ekip `ASSIGN` i podpisaną *migawką* obrazu sytuacji. Migawka też płynie przez telefony, więc mapa aktualizuje się u ludzi, którzy nigdy nie byli przy węźle.
-- **Dashboard** dostaje zmiany przez WebSocket w czasie rzeczywistym.
-
-### Synchronizacja i konflikty danych
-
-- **Wszystko jest zdarzeniem.** Zgłoszenia, SOS, zmiany zapasów, potwierdzenia, przydziały i zamknięcia to niezmienne rekordy. Niczego nie edytujemy, tylko dopisujemy, więc nie ma konfliktów zapisu.
-- **`id` = SHA-256 treści.** To samo zgłoszenie otrzymane z dziesięciu telefonów to jedno zdarzenie. Duplikaty znikają same.
-- **Stan liczą czyste funkcje** z `core/src/state/` (incydenty, wiarygodność, przydziały, prognoza zapasów), te same na telefonie i na dashboardzie. Wynik nie zależy od kolejności, w jakiej zdarzenia przyszły (test z losową kolejnością).
-- **Pośrednik nie zmienia treści.** Telefony przechowują i wysyłają oryginalne bajty, więc podpis zostaje ważny po dowolnej liczbie przeskoków.
-- **Po potwierdzeniu** telefony przestają nieść cudze dostarczone zgłoszenie, a 48-godzinny nagrobek blokuje jego powrót.
-
-### Weryfikacja zgłoszeń i bezpieczeństwo
-
-- Każde zdarzenie podpisane **Ed25519** kluczem urządzenia. Zmienione albo podrobione węzeł odrzuca i liczy w liczniku fałszywek.
-- Dwa zgłoszenia tego samego typu w promieniu 50 m od różnych osób = incydent **zweryfikowany**. Inni mogą oznaczyć zgłoszenie jako „Już nieaktualne”.
-- Limit zgłoszeń na godzinę od jednego autora chroni przed zalaniem sieci.
-- „Pomoc jedzie” (`ASSIGN`) i potwierdzenia telefony przyjmują **tylko od zaufanego węzła**, którego klucz jest wbudowany w aplikację. Wszystko, co przychodzi z radia, z węzła czy z migawki, przechodzi przez jedną funkcję `ingest`.
-
-### Priorytety i mały transfer
-
-- Kolejka wysyłki (sesja plotki i sync z węzłem): SOS z rannymi, zgłoszenia z rannymi, pozostałe SOS, potem reszta.
-- Format binarny CBOR, typ zdarzenia jako liczba. SOS i zgłoszenie mają ≤ 220 B (test rozmiaru), więc ten sam podpisany pakiet zmieści się w ramce LoRa, SMS-ie i ogłoszeniu Bluetooth. Migawka ≤ 24 KB.
-
-### Kanały łączności
-
-| Kanał | Zasięg | Stan |
-|---|---|---|
-| Telefony obok (Nearby Connections: BLE, Bluetooth, Wi-Fi) | 10–100 m | ✅ działa |
-| Wi-Fi schronu (węzeł) / internet | budynek / globalny | ✅ działa |
-| Przycisk 📞 112 na każdym ekranie | — | ✅ działa |
-| LoRa (moduły Meshtastic, 868 MHz) | 2–10 km | 📐 zaprojektowane |
-| SMS | sieć operatora | 📐 zaprojektowane |
-| Latarnia Bluetooth (BLE 5, Coded PHY) | do kilkuset m | 📐 zaprojektowane |
-
-## Technologie
-
-| Warstwa | Technologia |
-|---|---|
-| Telefon: ekrany | Capacitor 6 (Android 7.0+), React 19, Vite 7, Leaflet z `protomaps-leaflet`: mapa offline z kafelków OpenStreetMap wbudowanych w APK |
-| Telefon: torba i plotka | TypeScript w WebView: torba w IndexedDB (Dexie), sesja plotki `hello` / `have` / `want` / `events`, oddawanie torby węzłowi przez HTTP w CBOR co 5 s |
-| Telefon: radio i alarm (Kotlin) | Google Nearby Connections (`play-services-nearby`): BLE, Bluetooth i Wi-Fi bez parowania i bez klikania; wtyczka `Alarm`: latarka wzorem SOS i dźwięk po własnym SOS |
-| Wspólny kod (`core/`) | TypeScript bez API przeglądarki i Node: deterministyczny CBOR (`cborg`), Ed25519 i SHA-256 (`@noble/ed25519` 3, `@noble/hashes`), `ingest`, priorytety, logika stanu |
-| Węzeł (`server/`) | Node 24 (TypeScript bez kompilacji), `node:sqlite`, HTTP w CBOR, WebSocket (`ws`), mDNS (`bonjour-service`); podpisuje potwierdzenia, przydziały ekip i migawki |
-| Sztab (`dashboard/`) | React 19, Vite 7, Leaflet z tą samą mapą offline; stan liczony tymi samymi funkcjami z `core/` |
-| Rdzeń Kotlin (`app/android/mesh`) | CBOR, Ed25519 (BouncyCastle), `Ingest`, torba, `GossipSession`, `NodeLink`; JUnit na tych samych wektorach testowych co TypeScript |
-| Testy i narzędzia | Vitest, JUnit, wspólne wektory `testvectors/`, symulator `tools/sim/`, wycinanie mapy offline `tools/map/` |
+**Ograniczenia (uczciwie):**
+- Aplikacja musi być na ekranie. Praca w kieszeni przy zgaszonym ekranie, a więc oszczędzanie baterii, wymaga usługi w Kotlinie: jej rdzeń (torba, plotka, `Ingest`, `NodeLink`) jest napisany i przetestowany w `app/android/mesh`, ale jeszcze niepodpięty.
+- Adres węzła ustawia się przy budowaniu APK albo skryptem. Węzeł ogłasza się przez mDNS, ale szukanie po stronie telefonu nie jest jeszcze podpięte.
+- Dashboard nie ma logowania: zakładamy zaufaną sieć lokalną sztabu.
+- LoRa, SMS i latarnia BLE są zaprojektowane, nie zbudowane.
 
 ## Jak uruchomić
 
-Potrzebne: **Node 24+** (węzeł używa wbudowanego `node:sqlite`). Do APK dodatkowo JDK 17, Android SDK i telefon z Androidem 7.0+ i Usługami Google Play. Polecenia uruchamiaj w korzeniu repo (na Windowsie w PowerShellu albo Git Bashu, nie z WSL).
+Potrzebne: **Node 24+** (węzeł używa wbudowanego `node:sqlite`). Polecenia uruchamiaj w korzeniu repo (na Windowsie w PowerShellu albo Git Bashu, nie z WSL).
 
 ```bash
 npm install
@@ -129,7 +86,9 @@ Co kliknąć:
 2. Po 5 s (okno „Cofnij”) atrapa oddaje torbę węzłowi (w przeglądarce co 10 s); zgłoszenie pojawia się na dashboardzie w panelu „Pilne” i na mapie.
 3. Na dashboardzie „Wyślij pomoc” → wybierz ekipę. Na „telefonie” pojawi się „🚑 Ekipa w drodze”.
 
-### Na prawdziwych telefonach
+<details><summary><b>Na prawdziwych telefonach (APK, węzeł na laptopie, rozwiązywanie problemów)</b></summary>
+
+Dodatkowo potrzebne: JDK 17, Android SDK i telefon z Androidem 7.0+ i Usługami Google Play.
 
 1. **Klucz węzła** (raz na laptop): `npm run keygen -- --add`. Tworzy `server/data/node.key` (poza repo) i dopisuje klucz publiczny do `seed/nodes.json`. Musi to być zrobione **przed** zbudowaniem APK, inaczej telefony odrzucą potwierdzenia i przydziały.
 2. **Migawka startowa** do APK: `npm run seed:snapshot`.
@@ -162,34 +121,71 @@ Co kliknąć:
 - Reset demo (pusta baza węzła, czyste telefony): `powershell -ExecutionPolicy Bypass -File tools\demo-reset.ps1 -Apply -Phones`.
 - Log telefonu: `adb logcat -s IskraNearby Capacitor/Console`.
 
-**Symulator** rozchodzenia się zgłoszeń dla 10, 30 i 100 telefonów: `npm run sim` (wyniki i wykres w `tools/sim/out/`).
+**Symulator** rozchodzenia się zgłoszeń dla 10, 30 i 100 telefonów: `npm run sim` (realne czasy łączenia Nearby, 10% nieudanych prób; mediana czasu, po którym zgłoszenie ma każdy telefon: 10 telefonów 16 s, 30: 32 s, 100: 53 s; wyniki i wykres w `tools/sim/out/`).
 
-## Stan prototypu (6.12.2026)
+</details>
 
-**Sprawdzone na prawdziwych telefonach** (Galaxy S24 i Galaxy A3 w trybie samolotowym, laptop jako węzeł):
-- zgłoszenie bez internetu w 2–3 dotknięciach; SOS z 5 s na „Cofnij”; zgłoszenie przetrwa zabicie aplikacji;
-- zgłoszenie samo przechodzi na telefon obok (ok. 6 s od zapisu, w tym 5 s na „Cofnij”), a stamtąd do węzła (ok. 1 s);
-- dashboard: incydent z typem, liczbą zgłoszeń, wiarygodnością i kanałem; „Wyślij pomoc”;
-- „✓ dotarło do sztabu” i „🚑 Ekipa w drodze” wracają przez telefony do telefonu, który nigdy nie był w sieci węzła;
-- pasek sieci, punkty wody, prądu i schronień z zapasami i prognozą, podpisana migawka przez sieć telefonów;
-- czuwanie po własnym SOS: latarka wzorem SOS i alarm (S24).
+## Rozwiązania techniczne
 
-**Sprawdzone testami automatycznymi:** łączenie zgłoszeń w zweryfikowany incydent niezależnie od kolejności, „Już nieaktualne”, odrzucanie podrobionych podpisów i potwierdzeń od niezaufanych węzłów, plotka na 2–10 telefonach bez duplikatów, ten sam format w TypeScripcie i Kotlinie.
+```mermaid
+flowchart LR
+  A["📱 Telefon A<br/>(świadek, bez internetu)"] <-- "Nearby Connections<br/>plotka: have / want / events" --> B["📱 Telefon B"]
+  B <-- "Nearby" --> C["📱 Telefon C"]
+  C -- "HTTP POST /api/sync (CBOR)<br/>torba →" --> N["💻 Węzeł sztabu<br/>Node 24 + SQLite"]
+  N -- "← NODE_ACK, ASSIGN,<br/>podpisana migawka" --> C
+  N -- "WebSocket" --> D["🖥️ Dashboard sztabu"]
+```
 
-**Ograniczenia (uczciwie):**
-- Aplikacja musi być na ekranie. Praca w kieszeni przy zgaszonym ekranie, a więc oszczędzanie baterii, wymaga usługi w Kotlinie: jej rdzeń (torba, plotka, `Ingest`, `NodeLink`) jest napisany i przetestowany w `app/android/mesh`, ale jeszcze niepodpięty.
-- Adres węzła ustawia się przy budowaniu APK albo skryptem. Węzeł ogłasza się przez mDNS, ale szukanie po stronie telefonu nie jest jeszcze podpięte.
-- Dashboard nie ma logowania: zakładamy zaufaną sieć lokalną sztabu.
-- LoRa, SMS i latarnia BLE są zaprojektowane, nie zbudowane.
+- **Wszystko jest zdarzeniem, `id` = SHA-256 treści.** Niczego nie edytujemy, więc nie ma konfliktów zapisu, a to samo zgłoszenie z dziesięciu telefonów to jedno zdarzenie.
+- **Podpis Ed25519 na każdym zdarzeniu.** Pośrednik niesie oryginalne bajty, więc podpis zostaje ważny po dowolnej liczbie przeskoków; podróbki węzeł odrzuca.
+- **„Pomoc jedzie” tylko od zaufanego węzła.** Potwierdzenia i przydziały telefony przyjmują wyłącznie z kluczem węzła wbudowanym w aplikację.
+- **Mały transfer:** binarny CBOR, telefony wymieniają tylko brakujące zdarzenia, najpierw SOS i ranni.
 
-## Wdrożenie w gminie
+<details><summary><b>Szczegóły: architektura, synchronizacja, weryfikacja, priorytety, kanały</b></summary>
 
-Trzy kroki, bez nowej infrastruktury:
-1. **Aplikacja u mieszkańców:** ok. 8 MB razem z mapą okolicy, można ją przekazać z telefonu na telefon (Quick Share) bez internetu.
-2. **Sztab w schronie lub urzędzie:** zwykły laptop z węzłem i mapą offline; koordynator widzi zgłoszenia i wysyła ekipy.
-3. **Następny etap:** praca w tle i bramki LoRa na remizach OSP: kilometry zasięgu tam, gdzie nie ma ludzi ani sieci.
+### Architektura
 
-## Co już istnieje i czym się różnimy
+- **Telefon** trzyma *torbę*: własne i cudze zdarzenia, które niesie dalej. Przy każdym spotkaniu z innym telefonem rusza sesja plotki: `hello` → `have` (krótkie id, które mam) → `want` (których mi brakuje) → `events` (tylko brakujące). Nowe zdarzenie idzie od razu do połączonych sąsiadów.
+- **Węzeł sztabu** (laptop w schronie albo serwer) przyjmuje torbę przez `POST /api/sync`, zapisuje w SQLite, odpowiada podpisanym potwierdzeniem `NODE_ACK`, przydziałami ekip `ASSIGN` i podpisaną *migawką* obrazu sytuacji. Migawka też płynie przez telefony, więc mapa aktualizuje się u ludzi, którzy nigdy nie byli przy węźle.
+- **Dashboard** dostaje zmiany przez WebSocket w czasie rzeczywistym.
+
+### Synchronizacja i konflikty danych
+
+- **Wszystko jest zdarzeniem.** Zgłoszenia, SOS, zmiany zapasów, potwierdzenia, przydziały i zamknięcia to niezmienne rekordy. Niczego nie edytujemy, tylko dopisujemy, więc nie ma konfliktów zapisu.
+- **`id` = SHA-256 treści.** To samo zgłoszenie otrzymane z dziesięciu telefonów to jedno zdarzenie. Duplikaty znikają same.
+- **Stan liczą czyste funkcje** z `core/src/state/` (incydenty, wiarygodność, przydziały, prognoza zapasów), te same na telefonie i na dashboardzie. Wynik nie zależy od kolejności, w jakiej zdarzenia przyszły (test z losową kolejnością).
+- **Pośrednik nie zmienia treści.** Telefony przechowują i wysyłają oryginalne bajty, więc podpis zostaje ważny po dowolnej liczbie przeskoków.
+- **Po potwierdzeniu** telefony przestają nieść cudze dostarczone zgłoszenie, a 48-godzinny nagrobek blokuje jego powrót.
+
+### Weryfikacja zgłoszeń i bezpieczeństwo
+
+- Każde zdarzenie podpisane **Ed25519** kluczem urządzenia. Zmienione albo podrobione węzeł odrzuca i liczy w liczniku fałszywek.
+- Dwa zgłoszenia tego samego typu w promieniu 50 m od różnych osób = incydent **zweryfikowany**. Inni mogą oznaczyć zgłoszenie jako „Już nieaktualne”.
+- Limit zgłoszeń na godzinę od jednego autora chroni przed zalaniem sieci.
+- „Pomoc jedzie” (`ASSIGN`) i potwierdzenia telefony przyjmują **tylko od zaufanego węzła**, którego klucz jest wbudowany w aplikację. Wszystko, co przychodzi z radia, z węzła czy z migawki, przechodzi przez jedną funkcję `ingest`.
+
+### Priorytety i mały transfer
+
+- Kolejka wysyłki (sesja plotki i sync z węzłem): SOS z rannymi, zgłoszenia z rannymi, pozostałe SOS, potem reszta.
+- Format binarny CBOR, typ zdarzenia jako liczba. SOS i zgłoszenie mają ≤ 220 B (test rozmiaru), więc ten sam podpisany pakiet zmieści się w ramce LoRa, SMS-ie i ogłoszeniu Bluetooth. Migawka ≤ 24 KB.
+- Synchronizacja z węzłem po odzyskaniu łącza bez kliknięcia (co 5 s).
+
+### Kanały łączności
+
+| Kanał | Zasięg | Stan |
+|---|---|---|
+| Telefony obok (Nearby Connections: BLE, Bluetooth, Wi-Fi) | ok. 70 m zmierzone w budynku hackathonu | ✅ działa |
+| Wi-Fi schronu (węzeł) / internet | budynek / globalny | ✅ działa |
+| Przycisk 📞 112 na każdym ekranie | — | ✅ działa |
+| LoRa (moduły Meshtastic, 868 MHz) | 2–10 km | 📐 zaprojektowane |
+| SMS | sieć operatora | 📐 zaprojektowane |
+| Latarnia Bluetooth (BLE 5, Coded PHY) | do kilkuset m | 📐 zaprojektowane |
+
+</details>
+
+## Wdrożenie w gminie i co już istnieje
+
+Trzy kroki, bez nowej infrastruktury: **(1)** aplikacja u mieszkańców, ok. 8 MB z mapą okolicy, do przekazania z telefonu na telefon (Quick Share) bez internetu; **(2)** sztab w schronie lub urzędzie: zwykły laptop z węzłem i mapą offline; **(3)** następny etap: praca w tle i bramki LoRa na remizach OSP.
 
 | Rozwiązanie | Co ma | Czego brakuje |
 |---|---|---|
@@ -201,7 +197,22 @@ Trzy kroki, bez nowej infrastruktury:
 
 **ISKRA łączy to w jedno:** zwykły telefon, bez internetu, ze sztabem i odpowiedzią „Ekipa w drodze”.
 
-## Struktura repozytorium
+<details><summary><b>Technologie</b></summary>
+
+| Warstwa | Technologia |
+|---|---|
+| Telefon: ekrany | Capacitor 6 (Android 7.0+), React 19, Vite 7, Leaflet z `protomaps-leaflet`: mapa offline z kafelków OpenStreetMap wbudowanych w APK |
+| Telefon: torba i plotka | TypeScript w WebView: torba w IndexedDB (Dexie), sesja plotki `hello` / `have` / `want` / `events`, oddawanie torby węzłowi przez HTTP w CBOR co 5 s |
+| Telefon: radio i alarm (Kotlin) | Google Nearby Connections (`play-services-nearby`): BLE, Bluetooth i Wi-Fi bez parowania i bez klikania; wtyczka `Alarm`: latarka wzorem SOS i dźwięk po własnym SOS |
+| Wspólny kod (`core/`) | TypeScript bez API przeglądarki i Node: deterministyczny CBOR (`cborg`), Ed25519 i SHA-256 (`@noble/ed25519` 3, `@noble/hashes`), `ingest`, priorytety, logika stanu |
+| Węzeł (`server/`) | Node 24 (TypeScript bez kompilacji), `node:sqlite`, HTTP w CBOR, WebSocket (`ws`), mDNS (`bonjour-service`); podpisuje potwierdzenia, przydziały ekip i migawki |
+| Sztab (`dashboard/`) | React 19, Vite 7, Leaflet z tą samą mapą offline; stan liczony tymi samymi funkcjami z `core/` |
+| Rdzeń Kotlin (`app/android/mesh`) | CBOR, Ed25519 (BouncyCastle), `Ingest`, torba, `GossipSession`, `NodeLink`; JUnit na tych samych wektorach testowych co TypeScript |
+| Testy i narzędzia | Vitest, JUnit, wspólne wektory `testvectors/`, symulator `tools/sim/`, wycinanie mapy offline `tools/map/` |
+
+</details>
+
+<details><summary><b>Struktura repozytorium</b></summary>
 
 | Katalog | Zawartość |
 |---|---|
@@ -214,6 +225,8 @@ Trzy kroki, bez nowej infrastruktury:
 | [seed/](seed/) | dane startowe: punkty, ekipy, zaufane węzły |
 | [tools/](tools/) | symulator plotki, mapa offline, skrypty demo |
 | `docs/` | dokumentacja projektowa: model danych, protokół, decyzje, makiety ekranów |
+
+</details>
 
 <details><summary><b>Słowniczek</b></summary>
 
