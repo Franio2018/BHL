@@ -230,6 +230,26 @@ export function simSeries(results: readonly SimResult[], tMax: number): (SimResu
   return [...results].sort((a, b) => a.phones - b.phones).map((r) => ({ ...r, curve: r.curvePct.filter((p) => p.t <= tMax) }));
 }
 
+const GATEWAYS = [
+  ['lora', 'bramka LoRa'],
+  ['sms', 'bramka SMS'],
+  ['beacon', 'latarnia BLE'],
+] as const;
+
+/**
+ * Pasek kanałów (INTERFEJS.md, pkt 9): „bramka LoRa: ostatni pakiet 2 min temu” z `receivedAt` i `via`
+ * w dzienniku. Kanał bez żadnego zdarzenia nie jest pokazywany. Liczy się pierwsze przyjęcie zdarzenia
+ * (duplikat przez inny kanał nie odświeża czasu).
+ */
+export function gatewayStatus(log: Log, now: number): string[] {
+  const last = new Map<string, number>();
+  for (const m of log.meta.values()) {
+    const v = m.via;
+    if (v && m.receivedAt > (last.get(v) ?? -Infinity)) last.set(v, m.receivedAt);
+  }
+  return GATEWAYS.filter(([v]) => last.has(v)).map(([v, label]) => `${label}: ostatni pakiet ${agoText(Math.max(0, now - last.get(v)!))}`);
+}
+
 export function teams(log: Log): { id8: string; name: string }[] {
   return log.events
     .filter((e) => e.type === 'TEAM')

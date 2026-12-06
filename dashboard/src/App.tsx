@@ -1,11 +1,11 @@
 // Dashboard sztabu: mapa na żywo, panel „pilne”, „Wyślij pomoc” (W-37.1–W-37.3, W-38.1, W-38.3).
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { trustedSet, type NodesFile } from '@iskra/core';
 import nodes from '../../seed/nodes.json';
 import seedFile from '../../seed/seed-events.json';
 import { MapView } from './MapView.tsx';
 import { SimChart } from './SimChart.tsx';
-import { closeRefs, forecastText, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
+import { closeRefs, forecastText, gatewayStatus, generatorText, hhmm, pointList, stockLine, teams, urgentList, type UrgentItem } from './model.ts';
 import { useNode } from './ws.ts';
 
 const seedAuthors: ReadonlySet<string> = new Set([String((seedFile as { author: string }).author).toLowerCase()]);
@@ -30,6 +30,7 @@ export function App() {
   const items = useMemo(() => urgentList(log, trusted, now), [log, trusted, now]);
   const teamList = useMemo(() => teams(log), [log]);
   const points = useMemo(() => pointList(log, seedAuthors), [log]);
+  const gateways = useMemo(() => gatewayStatus(log, now), [log, now]);
   const onSelect = useCallback((id: string) => setSelected(id), []);
 
   return (
@@ -41,6 +42,9 @@ export function App() {
         <span className={stats?.rejected ? 'warn' : ''} title={stats ? Object.entries(stats.rejectsByReason).map(([k, v]) => `${k}: ${v}`).join(', ') : ''}>
           odrzucone fałszywki: {stats?.rejected ?? 0}
         </span>
+        {gateways.map((g) => (
+          <span key={g}>{g}</span>
+        ))}
         {error && <span className="bad">błąd: {error}</span>}
         <button className="btn sim-btn" aria-pressed={showSim} onClick={() => setShowSim((v) => !v)}>
           📈 Symulator
@@ -91,12 +95,17 @@ function UrgentRow({
 }: { it: UrgentItem; teams: { id8: string; name: string }[]; selected: boolean; onSelect: () => void; onAssign: (team: string) => void; onClose: () => void }) {
   const [team, setTeam] = useState(teams[0]?.id8 ?? '');
   const [confirm, setConfirm] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (!team && teams[0]) setTeam(teams[0].id8);
   }, [teams, team]);
+  // Kliknięcie na mapie: pozycja ma być widoczna w panelu (bez animacji, INTERFEJS.md).
+  useEffect(() => {
+    if (selected) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
 
   return (
-    <li className={`item ${it.kind} ${selected ? 'sel' : ''} ${it.assigned ? 'assigned' : ''}`} onClick={onSelect}>
+    <li ref={row} className={`item ${it.kind} ${selected ? 'sel' : ''} ${it.assigned ? 'assigned' : ''}`} onClick={onSelect}>
       <div className="item-head">
         <strong>{it.title}</strong>
         <span className="muted">{hhmm(it.ts)}</span>
