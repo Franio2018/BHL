@@ -8,6 +8,7 @@ import type { Fix } from '../api/mesh.ts';
 import { CloseButtons } from '../components/CloseButtons.tsx';
 import { SosSurvey } from '../components/SosSurvey.tsx';
 import { UndoButton } from '../components/UndoButton.tsx';
+import { VigilPanel } from '../components/Vigil.tsx';
 import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { hhmm } from '../labels.ts';
 import { prefs } from '../prefs.ts';
@@ -49,6 +50,7 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
           {mine.assigned!.teamName} · wysłana {hhmm(mine.assigned!.at)}
         </p>
         <p className="lead">Zostań na miejscu, jeśli możesz.</p>
+        <VigilPanel />
         <DictatePosition now={now} />
         <Footer nav={nav}>
           <CloseButtons id={id} reasons={['safe']} />
@@ -100,6 +102,7 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
         </section>
       )}
       <UndoButton id={id} holdUntil={mine.item.holdUntil} onUndone={() => nav({ name: 'home', notice: 'SOS cofnięte. Nic nie zostało wysłane.' })} />
+      {mine.status !== 'held' && <VigilPanel />}
       {mine.status !== 'held' && <DictatePosition now={now} />}
       <Footer nav={nav}>{mine.status !== 'held' && <CloseButtons id={id} reasons={['safe', 'mistake']} />}</Footer>
     </main>
