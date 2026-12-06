@@ -32,6 +32,24 @@ export function addOfflineBasemap(m: L.Map): void {
   if (el) el.style.cssText += ';background:rgba(0,0,0,.55);color:#9aa4b2;font-size:10px;line-height:14px;';
 }
 
+/**
+ * Granica przesuwania i oddalania: obszar kafelków, rozszerzony o podane pozycje (zgłoszenia spoza
+ * obszaru), żeby żadne nie było poza zasięgiem, a mapa nie odjeżdżała w puste tło.
+ */
+export function limitToArea(m: L.Map, extra: readonly L.LatLngExpression[]): void {
+  const limit = L.latLngBounds(MAP_BOUNDS.getSouthWest(), MAP_BOUNDS.getNorthEast());
+  for (const p of extra) limit.extend(p);
+  m.setMaxBounds(limit);
+  fillZoom(m);
+}
+
+/** Najmniejsze powiększenie, przy którym widok jest cały w granicy. Wołać też po zmianie rozmiaru. */
+export function fillZoom(m: L.Map): void {
+  const b = m.options.maxBounds;
+  const s = m.getSize();
+  if (b && s.x > 0 && s.y > 0) m.setMinZoom(m.getBoundsZoom(b as L.LatLngBounds, true));
+}
+
 // linki w podpisie: ciemny motyw zamiast domyślnego niebieskiego na białym
 const css = document.createElement('style');
 css.textContent = '.leaflet-control-attribution a{color:#9aa4b2}';

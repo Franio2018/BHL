@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { addOfflineBasemap, MAP_BOUNDS } from './basemap.ts';
+import { addOfflineBasemap, fillZoom, limitToArea, MAP_BOUNDS } from './basemap.ts';
 import type { Fix } from '../api/mesh.ts';
 import type { PointState, Pos } from '@iskra/core';
 import { CATEGORY, POINT_KIND } from '../labels.ts';
@@ -30,6 +30,7 @@ export function PhoneMap({ points, incidents, now, onPoint, me }: { points: Poin
   useEffect(() => {
     const m = L.map(el.current!, { attributionControl: false, zoomControl: true }).setView([52.2165, 20.988], 14);
     addOfflineBasemap(m);
+    m.on('resize', () => fillZoom(m));
     L.control.scale({ imperial: false }).addTo(m);
     // tylko gesty użytkownika (fitBounds nie ma `originalEvent`)
     m.on('dragstart', () => (userMoved.current = true));
@@ -85,6 +86,7 @@ export function PhoneMap({ points, incidents, now, onPoint, me }: { points: Poin
       // do dopasowania widoku tylko w obszarze mapy, inaczej widok uciekłby w puste pole
       if (MAP_BOUNDS.contains(here)) all.push(here);
     }
+    limitToArea(m, all);
     // Dopasuj widok przy pierwszych danych i wtedy, gdy doszły obiekty poza widokiem (np. zgłoszenia
     // z migawki po punktach), chyba że użytkownik sam przesunął mapę (test S24 + A3, 5.12).
     const bounds = all.length ? L.latLngBounds(all) : undefined;

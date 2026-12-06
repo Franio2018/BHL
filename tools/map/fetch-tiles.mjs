@@ -7,8 +7,8 @@ import { PMTiles } from 'pmtiles';
 
 const BUILD = process.argv[2] ?? '20261203';
 const URL_ = `https://build.protomaps.com/${BUILD}.pmtiles`;
-// Ochota + Pole Mokotowskie + Śródmieście Południowe: punkty startowe i miejsca zgłoszeń z prób
-export const BBOX = { south: 52.195, west: 20.955, north: 52.245, east: 21.055 };
+// Ochota, Pole Mokotowskie i Śródmieście z zapasem ~2 km z każdej strony (Wola, Mokotów, Powiśle)
+export const BBOX = { south: 52.177, west: 20.925, north: 52.263, east: 21.085 };
 const MINZ = 10;
 const MAXZ = 14; // dalej protomaps-leaflet powiększa dane z z14 (z15 to ponad połowa rozmiaru)
 const OUT = ['app/public/map']; // dashboard kopiuje je przy budowaniu (dashboard/vite.config.ts)
