@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MyReport } from '../src/situation.ts';
-import { ALARM_AFTER, ASK_AFTER, torchPattern, vigilPhase, vigilRemaining, vigilSos } from '../src/vigil.ts';
+import { ALARM_AFTER, ASK_AFTER, resumeSos, torchPattern, vigilPhase, vigilRemaining, vigilSos } from '../src/vigil.ts';
 
 const T = 1_800_000_000_000;
 const rep = (id: string, kind: 'SOS' | 'HAZARD', status: MyReport['status'], ts: number) =>
@@ -65,5 +65,15 @@ describe('„Dla kogo?” w ankiecie SOS (N-24)', () => {
   it('starsze SOS „dla mnie” zostaje pod czuwaniem, gdy nowsze jest „dla kogoś obok”', () => {
     const s = [rep('mine', 'SOS', 'waiting', T), rep('neighbour', 'SOS', 'waiting', T + 1)];
     expect(vigilSos(s, (id) => (id === 'neighbour' ? 'other' : 'self'))?.item.event.id).toBe('mine');
+  });
+});
+
+describe('restart w trakcie SOS (audyt UI, W1)', () => {
+  it('start otwiera najnowsze moje otwarte SOS; bez niego zostaje Główna', () => {
+    expect(resumeSos([])).toBeUndefined();
+    expect(resumeSos([rep('h', 'HAZARD', 'waiting', T)])).toBeUndefined();
+    expect(resumeSos([rep('s', 'SOS', 'closed', T)])).toBeUndefined();
+    expect(resumeSos([rep('s', 'SOS', 'held', T)])).toBeUndefined();
+    expect(resumeSos([rep('old', 'SOS', 'assigned', T), rep('new', 'SOS', 'delivered', T + 1), rep('c', 'SOS', 'closed', T + 2)])).toBe('new');
   });
 });
