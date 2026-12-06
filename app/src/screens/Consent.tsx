@@ -56,9 +56,11 @@ export function Consent({ onDone }: { onDone: () => void }) {
           </p>
         )}
         <div className="spacer" />
-        <button className="btn primary wide tall" disabled={!queue} onClick={() => (queue?.length ? setStarted(true) : onDone())}>
-          {queue?.length === 0 ? 'Zaczynamy' : 'Dalej'}
-        </button>
+        <div className="consent-actions">
+          <button className="btn primary wide tall" disabled={!queue} onClick={() => (queue?.length ? setStarted(true) : onDone())}>
+            {queue?.length === 0 ? 'Zaczynamy' : 'Dalej'}
+          </button>
+        </div>
       </main>
     );
   }
@@ -90,14 +92,17 @@ export function Consent({ onDone }: { onDone: () => void }) {
         </p>
       )}
       <div className="spacer" />
-      <button className="btn primary wide tall" disabled={busy} onClick={() => ask(step)}>
-        {denied ? 'Spróbuj jeszcze raz' : 'Zezwól'}
-      </button>
-      {(step.optional || denied) && (
-        <button className="btn outline wide" disabled={busy} onClick={next}>
-          {step.optional ? 'Pomiń' : 'Dalej bez tej zgody'}
+      {/* przyciski przyklejone u dołu: na niskim ekranie (Galaxy A3) widać je bez przewijania */}
+      <div className="consent-actions">
+        <button className="btn primary wide tall" disabled={busy} onClick={() => ask(step)}>
+          {denied ? 'Spróbuj jeszcze raz' : 'Zezwól'}
         </button>
-      )}
+        {(step.optional || denied) && (
+          <button className="btn outline wide" disabled={busy} onClick={next}>
+            {step.optional ? 'Pomiń' : 'Dalej bez tej zgody'}
+          </button>
+        )}
+      </div>
     </main>
   );
 }

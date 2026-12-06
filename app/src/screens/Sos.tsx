@@ -1,11 +1,12 @@
 // SOS po przytrzymaniu: „Cofnij (5)”, ankieta, ekran czekania ze stanem kanałów, pozycja dla 112,
 // „✓ Sztab otrzymał”, „🚑 Ekipa w drodze” (W-05.2, W-05.6, W-05.7, W-05.9, W-06.7, W-15.1, W-15.2,
 // W-49.1, INTERFEJS.md, pkt 3). Układ z makiet 02–05.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Nav } from '../App.tsx';
 import { mesh } from '../api/index.ts';
 import type { Fix } from '../api/mesh.ts';
 import { CloseButtons } from '../components/CloseButtons.tsx';
+import { vibrate } from '../create.ts';
 import { Icon, LINK_ICON } from '../components/icons.tsx';
 import { Page } from '../components/Page.tsx';
 import { SosSurvey } from '../components/SosSurvey.tsx';
@@ -16,6 +17,20 @@ import { prefs } from '../prefs.ts';
 import { channelRows, closedText, dictatePosition, relayedText } from '../situation.ts';
 
 const surveyKey = (id: string) => `survey.${id.slice(0, 16)}`;
+
+/**
+ * Krótka wibracja przy każdej sekundzie odliczania SOS (4, 3, 2, 1): telefon w ręku daje znać, że SOS
+ * zaraz wyjdzie i że jeszcze można cofnąć. Pierwszej sekundy nie ma, bo wtedy kończy się wibracja
+ * przytrzymania (Home). Po cofnięciu albo wysłaniu komponent znika, więc wibracja się kończy.
+ */
+function CountdownPulse({ left }: { left: number }) {
+  const prev = useRef(left);
+  useEffect(() => {
+    if (left > 0 && left < prev.current) vibrate(80);
+    prev.current = left;
+  }, [left]);
+  return null;
+}
 
 export function Sos({ id, nav }: { id: string; nav: Nav }) {
   const { bag, status, snapshots } = useMesh();
@@ -77,12 +92,13 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
   if (mine.status === 'held') {
     const left = mine.item.holdUntil ? Math.max(0, Math.ceil((mine.item.holdUntil - now) / 1000)) : 0;
     return (
-      <Page nav={nav} title={left ? `Wysyłam SOS za ${left} s` : 'SOS'} className="sos-screen center">
+      <Page nav={nav} title={left ? `Wysyłam SOS za ${left} s` : 'SOS'} className="sos-screen center sos-held">
         <div className="hero-disc sos" aria-hidden>
           <Icon name="warning" size={100} />
         </div>
         <p className="lead center-text">Nic nie wyszło jeszcze z telefonu. Jeśli to pomyłka, cofnij.</p>
         <Countdown holdUntil={mine.item.holdUntil} />
+        <CountdownPulse left={left} />
         <UndoButton id={id} holdUntil={mine.item.holdUntil} onUndone={() => nav({ name: 'home', notice: 'SOS cofnięte. Nic nie zostało wysłane.' })} />
       </Page>
     );

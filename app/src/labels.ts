@@ -34,19 +34,19 @@ export const SOS_WHAT = [
   { code: 'injury', icon: '🩸', label: 'Uraz, wypadek' },
   { code: 'illness', icon: '❤️', label: 'Nagła choroba' },
   { code: 'fire', icon: '🔥', label: 'Pożar, dym' },
-  { code: 'flood', icon: '🌊', label: 'Woda' },
+  { code: 'flood', icon: '🌊', label: 'Zalanie' }, // nie „Woda”: myliło się z punktem wody pitnej
   { code: 'other', icon: '❓', label: 'Coś innego' },
 ] as const;
 
 /**
- * „Ile osób?” (1, 2, 3–5, więcej). `SURVEY.people` to liczba całkowita: przedział kodujemy
- * dolną granicą (PRZEGLAD_SPOJNOSCI.md), „więcej” = 6.
+ * „Ile osób?” (1, 2, 3–5, 6+). `SURVEY.people` to liczba całkowita: przedział kodujemy
+ * dolną granicą (PRZEGLAD_SPOJNOSCI.md), „6+” = 6.
  */
 export const SOS_PEOPLE = [
   { value: 1, label: '1' },
   { value: 2, label: '2' },
   { value: 3, label: '3–5' },
-  { value: 6, label: 'więcej' },
+  { value: 6, label: '6+' },
 ] as const;
 
 export function hhmm(ts: number): string {

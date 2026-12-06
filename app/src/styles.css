@@ -833,11 +833,61 @@ button.net-text {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── ekran główny (makieta 01) ── */
+/* Odliczanie SOS na niskim ekranie (Galaxy A3): „Cofnij” musi być widoczny bez przewijania,
+   więc znika tarcza nad tekstem (pierścień z liczbą zostaje), a pierścień jest mniejszy. */
+@media (max-height: 760px) {
+  .sos-held .hero-disc {
+    display: none;
+  }
+
+  .sos-held .countdown {
+    width: 170px;
+    height: 170px;
+  }
+
+  .sos-held .countdown > span {
+    font-size: 84px;
+  }
+}
+
+/* ── ekran główny (makieta 01) ──
+   Główna mieści się bez przewijania (INTERFEJS.md, pkt 2): strona ma wysokość ekranu, a tarcza SOS
+   bierze tyle miejsca, ile zostanie po przyciskach (rozmiar liczy HoldButton). */
+.page.fit {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page.fit .screen {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .home {
   gap: 12px;
 }
 
+.hold-area {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+
+.hold-fit {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* tylko tarcza przyjmuje przytrzymanie; obok niej palec przewija stronę */
 .hold {
   position: relative;
   user-select: none;
@@ -845,33 +895,23 @@ button.net-text {
   touch-action: none;
 }
 
-.sos-hold {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 0 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
 .hold-disc {
   position: relative;
+  flex: 0 0 auto;
   width: var(--disc);
   height: var(--disc);
+  padding: 0;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8px;
   background: radial-gradient(circle at 50% 30%, var(--sos-hi), var(--sos) 58%, var(--sos-lo));
   border: 6px solid var(--sos-ring);
   box-shadow: 0 0 0 12px rgb(255 64 36 / 0.12), 0 0 52px 10px var(--sos-glow);
   color: #fff;
+  font: inherit;
+  cursor: pointer;
 }
 
 .sos-warn {
@@ -889,7 +929,7 @@ button.net-text {
 
 .sos-label {
   max-width: 70%;
-  font-size: 21px;
+  font-size: max(16px, calc(var(--disc) * 0.07));
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
@@ -912,6 +952,27 @@ button.net-text {
 
 .hold-sub {
   font-size: 22px;
+}
+
+/* Niski ekran (Galaxy A3 ~616 dp): bez podpisu pod tarczą i bez dolnego rzędu; 📞 112 przechodzi
+   do karty sieci, żeby Główna dalej mieściła się bez przewijania. */
+.net-card.home-112 .call-112 {
+  display: none;
+}
+
+@media (max-height: 740px) {
+  .home .hold-sub,
+  .home .home-row {
+    display: none;
+  }
+
+  .net-card.home-112 .call-112 {
+    display: inline-flex;
+  }
+
+  .home .btn.big {
+    min-height: 64px;
+  }
 }
 
 .hold-hint {
@@ -1226,16 +1287,20 @@ button.net-text {
 }
 
 /* ── Łączność (makieta 09) ── */
+/* Diagram Ty → telefony → Sztab: „Ty” i telefony leżą na stałych pozycjach (pod nie są narysowane linie),
+   a karta Sztabu jest w zwykłym przepływie od 202 px w dół. Gdy jej tekst zajmie dwie linie,
+   diagram rośnie zamiast nachodzić na kafelki pod nim. */
 .path {
   position: relative;
-  height: 262px;
+  padding-top: 202px;
 }
 
 .path-lines {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 262px;
 }
 
 .path-lines path {
@@ -1308,11 +1373,9 @@ button.net-text {
 }
 
 .path-hq {
-  position: absolute;
-  top: 202px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 58%;
+  position: relative;
+  margin: 0 auto;
+  width: 66%;
   min-height: 56px;
   padding: 6px 12px;
   display: flex;
@@ -1568,6 +1631,23 @@ button.net-text {
 }
 
 /* ── zgody (pierwsze uruchomienie) ── */
+/* Kreator nie ma górnego paska (Page), więc sam odsuwa się od paska systemu (S24: 112 wchodziło pod powiadomienia). */
+.screen.consent {
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+.consent-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -16px calc(-20px - env(safe-area-inset-bottom));
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--bg-deep);
+}
+
 .consent .logo {
   padding-left: 0;
   font-size: 30px;

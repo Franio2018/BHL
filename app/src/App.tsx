@@ -36,6 +36,12 @@ export function App() {
     if (!onboarding) void mesh.start();
   }, [onboarding]);
 
+  // Nowy ekran zaczyna się od góry. Bez tego zostawało przewinięcie z poprzedniego ekranu i na Mapie
+  // filtry chowały się pod przyklejonym paskiem sieci.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
+
   let content: ReactNode;
   switch (screen.name) {
     case 'consent':

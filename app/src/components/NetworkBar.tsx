@@ -11,8 +11,11 @@ import { Icon } from './icons.tsx';
 /** Tekst paska zaczyna się od emoji stanu (📡 🌐 🔋); ikonę rysujemy sami, więc emoji zdejmujemy. */
 const STATE_ICON: Record<string, 'antenna' | 'battery'> = { '🔋': 'battery' };
 
-/** `show112`: na ekranie głównym 112 jest w dolnym rzędzie (INTERFEJS.md, pkt 2), więc w pasku go nie dublujemy. */
-export function NetworkBar({ show112 = true, onOpen, variant = 'compact' }: { show112?: boolean; onOpen?: () => void; variant?: 'card' | 'compact' }) {
+/**
+ * `card` (ekran główny): 📞 112 jest w dolnym rzędzie (INTERFEJS.md, pkt 2); na niskim ekranie ten rząd znika,
+ * a 112 pokazuje się w karcie (CSS `.home-112`, styles.css). `compact`: 112 zawsze w pasku.
+ */
+export function NetworkBar({ onOpen, variant = 'compact' }: { onOpen?: () => void; variant?: 'card' | 'compact' }) {
   const [s, setS] = useState<{ status: MeshStatus; at: number }>();
   useEffect(() => {
     let alive = true;
@@ -31,14 +34,14 @@ export function NetworkBar({ show112 = true, onOpen, variant = 'compact' }: { sh
   const body = rest.join(' ');
   const online = s?.status.node.reachable ?? false;
   return (
-    <div className={`net-bar net-${variant}`}>
+    <div className={`net-bar net-${variant}${variant === 'card' ? ' home-112' : ''}`}>
       <button className="net-text" onClick={onOpen} title="Łączność">
         <Icon name={STATE_ICON[lead] ?? 'antenna'} size={variant === 'card' ? 28 : 22} tone={online ? 'ok' : 'map'} />
         <span role="status" aria-live="polite">
           <Emph text={body} />
         </span>
       </button>
-      {show112 && <Call112 inline />}
+      <Call112 inline />
     </div>
   );
 }

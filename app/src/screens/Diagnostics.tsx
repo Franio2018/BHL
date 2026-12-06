@@ -9,7 +9,7 @@ import { Icon, LINK_ICON } from '../components/icons.tsx';
 import { Page } from '../components/Page.tsx';
 import { diagnostics } from '../diagnostics.ts';
 import { useMesh, useNow } from '../hooks.ts';
-import { ago, hhmm } from '../labels.ts';
+import { ago, hhmm, plural } from '../labels.ts';
 
 const LINK_ORDER: LinkName[] = ['mesh', 'node', 'lora', 'sms', 'beacon'];
 const LINK_SUB: Partial<Record<LinkName, string>> = { mesh: 'Bluetooth / Wi-Fi' };
@@ -114,7 +114,7 @@ function Path({ status, now }: { status: MeshStatus; now: number }) {
   const hq = direct ? 'Połączono' : status.node.lastAckAt !== undefined ? `${hhmm(status.node.lastAckAt)} · ${ago(now - status.node.lastAckAt)}` : 'Brak kontaktu';
   const devices = Math.min(peers, 2);
   return (
-    <div className="path" role="img" aria-label={`Ty, ${peers} telefonów obok, sztab: ${hq}`}>
+    <div className="path" role="img" aria-label={`Ty, ${peers ? `${peers} ${plural(peers, 'telefon', 'telefony', 'telefonów')} obok` : 'nikogo obok'}, sztab: ${hq}`}>
       <svg className="path-lines" viewBox="0 0 340 262" preserveAspectRatio="none" aria-hidden>
         {devices >= 1 && <path d="M134 56 C 100 64, 84 76, 82 96" className="line-peer" />}
         {devices >= 2 && <path d="M206 56 C 240 64, 256 76, 258 96" className={viaPhones ? 'line-ok' : 'line-peer'} />}

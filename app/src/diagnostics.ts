@@ -12,6 +12,15 @@ const LINK_STATE: Record<LinkState, string> = { off: 'wyłączone', idle: 'czeka
 const PERM = { nearby: 'Urządzenia w pobliżu', location: 'Lokalizacja', notifications: 'Powiadomienia', battery: 'Bez oszczędzania baterii', sms: 'SMS' } as const;
 const PERM_VALUE = { granted: '✓ jest', denied: '✕ brak', prompt: 'nie pytano' } as const;
 
+/**
+ * Błąd łącza po polsku. `fetch` w WebView zgłasza po angielsku („Failed to fetch”, „NetworkError…”,
+ * „Load failed”), gdy węzła nie ma w sieci; mieszkaniec ma zobaczyć, co to znaczy, a nie tekst przeglądarki.
+ */
+export function linkError(detail: string | undefined): string | undefined {
+  if (!detail) return undefined;
+  return /failed to fetch|networkerror|load failed|network request failed/i.test(detail) ? 'brak połączenia z węzłem' : detail;
+}
+
 export function diagnostics(o: {
   status: MeshStatus;
   bag: readonly BagItem[];
@@ -29,7 +38,8 @@ export function diagnostics(o: {
   const links = (Object.keys(LINK) as LinkName[]).map((name): DiagRow => {
     const l = s.links.find((x) => x.name === name);
     const state = l ? LINK_STATE[l.state] : 'brak';
-    return { label: LINK[name], value: l?.detail ? `${state} · ${l.detail}` : state, ...(l?.state === 'error' ? { warn: true } : {}) };
+    const detail = l?.state === 'error' ? linkError(l.detail) : l?.detail;
+    return { label: LINK[name], value: detail ? `${state} · ${detail}` : state, ...(l?.state === 'error' ? { warn: true } : {}) };
   });
 
   const perms: DiagRow[] = o.permissions

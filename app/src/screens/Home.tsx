@@ -16,6 +16,7 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
       nav={nav}
       tab="home"
       netBar="card"
+      fit
       className="home"
       right={
         <button className="icon-btn" onClick={() => nav({ name: 'settings' })} aria-label="Ustawienia">

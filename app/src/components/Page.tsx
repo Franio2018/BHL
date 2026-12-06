@@ -26,6 +26,7 @@ export function Page({
   className,
   netBar = 'compact',
   battery,
+  fit = false,
   children,
 }: {
   nav: Nav;
@@ -43,10 +44,12 @@ export function Page({
   netBar?: 'card' | 'compact';
   /** Bateria w pasku jak na makietach 01 i 08–11; domyślnie na ekranach z zakładkami i na głównym. */
   battery?: boolean;
+  /** Ekran mieści się bez przewijania (Główna): strona ma wysokość ekranu, treść się dopasowuje. */
+  fit?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={`page ${tab ? 'has-tabs' : ''}`}>
+    <div className={`page ${tab ? 'has-tabs' : ''} ${fit ? 'fit' : ''}`}>
       <header className="head">
         <div className="topbar">
         {title === undefined ? (
@@ -67,7 +70,7 @@ export function Page({
           {right}
         </div>
         </div>
-        <NetworkBar variant={netBar} show112={netBar !== 'card'} onOpen={() => nav({ name: 'diagnostics' })} />
+        <NetworkBar variant={netBar} onOpen={() => nav({ name: 'diagnostics' })} />
       </header>
       <main className={`screen ${className ?? ''}`}>{children}</main>
       {tab && <TabBar nav={nav} active={tab} />}
