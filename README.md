@@ -19,11 +19,11 @@ Gdy w kryzysie pada sieć komórkowa, każda zwykła aplikacja alarmowa milknie.
 | **Problem** | Powódź, blackout, zawalony budynek: sieć komórkowa pada pierwsza. Zgłoszenie bez internetu nie dociera do nikogo. |
 | **Rozwiązanie** | Natywna aplikacja na Androida, w której każdy telefon jest przekaźnikiem (Google Nearby Connections: BLE, Bluetooth, Wi-Fi). Do tego węzeł sztabu (laptop w schronie albo serwer) i dashboard koordynatora. |
 | **Czym się różni** | Istniejące rozwiązania mają tylko kawałek: czat bez sztabu, radio wymagające dodatkowego sprzętu, mapę tylko dla służb albo SOS tylko na iPhonie. ISKRA łączy to w jedno. [Porównanie](#co-już-istnieje). |
-| **Najmocniejsza strona** | Telefony same wymieniają się zgłoszeniami, więc **wystarczy jeden telefon, który dotrze do sztabu**, żeby sztab wiedział o wszystkich, z różnych miejsc i odległości. [Jak to działa](#wystarczy-jeden-telefon-który-dotrze-do-sztabu). |
-| **Co działa** | Cała pętla na prawdziwych telefonach bez internetu: zgłoszenie → telefon obok (ok. 6 s, zero kliknięć) → sztab → „Wyślij pomoc” → „Ekipa w drodze” z powrotem u zgłaszającego. [Szczegóły i sposób sprawdzenia](#stan-prototypu). |
+| **Najmocniejsza strona** | **Jeden telefon, który dotrze do sztabu, oddaje zgłoszenia wszystkich.** [Jak to działa](#wystarczy-jeden-telefon-który-dotrze-do-sztabu). |
+| **Co działa** | Cała pętla na prawdziwych telefonach bez internetu: zgłoszenie → telefon obok (ok. 6 s, zero kliknięć) → sztab → „Wyślij pomoc” → „Ekipa w drodze” z powrotem u zgłaszającego. [Szczegóły i sposób sprawdzenia](#stan-prototypu), [jak uruchomić](#jak-uruchomić). |
 | **Prostota** | 2–3 dotknięcia do zgłoszenia, bez konta i logowania. Ta sama aplikacja na flagowcu **Galaxy S24** (Android 17) i 10-letnim budżetowcu **Galaxy A3 z 2016 r.** (Android 7.0, 1,5 GB RAM). Z mapą okolicy ma ok. 8 MB. |
 | **Bezpieczeństwo** | Zgłoszenia podpisane Ed25519, `id` = SHA-256 treści: pośrednik może przekazać, ale nie zmienić; duplikaty znikają same. Potwierdzenia i przydziały ekip tylko od zaufanego węzła. |
-| **Jakość** | 310 testów Vitest i 70 JUnit; ten sam format bajt w bajt w TypeScripcie i Kotlinie (wspólne wektory w `testvectors/`). |
+| **Jakość** | 320 testów Vitest i 70 JUnit; ten sam format bajt w bajt w TypeScripcie i Kotlinie (wspólne wektory w `testvectors/`). |
 
 ## Co już istnieje
 
@@ -60,6 +60,8 @@ Rozchodzi się to szybko: symulator tego samego protokołu (`npm run sim`, realn
 ## Historyjka 2: pustkowie, nikogo w promieniu 5 km
 
 Żadne radio w telefonie nie ma 5 km zasięgu, więc telefon rannego wspina się po **drabinie kanałów**: próbuje wszystkich naraz, od najtańszego, aż sztab potwierdzi odbiór.
+
+> **To docelowy scenariusz.** Latarnia BLE, LoRa i praca w kieszeni przy zgaszonym ekranie są zaprojektowane, ale jeszcze nie działają; dziś ISKRA musi być na ekranie (zob. [ograniczenia](#stan-prototypu) i tabelę poniżej).
 
 1. **Latarnia.** Telefon rannego nadaje SOS w ogłoszeniach Bluetooth, godzinami, przy małym zużyciu baterii.
 2. **Przechodzień.** Po 20 minutach drogą przejeżdża auto. Telefon kierowcy z ISKRĄ, w kieszeni, sam łapie SOS i bierze je do torby.
@@ -164,21 +166,21 @@ flowchart LR
 
 Potrzebne: Node 24+, a do APK JDK 17, Android SDK i telefon z Androidem 7.0+ i Usługami Google Play. Polecenia uruchamiaj w korzeniu repo (na Windowsie nie z WSL).
 
-```
+```bash
 npm install
 npm test                       # Vitest: core, węzeł, aplikacja, dashboard, dane startowe, symulator
 npm run keygen -- --add        # raz na laptop: klucz węzła w server/data/node.key (poza repo) i jego klucz publiczny w seed/nodes.json
 ```
 
 **Podgląd bez telefonu.** Aplikacja działa w przeglądarce z atrapą radia, ale na prawdziwych, podpisanych zdarzeniach z `core/`. Każde polecenie w osobnym terminalu:
-```
+```bash
 npm run dev -w server          # węzeł, port 5080
 npm run dev -w dashboard       # sztab: http://localhost:5174
 npm run dev -w app             # telefon: http://localhost:5173
 ```
 
-**Telefony.** Krok po kroku, z testem radia: [app/TEST_RADIA.md](app/TEST_RADIA.md).
-```
+**Telefony.** Krok po kroku, z testem radia: [app/TEST_RADIA.md](app/TEST_RADIA.md). Polecenia poniżej są w składni Git Basha; w PowerShellu zamiast `VITE_NODE_URL=… npm run …` najpierw ustaw `$env:VITE_NODE_URL='http://<IP laptopa>:5080'`.
+```bash
 npm run seed:snapshot                                         # raz po keygen: migawka startowa do APK, podpisana kluczem węzła
 VITE_NODE_URL=http://<IP laptopa>:5080 npm run build -w app   # bez zmiennej: http://192.168.137.1:5080 (laptop jako hotspot Windows)
 cd app && npx cap sync android
@@ -188,12 +190,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk      # na każdy telefo
 Na laptopie: `npm run build -w dashboard`, potem `npm run dev -w server`. Węzeł poda dashboard pod `http://<IP laptopa>:5080/`.
 
 - Klucz węzła musi być w `seed/nodes.json` przed zbudowaniem APK, inaczej telefony odrzucą jego potwierdzenia i przydziały.
-- `VITE_NODE_URL=… npm run …` to składnia Git Basha; w PowerShellu najpierw `$env:VITE_NODE_URL='http://<IP laptopa>:5080'`.
 - W sieci laptopa wystarczy jeden telefon. Pozostałe mogą być w trybie samolotowym z ręcznie włączonym Bluetoothem i Wi-Fi: ich zgłoszenia dojdą przez telefony obok.
 - Telefon nie widzi węzła: w zaporze Windows reguła przychodząca TCP 5080 dla `node.exe`. Sprzęt i sieć demo: [docs/SPRZET_I_SRODOWISKO.md](docs/SPRZET_I_SRODOWISKO.md).
 
 **Symulator** rozchodzenia się zgłoszeń dla 10, 30 i 100 telefonów: `npm run sim` (wyniki i wykres w `tools/sim/out/`).
-
 
 ## Dokumentacja
 
@@ -221,7 +221,6 @@ Na laptopie: `npm run build -w dashboard`, potem `npm run dev -w server`. Węze�
 > Wcześniejszy projekt (PWA, przekazywanie kodem QR) jest w tagu [`v1-pwa`](https://github.com/Franio2018/BHL/tree/v1-pwa); dlaczego ją zastąpiliśmy: [docs/DECYZJE.md](docs/DECYZJE.md), pkt 2.
 
 <details><summary><b>Słowniczek</b></summary>
-
 
 | Pojęcie | Znaczenie |
 |---|---|
