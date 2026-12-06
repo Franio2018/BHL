@@ -25,7 +25,7 @@ export function Report({ nav }: { nav: Nav }) {
               setBusy(true);
               try {
                 const id = await publishHazard(c); // zapis przed pokazaniem sukcesu
-                vibrate(60);
+                vibrate(100);
                 nav({ name: 'reported', id, category: c });
               } finally {
                 setBusy(false);
@@ -75,7 +75,7 @@ export function Reported({ id, category, nav }: { id: string; category: HazardCa
             setBusy(true);
             try {
               await publishInjured(id);
-              vibrate(60);
+              vibrate(100);
             } finally {
               setBusy(false);
             }

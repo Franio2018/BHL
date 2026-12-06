@@ -1,6 +1,7 @@
 // Tworzenie własnych zgłoszeń. SOS i HAZARD nie czekają na GPS: bez fixu wychodzą z `noLocation` (W-05.4).
 import { fromHex, hazardData, sosData, toPos, type HazardCategory } from '@iskra/core';
 import { mesh } from './api/index.ts';
+import { alarm } from './alarm.ts';
 
 async function currentPos() {
   const fix = await mesh.lastFix();
@@ -43,10 +44,17 @@ export async function publishClose(ref: string, reason: 'safe' | 'mistake'): Pro
   return id;
 }
 
+/**
+ * Wibracja z pełną siłą przez wtyczkę `Alarm` (natywnie: amplituda 255, kategoria alarmu).
+ * Starsze APK bez tej metody i przeglądarka: zwykłe `navigator.vibrate`.
+ */
 export function vibrate(pattern: number | number[]): void {
-  try {
-    navigator.vibrate?.(pattern);
-  } catch {
-    /* brak wibracji w przeglądarce: bez znaczenia */
-  }
+  const list = Array.isArray(pattern) ? pattern : [pattern];
+  alarm.vibrate({ pattern: list }).catch(() => {
+    try {
+      navigator.vibrate?.(list);
+    } catch {
+      /* brak wibracji w przeglądarce: bez znaczenia */
+    }
+  });
 }

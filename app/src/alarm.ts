@@ -7,6 +7,8 @@ export interface AlarmPlugin {
   /** `volume` 0..1 (domyślnie 1); mniej tylko do testu z ekranu diagnostycznego. */
   start(o: { torch: number[]; beep: number[]; volume?: number }): Promise<void>;
   stop(): Promise<void>;
+  /** Wibracja z pełną siłą: [wibruje, przerwa, …] ms jak `navigator.vibrate`. */
+  vibrate(o: { pattern: number[] }): Promise<void>;
   /** Przycisk głośności = „jestem przytomny”. */
   addListener(e: 'volumeKey', fn: () => void): Promise<PluginListenerHandle>;
 }
@@ -45,6 +47,14 @@ class WebAlarm implements AlarmPlugin {
   async stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
+  }
+
+  async vibrate(o: { pattern: number[] }): Promise<void> {
+    try {
+      navigator.vibrate?.(o.pattern);
+    } catch {
+      /* bez wibracji */
+    }
   }
 
   async addListener(): Promise<PluginListenerHandle> {

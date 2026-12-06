@@ -32,7 +32,7 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
       <HoldButton
         className="sos-hold"
         onHold={async () => {
-          vibrate([80, 60, 200]);
+          vibrate([120, 60, 250]);
           const id = await publishSos(); // zapis w torbie przed ekranem sukcesu (W-05.3)
           nav({ name: 'sos', id });
         }}

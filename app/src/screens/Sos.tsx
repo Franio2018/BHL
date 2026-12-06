@@ -27,7 +27,7 @@ const surveyKey = (id: string) => `survey.${id.slice(0, 16)}`;
 function CountdownPulse({ left }: { left: number }) {
   const prev = useRef(left);
   useEffect(() => {
-    if (left > 0 && left < prev.current) vibrate(80);
+    if (left > 0 && left < prev.current) vibrate(120);
     prev.current = left;
   }, [left]);
   return null;
