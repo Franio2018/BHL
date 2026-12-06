@@ -1,5 +1,6 @@
 // Czyste funkcje mapy i listy punktów na telefonie (W-12.4, W-12.5, W-51.1; INTERFEJS.md, pkt 5).
-import { isPointStale, isStalePos, POINT_KINDS, radius, type PointKind, type PointState, type Pos } from '@iskra/core';
+import { distanceM, isPointStale, isStalePos, POINT_KINDS, radius, type PointKind, type PointState, type Pos } from '@iskra/core';
+import type { Fix } from './api/mesh.ts';
 import { ago } from './labels.ts';
 
 /** Ukryte typy punktów z preferencji (JSON); śmieci i nieznane typy pomijamy. */
@@ -45,4 +46,15 @@ export function forecastText(p: Pick<PointState, 'forecast'>): string | undefine
  */
 export function uncertainty(pos: Pos, now: number): { meters: number; lastSeen?: string } {
   return { meters: radius(pos, now), ...(isStalePos(pos, now) ? { lastSeen: `ostatnio widziany ${ago(now - pos.fixTs)}` } : {}) };
+}
+
+/**
+ * Odległość od mojej ostatniej pozycji (makieta 08: „350 m”): do 1 km co 10 m, dalej w km z jednym
+ * miejscem po przecinku. Bez pozycji telefonu nic nie pokazujemy.
+ */
+export function distanceText(me: Pick<Fix, 'lat' | 'lon'> | undefined, pos: Pick<Pos, 'lat' | 'lon'>): string | undefined {
+  if (!me) return undefined;
+  const m = distanceM({ lat: Math.round(me.lat * 1e6), lon: Math.round(me.lon * 1e6) }, pos);
+  if (m < 1_000) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
+  return `${(Math.round(m / 100) / 10).toLocaleString('pl-PL')} km`;
 }

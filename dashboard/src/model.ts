@@ -83,7 +83,7 @@ const SOS_WHAT: Record<string, string> = {
   injury: '🩸 uraz, wypadek',
   illness: '❤️ nagła choroba',
   fire: '🔥 pożar, dym',
-  flood: '🌊 woda',
+  flood: '🌊 zalanie',
   other: '❓ coś innego',
 };
 

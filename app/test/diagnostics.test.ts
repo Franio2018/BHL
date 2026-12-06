@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createEvent, generateKeyPair, hazardData, toHex, toPos } from '@iskra/core';
 import { FakeMesh, memoryKV } from '../src/api/fake-mesh.ts';
 import { forgeries } from '../src/api/forge.ts';
-import { diagnostics, type DiagSection } from '../src/diagnostics.ts';
+import { diagnostics, linkError, type DiagSection } from '../src/diagnostics.ts';
 
 const T0 = 1_800_000_000_000;
 const row = (s: DiagSection[], title: string, label: string) => s.find((x) => x.title === title)!.rows.find((r) => r.label === label)!;
@@ -56,5 +56,13 @@ describe('ekran diagnostyczny (W-25.2)', () => {
     expect(row(d, 'Telefon', 'Lokalizacja')).toMatchObject({ value: '✕ brak', warn: true });
     expect(row(d, 'Telefon', 'SMS').warn).toBeUndefined(); // SMS opcjonalny
     expect(row(d, 'Telefon', 'Mój klucz').value).toBe('abababab…abab');
+  });
+
+  it('błąd węzła po polsku zamiast tekstu przeglądarki', () => {
+    expect(linkError('Failed to fetch')).toBe('brak połączenia z węzłem');
+    expect(linkError('NetworkError when attempting to fetch resource.')).toBe('brak połączenia z węzłem');
+    expect(linkError('Load failed')).toBe('brak połączenia z węzłem');
+    expect(linkError('brak odpowiedzi węzła')).toBe('brak odpowiedzi węzła');
+    expect(linkError(undefined)).toBeUndefined();
   });
 });

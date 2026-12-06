@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { HazardCategory } from '@iskra/core';
 import { mesh } from './api/index.ts';
 import { AssignAlert } from './components/AssignAlert.tsx';
-import { NetworkBar } from './components/NetworkBar.tsx';
 import { VigilGuard } from './components/Vigil.tsx';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
@@ -37,6 +36,12 @@ export function App() {
   useEffect(() => {
     if (!onboarding) void mesh.start();
   }, [onboarding]);
+
+  // Nowy ekran zaczyna się od góry. Bez tego zostawało przewinięcie z poprzedniego ekranu i na Mapie
+  // filtry chowały się pod przyklejonym paskiem sieci.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   let content: ReactNode;
   switch (screen.name) {
@@ -79,9 +84,9 @@ export function App() {
       break;
   }
 
+  // Pasek sieci (W-25.1) i górny pasek rysuje każdy ekran w `Page` (components/Page.tsx).
   return (
     <>
-      {!onboarding && <NetworkBar show112={screen.name !== 'home'} onOpen={() => setScreen({ name: 'diagnostics' })} />}
       {content}
       {!onboarding && <AssignAlert nav={setScreen} />}
       {!onboarding && <VigilGuard />}

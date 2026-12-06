@@ -37,6 +37,10 @@
         </provider>
     </application>
 
+    <!-- Wibracja z WebView (navigator.vibrate): przytrzymanie SOS, odliczanie, „Ekipa w drodze”.
+         Bez tego uprawnienia WebView po cichu nie wibruje. Zwykłe uprawnienie, bez pytania użytkownika. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Węzeł: zwykłe HTTP w sieci lokalnej (W-K7). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

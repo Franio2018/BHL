@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, fromHex, generateKeyPair, hazardData, sosList, toHex, type Pos } from '@iskra/core';
 import { FakeMesh, memoryKV } from '../src/api/fake-mesh.ts';
-import { channelRows, confirmsExisting, dictatePosition, meshBadge, myReports, networkBar, persons, phoneIncidents, relayedText, statusText } from '../src/situation.ts';
+import { channelRows, confirmsExisting, dictatePosition, meshBadge, myReports, networkBar, persons, waitingMine, waitingText, phoneIncidents, relayedText, statusText } from '../src/situation.ts';
 
 const trusted = new Set<string>();
 const T0 = 1_800_000_000_000;
@@ -36,31 +36,37 @@ describe('potwierdzenie drugim zgłoszeniem (W-07.1)', () => {
 });
 
 describe('pasek sieci (W-25.1)', () => {
-  const base = { mode: 'active' as const, peersNearby: 0, carrying: 0, carryingSos: 0, node: { reachable: false } };
+  const base = { mode: 'active' as const, peersNearby: 0, node: { reachable: false } };
 
   it('teksty z INTERFEJS.md, pkt 6', () => {
     expect(networkBar({ ...base, node: { reachable: true } }, T0)).toBe('🌐 połączono ze sztabem · wszystko dostarczone');
-    expect(networkBar({ ...base, peersNearby: 3, carrying: 5, carryingSos: 1, node: { reachable: false, lastAckAt: T0 - 14 * 60_000 } }, T0))
-      .toBe('📡 3 telefony obok · niosę 5 (1 SOS) · sztab: 14 min temu');
-    expect(networkBar({ ...base, carrying: 5, node: { reachable: false, lastAckAt: T0 - 2 * 3_600_000 } }, T0))
-      .toBe('📡 nikogo w pobliżu · niosę 5 · sztab: 2 h temu');
+    expect(networkBar({ ...base, node: { reachable: true } }, T0, { sos: 1, reports: 0 })).toBe('🌐 połączono ze sztabem · wysyłam 1 SOS');
+    expect(networkBar({ ...base, peersNearby: 3, node: { reachable: false, lastAckAt: T0 - 14 * 60_000 } }, T0, { sos: 1, reports: 0 }))
+      .toBe('📡 3 telefony obok · czeka na sztab: 1 SOS · sztab: 14 min temu');
+    expect(networkBar({ ...base, node: { reachable: false, lastAckAt: T0 - 2 * 3_600_000 } }, T0))
+      .toBe('📡 nikogo w pobliżu · sztab: 2 h temu');
     expect(networkBar({ ...base, mode: 'saver' }, T0)).toBe('🔋 tryb oszczędny · szukam rzadziej');
-    expect(networkBar({ ...base, peersNearby: 1 }, T0)).toBe('📡 1 telefon obok · niosę 0 · sztab: jeszcze bez kontaktu');
+    expect(networkBar({ ...base, peersNearby: 1 }, T0, { sos: 0, reports: 2 })).toBe('📡 1 telefon obok · czeka na sztab: 2 zgłoszenia · sztab: jeszcze bez kontaktu');
+    expect(waitingText({ sos: 1, reports: 5 })).toBe('1 SOS i 5 zgłoszeń');
   });
 
-  it('liczby zgadzają się ze stanem atrapy: sąsiad, niesione SOS, NODE_ACK', async () => {
+  it('liczy tylko moje SOS i zgłoszenia: bez ankiety, cudzych i czasu na „Cofnij”', async () => {
     let now = T0;
     const node = generateKeyPair();
     const b = new FakeMesh({ kv: memoryKV(), trustedNodes: new Set([toHex(node.publicKey)]), clock: () => now });
     const a = generateKeyPair();
-    const sos = createEvent({ secretKey: a.secretKey, publicKey: a.publicKey, type: 'SOS', ts: T0, data: { noLocation: true } });
+    const foreign = createEvent({ secretKey: a.secretKey, publicKey: a.publicKey, type: 'SOS', ts: T0, data: { noLocation: true } });
     b.setPeers(2);
-    await b.receive(sos.raw, 'mesh', 1);
-    expect(networkBar(await b.status(), now)).toBe('📡 2 telefony obok · niosę 1 (1 SOS) · sztab: jeszcze bez kontaktu');
-    const ack = createEvent({ secretKey: node.secretKey, publicKey: node.publicKey, type: 'NODE_ACK', ts: T0, data: { ids: [fromHex(sos.id.slice(0, 16))] } });
+    await b.receive(foreign.raw, 'mesh', 1); // cudze SOS: niosę je dla innych, ale nie „czeka na sztab”
+    const mine = await b.publish({ type: 'SOS', data: { noLocation: true } });
+    expect(waitingMine(await b.bag(), now)).toEqual({ sos: 0, reports: 0 }); // jeszcze można cofnąć
+    now += 10_000;
+    await b.publish({ type: 'SURVEY', data: { ref: fromHex(mine.id), people: 1 } });
+    expect(networkBar(await b.status(), now, waitingMine(await b.bag(), now))).toBe('📡 2 telefony obok · czeka na sztab: 1 SOS · sztab: jeszcze bez kontaktu');
+    const ack = createEvent({ secretKey: node.secretKey, publicKey: node.publicKey, type: 'NODE_ACK', ts: now, data: { ids: [fromHex(mine.id.slice(0, 16))] } });
     await b.receive(ack.raw, 'mesh', 1);
     now += 3 * 60_000;
-    expect(networkBar(await b.status(), now)).toBe('📡 2 telefony obok · niosę 0 · sztab: 3 min temu');
+    expect(networkBar(await b.status(), now, waitingMine(await b.bag(), now))).toBe('📡 2 telefony obok · sztab: 3 min temu');
   });
 });
 

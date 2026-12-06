@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, fromHex, generateKeyPair, toHex, toPos, type PointState } from '@iskra/core';
 import { FakeMesh, memoryKV } from '../src/api/fake-mesh.ts';
-import { forecastText, parseHidden, pointAge, uncertainty, visiblePoints } from '../src/mapview.ts';
+import { distanceText, forecastText, parseHidden, pointAge, uncertainty, visiblePoints } from '../src/mapview.ts';
 import { phonePoints } from '../src/situation.ts';
 
 const T0 = 1_800_000_000_000;
@@ -83,5 +83,15 @@ describe('status punktu od operatorów (W-32.2)', () => {
     const winner = tie.reduce((x, y) => (x.event.author > y.event.author ? x : y)).event.data.status;
     expect(phonePoints(tie, [pt], seedAuthors)[0]!.status).toBe(winner);
     expect(phonePoints([...tie].reverse(), [pt], seedAuthors)[0]!.status).toBe(winner);
+  });
+});
+
+describe('odległość na liście „W pobliżu” (makieta 08)', () => {
+  const me = { lat: 52.2185, lon: 20.99 };
+  it('do 1 km co 10 m, dalej km z przecinkiem; bez pozycji nic', () => {
+    expect(distanceText(me, toPos(52.2185 + 350 / 111_320, 20.99, 10, T0))).toBe('350 m');
+    expect(distanceText(me, toPos(52.2185, 20.99, 10, T0))).toBe('10 m');
+    expect(distanceText(me, toPos(52.2185 + 1_234 / 111_320, 20.99, 10, T0))).toBe('1,2 km');
+    expect(distanceText(undefined, toPos(52.2185, 20.99, 10, T0))).toBeUndefined();
   });
 });

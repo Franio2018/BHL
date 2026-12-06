@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { fromHex, POINT_STATUSES, type PointStatus, type Resource } from '@iskra/core';
 import type { Nav } from '../App.tsx';
 import { mesh } from '../api/index.ts';
+import { Icon, POINT_ICON } from '../components/icons.tsx';
+import { Page } from '../components/Page.tsx';
 import { PointCard } from '../components/PointCard.tsx';
 import { POINT_STATUS_LABEL } from '../components/PointCard.tsx';
 import { useMesh, useNow, usePoints } from '../hooks.ts';
-import { POINT_KIND, RESOURCE } from '../labels.ts';
+import { RESOURCE } from '../labels.ts';
 import { prefs } from '../prefs.ts';
 
 export const BATCH_MS = 1_500;
@@ -49,8 +51,7 @@ export function Operator({ nav }: { nav: Nav }) {
 
   if (!p) {
     return (
-      <main className="screen">
-        <h1>📦 Wybierz swój punkt</h1>
+      <Page nav={nav} title="Wybierz swój punkt">
         <ul className="list">
           {pts.map((x) => (
             <li key={x.id}>
@@ -61,18 +62,15 @@ export function Operator({ nav }: { nav: Nav }) {
                   setPointId(x.id);
                 }}
               >
-                <strong>
-                  {POINT_KIND[x.kind].icon} {x.name}
-                </strong>
+                <span className="with-icon">
+                  <Icon name={POINT_ICON[x.kind].name} tone={POINT_ICON[x.kind].tone} size={32} />
+                  <strong>{x.name}</strong>
+                </span>
               </button>
             </li>
           ))}
         </ul>
-        <div className="spacer" />
-        <button className="btn wide" onClick={() => nav({ name: 'home' })}>
-          ← Ekran główny
-        </button>
-      </main>
+      </Page>
     );
   }
 
@@ -84,14 +82,20 @@ export function Operator({ nav }: { nav: Nav }) {
 
   const value = (r: Resource) => (r === 'people' ? p.people : p.stock[r]);
 
+  const leave = async () => {
+    clearTimeout(timer.current);
+    await flush();
+    nav({ name: 'home' });
+  };
+
   return (
-    <main className="screen">
+    <Page nav={nav} title="Mój punkt" onBack={() => void leave()}>
       <PointCard p={p} now={now} />
       <div className="choice-row" role="group" aria-label="Status punktu">
         {POINT_STATUSES.map((s: PointStatus) => (
           <button
             key={s}
-            className={`btn tall ${p.status === s ? 'primary' : ''}`}
+            className={`btn tall ${p.status === s ? 'primary' : 'outline-soft'}`}
             aria-pressed={p.status === s}
             disabled={saving}
             onClick={() => p.status !== s && void mesh.publish({ type: 'POINT_STATUS', data: { ref: fromHex(p.id), status: s } })} // W-32.2
@@ -113,7 +117,7 @@ export function Operator({ nav }: { nav: Nav }) {
               </div>
               <div className="steps">
                 {STEPS.map((s) => (
-                  <button key={s} className="btn" onClick={() => tap(r, s)} aria-label={`${RESOURCE[r].label} ${s > 0 ? '+' : ''}${s}`}>
+                  <button key={s} className="btn outline-soft" onClick={() => tap(r, s)} aria-label={`${RESOURCE[r].label} ${s > 0 ? '+' : ''}${s}`}>
                     {s > 0 ? `+${s}` : `−${-s}`}
                   </button>
                 ))}
@@ -124,7 +128,7 @@ export function Operator({ nav }: { nav: Nav }) {
         })}
       </ul>
       <button
-        className="btn wide"
+        className="btn outline wide"
         onClick={async () => {
           clearTimeout(timer.current);
           await flush();
@@ -134,16 +138,10 @@ export function Operator({ nav }: { nav: Nav }) {
       >
         Zmień punkt
       </button>
-      <button
-        className="btn wide"
-        onClick={async () => {
-          clearTimeout(timer.current);
-          await flush();
-          nav({ name: 'home' });
-        }}
-      >
-        ← Ekran główny
+      <button className="btn outline wide" onClick={() => void leave()}>
+        <Icon name="home" size={26} />
+        Ekran główny
       </button>
-    </main>
+    </Page>
   );
 }
