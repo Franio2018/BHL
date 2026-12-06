@@ -117,7 +117,8 @@ if (url) console.log(`Węzeł ${url} z laptopa: ${await nodeStatus(url)}`);
 
 let serials;
 try {
-  serials = adb(undefined, 'devices').split('\n').slice(1).filter((l) => /\tdevice$/.test(l)).map((l) => l.split('\t')[0]);
+  // adb na Windowsie kończy linie \r\n; bez /\r?\n/ test `\tdevice$` przechodzi tylko dla ostatniego telefonu.
+  serials = adb(undefined, 'devices').split(/\r?\n/).slice(1).filter((l) => /\tdevice$/.test(l)).map((l) => l.split('\t')[0]);
 } catch (e) {
   console.error(`Nie mogę uruchomić adb (${ADB}): ${e.message}`);
   process.exit(1);
