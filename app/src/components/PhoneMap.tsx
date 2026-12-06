@@ -4,7 +4,8 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { addOfflineBasemap } from './basemap.ts';
+import { addOfflineBasemap, MAP_BOUNDS } from './basemap.ts';
+import type { Fix } from '../api/mesh.ts';
 import type { PointState, Pos } from '@iskra/core';
 import { CATEGORY, POINT_KIND } from '../labels.ts';
 import { forecastText, uncertainty } from '../mapview.ts';
@@ -14,8 +15,10 @@ const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
 /** Okrąg większy niż to (np. SOS sprzed kilku godzin) nie zasłania całej dzielnicy. */
 const MAX_CIRCLE_M = 5_000;
+/** Moja pozycja starsza niż tyle jest szara. */
+const ME_FRESH_MS = 5 * 60_000;
 
-export function PhoneMap({ points, incidents, now, onPoint }: { points: PointState[]; incidents: PhoneIncident[]; now: number; onPoint?: (id: string) => void }) {
+export function PhoneMap({ points, incidents, now, onPoint, me }: { points: PointState[]; incidents: PhoneIncident[]; now: number; onPoint?: (id: string) => void; me?: Fix }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -70,6 +73,18 @@ export function PhoneMap({ points, incidents, now, onPoint }: { points: PointSta
         .bindTooltip([`${CATEGORY[i.category].icon} ${CATEGORY[i.category].label}`, `±${Math.round(u.meters)} m`, u.lastSeen].filter(Boolean).join('<br>'))
         .addTo(g);
     }
+    // Ja: niebieska kropka z okręgiem dokładności GPS; szara, gdy pozycja ma ponad 5 min.
+    if (me) {
+      const here: L.LatLngExpression = [me.lat, me.lon];
+      const fresh = now - me.ts < ME_FRESH_MS;
+      const color = fresh ? '#3b9bff' : '#8a94a6';
+      L.circle(here, { radius: Math.min(me.accuracy, MAX_CIRCLE_M), color, weight: 1, fillColor: color, fillOpacity: 0.15, interactive: false }).addTo(g);
+      L.circleMarker(here, { radius: 8, color: '#ffffff', weight: 3, fillColor: color, fillOpacity: 1 })
+        .bindTooltip(`Ty · ±${Math.round(me.accuracy)} m${fresh ? '' : ` · ${Math.round((now - me.ts) / 60_000)} min temu`}`)
+        .addTo(g);
+      // do dopasowania widoku tylko w obszarze mapy, inaczej widok uciekłby w puste pole
+      if (MAP_BOUNDS.contains(here)) all.push(here);
+    }
     // Dopasuj widok przy pierwszych danych i wtedy, gdy doszły obiekty poza widokiem (np. zgłoszenia
     // z migawki po punktach), chyba że użytkownik sam przesunął mapę (test S24 + A3, 5.12).
     const bounds = all.length ? L.latLngBounds(all) : undefined;
@@ -78,7 +93,7 @@ export function PhoneMap({ points, incidents, now, onPoint }: { points: PointSta
       m.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 });
     }
     if (grew) fittedCount.current = all.length;
-  }, [points, incidents, now, onPoint]);
+  }, [points, incidents, now, onPoint, me]);
 
   return <div ref={el} className="phone-map" />;
 }
