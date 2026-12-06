@@ -52,3 +52,18 @@ describe('czuwanie po własnym SOS (N-24)', () => {
     expect(torchPattern(10).reduce((a, b) => a + b)).toBe(10_000);
   });
 });
+
+describe('„Dla kogo?” w ankiecie SOS (N-24)', () => {
+  it('SOS „dla kogoś obok” nie uruchamia czuwania; „dla mnie” i brak odpowiedzi tak', () => {
+    const s = [rep('s', 'SOS', 'waiting', T)];
+    expect(vigilSos(s, () => 'other')).toBeUndefined();
+    expect(vigilSos(s, () => 'self')?.item.event.id).toBe('s');
+    expect(vigilSos(s, () => undefined)?.item.event.id).toBe('s');
+    expect(vigilSos(s)?.item.event.id).toBe('s');
+  });
+
+  it('starsze SOS „dla mnie” zostaje pod czuwaniem, gdy nowsze jest „dla kogoś obok”', () => {
+    const s = [rep('mine', 'SOS', 'waiting', T), rep('neighbour', 'SOS', 'waiting', T + 1)];
+    expect(vigilSos(s, (id) => (id === 'neighbour' ? 'other' : 'self'))?.item.event.id).toBe('mine');
+  });
+});

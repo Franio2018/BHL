@@ -8,7 +8,7 @@ import { mesh } from '../api/index.ts';
 import { vibrate } from '../create.ts';
 import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { prefs } from '../prefs.ts';
-import { BEEP_PATTERN, torchPattern, vigilPhase, vigilRemaining, vigilSos, type VigilPhase } from '../vigil.ts';
+import { BEEP_PATTERN, torchPattern, vigilPhase, vigilRemaining, vigilSos, type SosFor, type VigilPhase } from '../vigil.ts';
 
 /** Ostatnia reakcja użytkownika i SOS, nad którym czuwamy (wspólne dla strażnika i ekranu SOS). */
 const store = { lastAck: Date.now(), sosId: undefined as string | undefined, listeners: new Set<() => void>() };
@@ -26,6 +26,14 @@ export function vigilAck(): void {
 
 export const vigilEnabled = () => prefs.get('vigil.off') !== '1';
 
+/** „Dla kogo?” z ankiety SOS: tylko w ustawieniach UI telefonu, nie w zdarzeniu. */
+const sosForKey = (id: string) => `sosFor.${id.slice(0, 16)}`;
+export const getSosFor = (id: string) => (prefs.get(sosForKey(id)) as SosFor | null) ?? undefined;
+export function setSosFor(id: string, v: SosFor): void {
+  prefs.set(sosForKey(id), v);
+  vigilAck(); // odśwież strażnika od razu
+}
+
 export function setVigilEnabled(on: boolean): void {
   prefs.set('vigil.off', on ? '0' : '1');
   vigilAck();
@@ -37,7 +45,7 @@ export function useVigil(): { phase: VigilPhase; remaining: number; sosId?: stri
   const now = useNow(1_000);
   const mine = useMyReports(bag, now, snapshots);
   const lastAck = useSyncExternalStore(subscribe, () => store.lastAck);
-  const sos = vigilEnabled() ? vigilSos(mine) : undefined;
+  const sos = vigilEnabled() ? vigilSos(mine, getSosFor) : undefined;
   const sosId = sos?.item.event.id;
 
   // Nowe SOS: czuwanie startuje od teraz.
@@ -125,7 +133,7 @@ export function VigilPanel() {
   if (phase !== 'watching') return null;
   const s = Math.ceil(remaining / 1000);
   return (
-    <section className="panel vigil-panel" aria-label="Czuwanie">
+    <section className="card vigil-panel" aria-label="Czuwanie">
       <p className="muted">
         Czuwanie: pytanie o przytomność za {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}. Bez odpowiedzi
         telefon zacznie piszczeć i świecić.
