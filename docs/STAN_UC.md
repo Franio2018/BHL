@@ -1,6 +1,6 @@
-# Stan przypadków użycia (UC-1 … UC-12)
+# Stan przypadków użycia (UC-1 … UC-13)
 
-> Co z [PRZYPADKI_UZYCIA.md](PRZYPADKI_UZYCIA.md) jest zrealizowane i **jak to sprawdziliśmy**. Stan na 5.12, ok. 22:30, `main` po #65.
+> Co z [PRZYPADKI_UZYCIA.md](PRZYPADKI_UZYCIA.md) jest zrealizowane i **jak to sprawdziliśmy**. Stan na 5.12, ok. 22:30, `main` po #65; UC-13: 6.12, ok. 02:30, `main` po #78.
 > Sprzęt: Galaxy S24 (Android 17, hotspot dla laptopa) + Galaxy A3 (Android 7.0, Chrome 101 jako WebView, tryb samolotowy), węzeł i dashboard na laptopie. Protokół testu radia: [app/TEST_RADIA.md](../app/TEST_RADIA.md).
 
 **Legenda:**
@@ -25,6 +25,7 @@
 | UC-10 Punkty | POWINNO | ✅ / ⏳ | zmiana zapasu offline → dashboard |
 | UC-11 Symulator | REZERWA | ⏳ | uruchomienie i wykres na slajd |
 | UC-12 Migawka przez mesh | REZERWA | ✅ | — |
+| UC-13 Czuwanie po własnym SOS | REZERWA | ✅ / ⏳ | pełna ścieżka SOS → pytanie po 3 min → alarm po 4 min; dźwięk na ucho; A3 |
 
 ## Szczegóły
 
@@ -90,8 +91,20 @@
   - #64: węzeł wysyłał pustą migawkę, więc potwierdzone zgłoszenia znikały z mapy;
   - #65: mapa nie dopasowywała widoku do zgłoszeń, które doszły po punktach.
 
+### UC-13 · Czuwanie po własnym SOS ✅ / ⏳
+Historyjka N-24, #78. Funkcja wyłącznie lokalna, nie tworzy zdarzeń.
+- ✅ S24: wtyczka `Alarm` (Kotlin) włącza latarkę wzorem SOS (log `dumpsys media.camera`: włączenia i wyłączenia co 250/750 ms).
+- ✅ S24: głośność `STREAM_ALARM` na czas alarmu zmieniona (test cichy: 11 → 2 z 15) i po wyłączeniu przywrócona (11); latarka zgaszona.
+- ✅ S24: `./gradlew test assembleDebug` przechodzi; APK zainstalowany.
+- 🧪 Fazy czuwania (pytanie po 3 min, alarm po 60 s bez reakcji, reakcja zeruje licznik), tylko własne SOS po „Cofnij” i nie zamknięte, wzór latarki i rzadsze błyski przy baterii < 15% (`app/test/vigil.test.ts`).
+- ⏳ Pełna ścieżka w aplikacji: SOS → po 3 min „Czy jesteś przytomny?” → po 4 min alarm → dotknięcie albo przycisk głośności wyłącza w ≤ 1 s.
+- ⏳ Głośność dźwięku na ucho przy wyciszonym telefonie i w trybie samolotowym.
+- ⏳ A3 (Android 7.0): nie sprawdzone.
+- Do testów w nocy: ekran diagnostyczny, „🔔 Test alarmu (cicho, 5 s)” (15% głośności).
+
 ## Znane ograniczenia (na slajd albo do poprawy)
 - Zgłoszenie bez fixa GPS (`noLocation`) nie ma znacznika na mapie, jest tylko na liście jako „miejsce nieznane”. Na demo: złapać fix na A3 przed zgłoszeniem.
 - W DEMO aplikacja musi być na ekranie. W tle albo przy zgaszonym ekranie WebView zwalnia sync i plotkę. Praca w tle to MVP (`MeshService`, jeszcze nie podpięty).
 - Przycisk „wstecz” na Androidzie zamyka aplikację zamiast wrócić na ekran główny.
+- Czuwanie po SOS (UC-13) liczy czas w WebView: przy zgaszonym ekranie albo zabitej aplikacji alarm się nie włączy. Docelowo w `MeshService`.
 - Klucz węzła musi być w `seed/nodes.json` **przed** zbudowaniem APK, a adres węzła w `VITE_NODE_URL`.
