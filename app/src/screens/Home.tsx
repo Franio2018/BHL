@@ -30,11 +30,17 @@ export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
         </p>
       )}
       <HoldButton
+        key={notice ?? ''} // po komunikacie o błędzie przycisk znowu przyjmuje przytrzymanie
         className="sos-hold"
         onHold={async () => {
           vibrate([80, 60, 200]);
-          const id = await publishSos(); // zapis w torbie przed ekranem sukcesu (W-05.3)
-          nav({ name: 'sos', id });
+          try {
+            const id = await publishSos(); // zapis w torbie przed ekranem sukcesu (W-05.3)
+            nav({ name: 'sos', id });
+          } catch {
+            // audyt UI, D4: bez zapisu nie ma sukcesu; mówimy to wprost
+            nav({ name: 'home', notice: 'Nie udało się zapisać SOS. Przytrzymaj jeszcze raz albo dzwoń 112.' });
+          }
         }}
         sub="dla ciebie lub osoby obok"
       >
