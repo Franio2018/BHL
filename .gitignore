@@ -24,3 +24,8 @@ Thumbs.db
 # keystore APK
 *.jks
 *.keystore
+
+# lokalne narzędzia i artefakty
+.claude/
+*.apk
+*.log
