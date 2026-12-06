@@ -1,6 +1,6 @@
 // Połączenie z węzłem: WebSocket `/ws` (kontrakt A1 ↔ A3, server/README.md). Samo się wznawia.
 import { useEffect, useRef, useState } from 'react';
-import { addItems, emptyLog, type Log, type NodeEventJson } from './model.ts';
+import { addItems, emptyLog, type Log, type NodeEventJson, type RejectJson } from './model.ts';
 
 export type Stats = { events: number; rejected: number; rejectsByReason: Record<string, number> };
 
@@ -13,10 +13,20 @@ type ServerMsg =
   | { t: 'error'; req?: number; message: string };
 
 /** Adres węzła: `?node=host:port`, a domyślnie ten sam host (build serwowany przez węzeł) albo :5080 w dev. */
-export function wsUrl(): string {
+function nodeHost(): string {
   const q = new URLSearchParams(location.search).get('node');
-  const host = q ?? (import.meta.env.DEV ? `${location.hostname}:5080` : location.host);
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${host}/ws`;
+  return q ?? (import.meta.env.DEV ? `${location.hostname}:5080` : location.host);
+}
+
+export function wsUrl(): string {
+  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${nodeHost()}/ws`;
+}
+
+/** Odrzucone fałszywki z rejestru węzła (`GET /api/rejects`, najnowsze 100). Pobierane tylko na żądanie. */
+export async function fetchRejects(): Promise<RejectJson[]> {
+  const r = await fetch(`${location.protocol}//${nodeHost()}/api/rejects`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (await r.json()) as RejectJson[];
 }
 
 export function useNode() {
