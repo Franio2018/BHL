@@ -928,11 +928,16 @@ button.net-text {
 }
 
 .sos-label {
-  max-width: 70%;
+  max-width: 86%;
   font-size: max(16px, calc(var(--disc) * 0.07));
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
+}
+
+/* mała tarcza: podpis nie mieści się w 16 px, zostaje samo „SOS” (opis w aria-label) */
+.hold-fit.small .sos-label {
+  display: none;
 }
 
 .hold-ring {

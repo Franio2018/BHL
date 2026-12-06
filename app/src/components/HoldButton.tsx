@@ -10,6 +10,8 @@ const DISC_MAX = 300;
 const DISC_MIN = 120;
 /** Miejsce na pierścień (14 px) i poświatę wokół tarczy. */
 const DISC_PAD = 36;
+/** Poniżej tej średnicy podpis w tarczy (≥ 16 px) się nie mieści, np. „POTRZEBUJĘ”, gdy karta sieci ma 3 linie na A3. */
+const DISC_LABEL_MIN = 150;
 
 /**
  * `children`: treść tarczy; `sub`: podpis pod tarczą (np. „dla ciebie lub osoby obok”).
@@ -60,7 +62,7 @@ export function HoldButton({ ms = SOS_HOLD_MS, onHold, className, children, sub 
 
   return (
     <div className={`${className ?? ''} hold-area`}>
-      <div className="hold-fit" ref={box} style={disc ? ({ '--disc': `${disc}px` } as CSSProperties) : undefined}>
+      <div className={`hold-fit${disc && disc < DISC_LABEL_MIN ? ' small' : ''}`} ref={box} style={disc ? ({ '--disc': `${disc}px` } as CSSProperties) : undefined}>
         <button
           className="hold hold-disc"
           onPointerDown={(e) => {
