@@ -18,10 +18,26 @@ Gdy w kryzysie pada sieć komórkowa, każda zwykła aplikacja alarmowa milknie.
 |---|---|
 | **Problem** | Powódź, blackout, zawalony budynek: sieć komórkowa pada pierwsza. Zgłoszenie bez internetu nie dociera do nikogo. |
 | **Rozwiązanie** | Natywna aplikacja na Androida, w której każdy telefon jest przekaźnikiem (Google Nearby Connections: BLE, Bluetooth, Wi-Fi). Do tego węzeł sztabu (laptop w schronie albo serwer) i dashboard koordynatora. |
+| **Czym się różni** | Istniejące rozwiązania mają tylko kawałek: czat bez sztabu, radio wymagające dodatkowego sprzętu, mapę tylko dla służb albo SOS tylko na iPhonie. ISKRA łączy to w jedno. [Porównanie](#co-już-istnieje). |
+| **Najmocniejsza strona** | Telefony same wymieniają się zgłoszeniami, więc **wystarczy jeden telefon, który dotrze do sztabu**, żeby sztab wiedział o wszystkich, z różnych miejsc i odległości. [Jak to działa](#wystarczy-jeden-telefon-który-dotrze-do-sztabu). |
 | **Co działa** | Cała pętla na prawdziwych telefonach bez internetu: zgłoszenie → telefon obok (ok. 6 s, zero kliknięć) → sztab → „Wyślij pomoc” → „Ekipa w drodze” z powrotem u zgłaszającego. [Szczegóły i sposób sprawdzenia](#stan-prototypu). |
-| **Na czym** | Ten sam APK na **Galaxy S24** (Android 17) i **Galaxy A3 z 2016 r.** (Android 7.0, 1,5 GB RAM). APK z mapą offline ma ok. 8 MB. |
+| **Prostota** | 2–3 dotknięcia do zgłoszenia, bez konta i logowania. Ta sama aplikacja na flagowcu **Galaxy S24** (Android 17) i 10-letnim budżetowcu **Galaxy A3 z 2016 r.** (Android 7.0, 1,5 GB RAM). Z mapą okolicy ma ok. 8 MB. |
 | **Bezpieczeństwo** | Zgłoszenia podpisane Ed25519, `id` = SHA-256 treści: pośrednik może przekazać, ale nie zmienić; duplikaty znikają same. Potwierdzenia i przydziały ekip tylko od zaufanego węzła. |
 | **Jakość** | 310 testów Vitest i 70 JUnit; ten sam format bajt w bajt w TypeScripcie i Kotlinie (wspólne wektory w `testvectors/`). |
+
+## Co już istnieje
+
+Każde rozwiązanie, które znaleźliśmy, ma tylko kawałek. Pełna analiza: [docs/RESEARCH.md](docs/RESEARCH.md).
+
+| Rozwiązanie | Co ma | Czego brakuje |
+|---|---|---|
+| Bridgefy, Briar | sieć telefonów bez internetu | to tylko czat: bez sztabu, mapy i potwierdzeń |
+| Meshtastic | zasięg kilometrów | wymaga dodatkowego radia |
+| ATAK | mapa sytuacji dla służb | tylko dla przeszkolonych, nie zbiera zgłoszeń od mieszkańców |
+| Ushahidi | mapa zgłoszeń dla sztabu | potrzebuje internetu lub SMS-a, weryfikacja ręczna |
+| SOS satelitarne w iPhonie | SOS bez sieci komórkowej | tylko iPhone i tylko pod gołym niebem |
+
+**ISKRA łączy to w jedno:** zwykły telefon, bez internetu, ze sztabem i odpowiedzią „Ekipa w drodze”.
 
 ## Historyjka 1: pokój pełen ludzi, zero internetu
 
@@ -33,7 +49,13 @@ Gdy w kryzysie pada sieć komórkowa, każda zwykła aplikacja alarmowa milknie.
 <p align="center"><img src="docs/img/dash.jpg" width="820" alt="Dashboard sztabu: mapa offline z incydentami i punktami, panel Pilne z SOS na górze i przyciskami Wyślij pomoc"></p>
 <p align="center"><sub>Dashboard sztabu: panel „Pilne”, mapa offline z OpenStreetMap, „Wyślij pomoc” jednym kliknięciem.</sub></p>
 
-**W tłumie:** symulator tego samego protokołu (`npm run sim`, realne czasy łączenia Nearby, 10% nieudanych prób) daje medianę czasu, po którym zgłoszenie ma *każdy* telefon w sali: **10 telefonów: 16 s, 30: 32 s, 100: 53 s**.
+### Wystarczy jeden telefon, który dotrze do sztabu
+
+- **Same się wymieniają.** Telefony obok przekazują sobie zgłoszenia, bez dotknięcia.
+- **Każdy niesie wszystkich.** Zgłoszenia z różnych miejsc i odległości zbierają się w każdym telefonie (ekran „Łączność” pokazuje „niosę N zgłoszeń”).
+- **Jeden wystarczy.** Sztab nie musi mieć łączności z każdym. Pierwszy telefon, który do niego dotrze, na przykład ratownika albo kogoś, kto idzie do schronu, oddaje zgłoszenia wszystkich naraz.
+
+Rozchodzi się to szybko: symulator tego samego protokołu (`npm run sim`, realne czasy łączenia Nearby, 10% nieudanych prób) daje medianę czasu, po którym zgłoszenie ma *każdy* telefon w sali: **10 telefonów: 16 s, 30: 32 s, 100: 53 s**.
 
 ## Historyjka 2: pustkowie, nikogo w promieniu 5 km
 
@@ -55,6 +77,26 @@ Gdy w kryzysie pada sieć komórkowa, każda zwykła aplikacja alarmowa milknie.
 | Przycisk 📞 112 na każdym ekranie | — | ✅ działa |
 
 SOS już dziś ma najwyżej 220 B (test rozmiaru w `core/test`), więc ten sam podpisany pakiet zmieści się w ramce LoRa, SMS-ie i ogłoszeniu Bluetooth. Projekt dalekiego zasięgu: [docs/DALEKI_ZASIEG.md](docs/DALEKI_ZASIEG.md).
+
+## Prosta, żeby działała zawsze
+
+Każda dodatkowa funkcja to coś, co może zawieść w kryzysie, więc świadomie zostawiliśmy minimum.
+- **2–3 dotknięcia do zgłoszenia**: wielkie przyciski, wysoki kontrast, bez konta i logowania.
+- **Ta sama aplikacja na każdym telefonie**: sprawdzona na Galaxy S24 (Android 17) i Galaxy A3 z 2016 r. (Android 7.0), zgłoszenia przechodzą między nimi w obie strony.
+- **Rozdawana bez internetu**: ok. 8 MB razem z mapą okolicy, więc można ją przekazać z telefonu na telefon przez Quick Share.
+
+## Dlaczego sztab może temu ufać
+
+- **Nie do podrobienia.** Każde zgłoszenie jest podpisane cyfrowo (Ed25519). Obcy telefon może je przekazać, ale nie zmienić. Zmienione albo podrobione sztab odrzuca i pokazuje licznik fałszywek.
+- **Jeden wypadek, jedna karta.** `id` zgłoszenia to skrót SHA-256 jego treści, więc ten sam wypadek otrzymany z dziesięciu telefonów to jedno zdarzenie. Dwóch niezależnych świadków w jednym miejscu to incydent „zweryfikowany”.
+- **„Pomoc jedzie” tylko od sztabu.** Potwierdzenia i przydziały ekip telefony przyjmują tylko od zaufanego węzła sztabu, którego klucz jest wbudowany w aplikację.
+
+## Wdrożenie w gminie
+
+Trzy kroki, bez nowej infrastruktury:
+1. **Aplikacja u mieszkańców**: instalacja ze sklepu albo z telefonu sąsiada, bez internetu.
+2. **Sztab w schronie lub urzędzie**: zwykły laptop z węzłem i mapą okolicy offline; koordynator widzi zgłoszenia i wysyła ekipy.
+3. **Bramki LoRa na remizach OSP** (następny etap): zasięg kilku kilometrów tam, gdzie nie ma ludzi ani sieci.
 
 ## Stan prototypu
 
