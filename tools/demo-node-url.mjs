@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Ustawia adres węzła w ISKRZE na telefonach przez USB, bez przebudowy APK (audyt UI, K1).
-// Robi to samo co ręcznie: chrome://inspect → localStorage.setItem('iskra.ui.nodeUrl', URL) → restart.
+// Robi to samo co ręcznie: chrome://inspect → localStorage.setItem('iskra.ui.nodeUrl', URL) → restart,
+// a po restarcie sprawdza, czy adres przetrwał (WebView zapisuje localStorage na dysk z opóźnieniem).
 // Działa z APK debug (WebView z debugowaniem). Wymaga `adb` i Node 22+ (globalny WebSocket).
 //
 //   node tools/demo-node-url.mjs                       # pokaż IP laptopa, stan węzła i obecny adres na telefonach
@@ -51,31 +52,43 @@ async function nodeStatus(base) {
   }
 }
 
+/** PID aplikacji albo ''. `adb shell` oddaje kod wyjścia `pidof` (1, gdy aplikacja nie działa), a wtedy `execFileSync` rzuca. */
+function pidOf(serial) {
+  try {
+    return adb(serial, 'shell', 'pidof', PKG).split(/\s+/)[0];
+  } catch {
+    return '';
+  }
+}
+
 /** Wykonuje JS w WebView ISKRY przez protokół DevTools (adb forward na gniazdo webview_devtools_remote_<pid>). */
 async function evalInApp(serial, expr) {
-  let pid = adb(serial, 'shell', 'pidof', PKG);
+  let pid = pidOf(serial);
   if (!pid) {
     adb(serial, 'shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1');
     for (let i = 0; i < 20 && !pid; i++) {
       await sleep(500);
-      pid = adb(serial, 'shell', 'pidof', PKG);
+      pid = pidOf(serial);
     }
     if (!pid) throw new Error('aplikacja nie wstała');
-    await sleep(2000);
   }
-  const sock = `webview_devtools_remote_${pid.split(/\s+/)[0]}`;
+  const sock = `webview_devtools_remote_${pid}`;
   const port = String(9300 + Math.floor(Math.random() * 500));
   adb(serial, 'forward', `tcp:${port}`, `localabstract:${sock}`);
   try {
+    // Świeżo uruchomiony WebView potrzebuje chwili na gniazdo DevTools i załadowanie strony aplikacji.
+    const isApp = (p) => p.url.startsWith('http://localhost');
     let pages = [];
-    for (let i = 0; i < 10 && !pages.length; i++) {
+    for (let i = 0; i < 30; i++) {
       try {
         pages = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).filter((p) => p.type === 'page');
       } catch {
-        await sleep(500);
+        pages = [];
       }
+      if (pages.some(isApp)) break;
+      await sleep(500);
     }
-    const page = pages.find((p) => p.url.startsWith('http://localhost')) ?? pages[0];
+    const page = pages.find(isApp) ?? pages[0];
     if (!page) throw new Error(`brak strony WebView (${sock}); czy to APK debug?`);
     const ws = new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((res, rej) => ((ws.onopen = res), (ws.onerror = () => rej(new Error('DevTools: brak połączenia')))));
@@ -115,19 +128,34 @@ if (!serials.length) {
   process.exit(1);
 }
 
+// WebView zapisuje localStorage na dysk z opóźnieniem (kilka sekund), a `force-stop` zabija proces od razu:
+// zmiana zrobiona tuż przed restartem może przepaść. Dlatego czekamy przed restartem i czytamy wartość
+// po restarcie (już z dysku); jeśli nie przetrwała, próbujemy jeszcze raz z dłuższym czekaniem.
+const FLUSH_WAITS_MS = [6_000, 20_000];
+const getExpr = `localStorage.getItem(${JSON.stringify(KEY)})`;
+const setExpr = clear ? `localStorage.removeItem(${JSON.stringify(KEY)})` : `localStorage.setItem(${JSON.stringify(KEY)}, ${JSON.stringify(url)})`;
+const want = clear ? null : (url ?? null);
+
 let failed = 0;
 for (const s of serials) {
   const model = adb(s, 'shell', 'getprop', 'ro.product.model');
   try {
-    const before = await evalInApp(s, `localStorage.getItem(${JSON.stringify(KEY)})`);
+    const before = await evalInApp(s, getExpr);
     if (!url && !clear) {
       console.log(`${model} (${s}): ${KEY} = ${before ?? '(brak: adres z APK)'}`);
       continue;
     }
-    const expr = clear ? `localStorage.removeItem(${JSON.stringify(KEY)}), localStorage.getItem(${JSON.stringify(KEY)})` : `localStorage.setItem(${JSON.stringify(KEY)}, ${JSON.stringify(url)}), localStorage.getItem(${JSON.stringify(KEY)})`;
-    const after = await evalInApp(s, expr);
-    restart(s);
-    console.log(`${model} (${s}): ${before ?? '(brak)'} → ${after ?? '(brak: adres z APK)'}; aplikacja zrestartowana`);
+    let after;
+    for (const wait of FLUSH_WAITS_MS) {
+      await evalInApp(s, setExpr);
+      await sleep(wait);
+      restart(s);
+      after = await evalInApp(s, getExpr);
+      if (after === want) break;
+      console.warn(`${model} (${s}): po restarcie ${after ?? '(brak)'} zamiast ${want ?? '(brak)'}; ponawiam z dłuższym czekaniem`);
+    }
+    if (after !== want) throw new Error(`adres nie przetrwał restartu aplikacji (jest: ${after ?? 'brak'})`);
+    console.log(`${model} (${s}): ${before ?? '(brak)'} → ${after ?? '(brak: adres z APK)'}; sprawdzone po restarcie`);
   } catch (e) {
     failed++;
     console.error(`${model} (${s}): BŁĄD ${e.message}. Plan B: chrome://inspect → konsola → localStorage.setItem('${KEY}', '${url ?? 'http://<IP>:5080'}') → restart aplikacji.`);
