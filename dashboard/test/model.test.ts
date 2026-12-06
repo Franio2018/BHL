@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent, decodeWire, fromHex, generateKeyPair, hazardData, shortIdHex, toHex, type KeyPair, type Pos } from '@iskra/core';
 import { IskraNode } from '../../server/src/node.ts';
-import { addItems, channelText, gatewayStatus, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
+import { addItems, logRows, placesText, teamBoard, teamGroups, channelText, gatewayStatus, closeRefs, positionText, emptyLog, forecastText, generatorText, peopleText, pointList, simSeries, type SimResult, teams, urgentList, type NodeEventJson } from '../src/model.ts';
 
 const T0 = 1_800_000_000_000;
 const pos = (m: number, ts: number): Pos => ({ lat: 52_218_500 + Math.round(m / 0.11132), lon: 20_990_010, acc: 10, fixTs: ts });
@@ -168,5 +168,92 @@ describe('pasek kanałów (INTERFEJS.md, pkt 9)', () => {
     expect(gatewayStatus(log, T0)).toEqual(['bramka LoRa: ostatni pakiet 2 min temu']);
     log.meta.set('e', { via: 'sms', hops: 0, receivedAt: T0 - 10_000 });
     expect(gatewayStatus(log, T0)).toEqual(['bramka LoRa: ostatni pakiet 2 min temu', 'bramka SMS: ostatni pakiet przed chwilą']);
+  });
+});
+
+describe('ekipy i ich dyspozycyjność', () => {
+  it('ekipa z przydziałem do otwartego zgłoszenia jest zajęta; zamknięcie ją zwalnia', async () => {
+    const s = await setup();
+    const A = generateKeyPair();
+    const sos = s.ev(A, 'SOS', { pos: pos(0, T0) });
+    await s.node.sync([{ raw: sos.raw }]);
+    const team8 = shortIdHex(s.team.id);
+    const list = [{ id8: team8, name: 'OSP Ekipa 1' }];
+    expect(teamBoard(list, s.view())[0]!.tasks).toEqual([]);
+    s.tick(60_000);
+    await s.node.assign({ ref: sos.id, team: team8 });
+    const [busy] = teamBoard(list, s.view());
+    expect(busy!.tasks.map((t) => t.title)).toEqual(['🆘 SOS']);
+    s.tick(60_000);
+    await s.node.close({ ref: sos.id });
+    expect(teamBoard(list, s.view())[0]!.tasks).toEqual([]);
+  });
+
+  it('wolne ekipy przed zajętymi', () => {
+    const it = (id: string, team: string, at: number) => ({ id, title: 'x', assigned: { team, teamName: team, at } }) as never;
+    const rows = teamBoard(
+      [
+        { id8: 'a', name: 'A' },
+        { id8: 'b', name: 'B' },
+      ],
+      [it('1', 'a', T0)],
+    );
+    expect(rows.map((r) => r.name)).toEqual(['B', 'A']);
+  });
+});
+
+describe('punkty: miejsca (zasoby ludzkie)', () => {
+  it('wolne miejsca, brak miejsc i przepełnienie', () => {
+    expect(placesText({ capacity: 120, people: 64 })).toBe('56 wolnych miejsc');
+    expect(placesText({ capacity: 60, people: 58 })).toBe('2 wolne miejsca');
+    expect(placesText({ capacity: 60, people: 60 })).toBe('brak wolnych miejsc');
+    expect(placesText({ capacity: 60, people: 64 })).toBe('brak miejsc (4 ponad pojemność)');
+    expect(placesText({ capacity: 0, people: 0 })).toBeUndefined();
+  });
+});
+
+describe('podgląd dziennika', () => {
+  it('najnowsze najpierw, z opisem, kanałem i zdarzeniami węzła', async () => {
+    const s = await setup();
+    const A = generateKeyPair();
+    const h = s.ev(A, 'HAZARD', hazardData({ category: 'fire', pos: pos(0, T0) }));
+    await s.node.sync([{ raw: h.raw, hops: 2 }]);
+    s.tick(60_000);
+    await s.node.assign({ ref: h.id, team: shortIdHex(s.team.id) });
+    const log = addItems(emptyLog(), s.node.eventsJson() as unknown as NodeEventJson[], true);
+    const rows = logRows(log, { node: toHex(s.node.key.publicKey) });
+    const assign = rows.find((r) => r.type === 'ASSIGN')!;
+    expect(assign.summary).toBe('OSP Ekipa 1');
+    expect(assign.channel).toBe('utworzone przez węzeł');
+    const haz = rows.find((r) => r.type === 'HAZARD')!;
+    expect(haz.summary).toBe('Pożar');
+    expect(haz.channel).toBe('przyszło przez mesh, 2 przeskoki');
+    expect(rows.indexOf(assign)).toBeLessThan(rows.indexOf(haz));
+    expect(logRows(log, {}, 1)).toHaveLength(1);
+  });
+});
+
+describe('ekipy zwinięte w służby', () => {
+  it('OSP i PSP pod „Straż pożarna” z podgrupami, medyczne bez podgrup, nieznane w „Inne”', () => {
+    const row = (name: string, busy = false) => ({ id8: name, name, tasks: busy ? [{ id: 'x', title: 'x', at: T0 }] : [] });
+    const groups = teamGroups([
+      row('PSP JRG 2'),
+      row('OSP Ekipa 1', true),
+      row('OSP Ekipa 2'),
+      row('Ratownictwo medyczne R1'),
+      row('Harcerze'),
+    ]);
+    expect(groups.map((g) => [g.label, g.free, g.total])).toEqual([
+      ['Straż pożarna', 2, 3],
+      ['Ratownictwo medyczne', 1, 1],
+      ['Inne', 1, 1],
+    ]);
+    const fire = groups[0]!;
+    expect(fire.subgroups.map((s) => [s.label, s.rows.map((r) => r.name), s.free])).toEqual([
+      ['OSP', ['OSP Ekipa 1', 'OSP Ekipa 2'], 1],
+      ['PSP', ['PSP JRG 2'], 1],
+    ]);
+    expect(groups[1]!.subgroups).toHaveLength(1);
+    expect(groups[1]!.subgroups[0]!.label).toBeUndefined();
   });
 });

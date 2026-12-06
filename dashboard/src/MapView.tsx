@@ -1,16 +1,16 @@
-// Mapa sytuacji (W-37.1). Bez podkładu z internetu: ciemne tło z siatką i skalą (INTERFEJS.md, pkt 5).
+// Mapa sytuacji (W-37.1): podkład offline (basemap.ts), znaczniki z emotkami jak na telefonie.
 // Okrąg niepewności = radius(pos, teraz) (LOGIKA.md, pkt 2).
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { addOfflineBasemap, MAP_BOUNDS } from './basemap.ts';
 import { radius, type PointState, type Pos } from '@iskra/core';
-import { forecastText, stockLine, type UrgentItem } from './model.ts';
+import { CATEGORY, forecastText, POINT_KIND, stockLine, type UrgentItem } from './model.ts';
 
-const FORECAST_COLOR = { red: '#ff3b4f', yellow: '#f0b429', green: '#2ea043' } as const;
 const LABEL_COLOR = { verified: '#2ea043', uncertain: '#f0b429', false_alarm: '#8b949e' } as const;
 // Tooltip Leafleta to HTML, a nazwy (ekipy, punkty) pochodzą ze zdarzeń.
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 /** Najmniejsze powiększenie, przy którym widok jest cały w granicy (bez pustego tła wokół mapy). */
 function fillZoom(m: L.Map): void {
   const b = m.options.maxBounds;
@@ -18,6 +18,11 @@ function fillZoom(m: L.Map): void {
 }
 
 const ll = (p: Pick<Pos, 'lat' | 'lon'>): L.LatLngExpression => [p.lat / 1e6, p.lon / 1e6];
+
+/** Okrągły znacznik z emotką; kolor obwódki z klasy (styles.css, `.mk`). */
+function pin(icon: string, cls: string, size: number): L.DivIcon {
+  return L.divIcon({ className: `mk ${cls}`, html: `<span>${icon}</span>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+}
 
 export function MapView({ items, points, selected, onSelect, now }: { items: UrgentItem[]; points: PointState[]; selected?: string; onSelect: (id: string) => void; now: number }) {
   const el = useRef<HTMLDivElement>(null);
@@ -47,10 +52,10 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
 
     for (const p of points) {
       all.push(ll(p.pos));
-      const off = p.status !== 'open';
-      const fill = off ? '#484f58' : p.forecast ? FORECAST_COLOR[p.forecast.color] : '#1f6feb';
-      L.circleMarker(ll(p.pos), { radius: 8, color: off ? '#8b949e' : '#58a6ff', weight: 2, fillColor: fill, fillOpacity: 0.9 })
+      const fc = p.status !== 'open' ? 'mk-off' : p.forecast ? `mk-fc-${p.forecast.color}` : '';
+      L.marker(ll(p.pos), { icon: pin(POINT_KIND[p.kind].icon, `mk-point ${fc} ${p.id === selected ? 'mk-sel' : ''}`, 36), keyboard: false })
         .bindTooltip([p.name, forecastText(p), stockLine(p)].filter(Boolean).map((s) => esc(s!)).join('<br>'))
+        .on('click', () => onSelect(p.id))
         .addTo(g);
     }
 
@@ -58,14 +63,13 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
       if (!it.pos) continue;
       all.push(ll(it.pos));
       const color = it.kind === 'sos' ? '#ff3b4f' : LABEL_COLOR[it.incident!.label];
-      const r = radius(it.pos, now);
-      L.circle(ll(it.pos), { radius: r, color, weight: 1, opacity: 0.6, fillOpacity: 0.08, interactive: false }).addTo(g);
-      L.circleMarker(ll(it.pos), {
-        radius: it.kind === 'sos' ? 11 : 9,
-        color: it.id === selected ? '#ffffff' : color,
-        weight: it.id === selected ? 4 : 2,
-        fillColor: color,
-        fillOpacity: 0.9,
+      L.circle(ll(it.pos), { radius: radius(it.pos, now), color, weight: 1, opacity: 0.6, fillOpacity: 0.08, interactive: false }).addTo(g);
+      const icon = it.kind === 'sos' ? '🆘' : CATEGORY[it.incident!.category].icon;
+      const cls = it.kind === 'sos' ? 'mk-sos' : `mk-${it.incident!.label}`;
+      L.marker(ll(it.pos), {
+        icon: pin(icon, `${cls} ${it.assigned ? 'mk-assigned' : ''} ${it.id === selected ? 'mk-sel' : ''}`, it.kind === 'sos' ? 44 : 38),
+        keyboard: false,
+        zIndexOffset: it.kind === 'sos' ? 1000 : 500, // SOS nad incydentami, incydenty nad punktami
       })
         .bindTooltip(
           [`<strong>${esc(it.title)}</strong>`, ...it.details.map(esc), ...(it.assigned ? [`🚑 ${esc(it.assigned.teamName)}`] : [])].join('<br>'),
@@ -88,8 +92,8 @@ export function MapView({ items, points, selected, onSelect, now }: { items: Urg
   }, [items, points, selected, now, onSelect]);
 
   useEffect(() => {
-    const it = items.find((x) => x.id === selected);
-    if (it?.pos && map.current) map.current.panTo(ll(it.pos));
+    const pos = items.find((x) => x.id === selected)?.pos ?? points.find((p) => p.id === selected)?.pos;
+    if (pos && map.current) map.current.panTo(ll(pos));
   }, [selected]);
 
   return <div ref={el} className="map" />;
