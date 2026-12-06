@@ -27,6 +27,7 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 | `Ingest.kt` | jedna ścieżka przyjmowania: nagrobek → duplikat → podpis → zaufanie **przed** limitami → limity autora (60/h, 5 SOS/h) → zapis; `NODE_ACK` od zaufanego czyści torbę | `core/src/ingest.ts` | W-55.3, W-29.1, W-30.2, W-30.4 |
 | `Bag.kt` | interfejs torby: `forMesh` (bez hops ≥ 32), `forNode` (bez zdarzeń węzła), okno „Cofnij”, `expire`, „niosę N”, „przekazano N telefonom” | `app/src/mesh/bag.ts` (DEMO) | W-20.3, W-24.1, W-06.7, W-J1.8, W-05.2 |
 | `MemoryBag.kt` | torba w pamięci: limity 500 zdarzeń / 1 MB (SOS i własne zostają), TTL cudzych, własne 7 dni po potwierdzeniu, nagrobki 48 h z limitem 20 000 | `core/src/memory-bag.ts` | W-20.2, W-20.3, W-24.1 |
+| `PersistentBag.kt` | trwała torba: reguły z `MemoryBag`, każda zmiana w jednej transakcji `BagStore` przed powrotem z metody (W-05.3); po restarcie ten sam stan. Na telefonie `RoomBagStore` (`:app`, `pl.jjboss.iskra.store`) | `app/src/mesh/bag.ts` (Dexie, DEMO) | N-03, W-20.3, W-24.1 |
 | `Frames.kt` | ramki `hello` / `have` / `want` / `events` / `snap` / `bye`; każde pole od sąsiada sprawdzane | `app/src/mesh/frames.ts` | PROTOKOL_MESH.md, pkt 3 |
 | `GossipSession.kt` | sesja z jednym sąsiadem + plotka gorliwa; `raw` bez ponownego kodowania; sąsiad „ma” zdarzenie dopiero po udanej wysyłce; `want` też pomija hops ≥ 32 i wstrzymane | `app/src/mesh/gossip.ts` | W-J1.2, W-J1.8, W-06.7, W-15.3, W-J1.6 |
 | `NodeLink.kt` | sync z węzłem: adresy mDNS → ustawienia/QR → internet (obcy klucz z mDNS pominięty), `POST /api/sync` ≤ 256 KB, `NODE_ACK` i `out` przez `Ingest`, migawka, rytm 10 s / 30 s / 5 min, `hasNode` (bit2 `endpointInfo`); `UrlConnectionNodeHttp`; `SeedSnapshot.install` | `app/src/mesh/sync.ts` (DEMO) | W-17.1, W-17.4, W-17.5, W-01.5 |
@@ -42,4 +43,4 @@ Warstwa Androida dla `NodeLink` jest w `:app`, w pakiecie `pl.jjboss.iskra.node`
 
 ## Kontrakt torby
 
-`BagContractTest` (test) to zestaw reguł torby. Każda implementacja `Bag` dziedziczy go i podaje `newBag(...)`: dziś `MemoryBagContractTest`, w PR-ze z Room także torba w Room (test na JVM z Robolectric albo instrumentowany). Room nie może mieć innych reguł niż logika.
+`BagContractTest` (test) to zestaw reguł torby. Każda implementacja `Bag` dziedziczy go i podaje `newBag(...)`: `MemoryBagContractTest`, `PersistentBagContractTest` i `ReloadingBagContractTest` (każdy odczyt ze świeżo wczytanej torby). Room w `:app` tylko zapisuje różnice (`RoomBagStore`); że oddaje ten sam stan, sprawdza test na telefonie `StoreInstrumentedTest` (`./gradlew connectedDebugAndroidTest`). Klucz telefonu: `KeystoreIdentity` (AES-GCM z Android Keystore, blob w `noBackupFilesDir`).

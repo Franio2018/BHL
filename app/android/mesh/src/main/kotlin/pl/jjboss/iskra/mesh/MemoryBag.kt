@@ -125,6 +125,27 @@ class MemoryBag(
 
     override fun snapshots(): List<SnapshotInfo> = snaps.values.sortedByDescending { it.gen }
 
+    /** Komu przekazano własne zdarzenia (id → telefony): do zapisu przez [PersistentBag]. */
+    fun forwardedMap(): Map<String, Set<String>> = forwarded
+
+    /**
+     * Stan wczytany z trwałego magazynu ([PersistentBag]): bez Ingestu i bez limitów, bo te zdarzenia
+     * już raz przez nie przeszły. Zastępuje cały obecny stan.
+     */
+    fun restore(entries: List<BagEntry>, tombstones: Map<String, Long>, forwarded: Map<String, Set<String>>, snapshots: List<SnapshotInfo>) {
+        this.entries.clear()
+        for (e in entries) this.entries[e.id] = e
+        this.tombstones.clear()
+        this.tombstones.putAll(tombstones)
+        this.forwarded.clear()
+        for ((id, peers) in forwarded) if (id in this.entries) this.forwarded[id] = peers.toHashSet()
+        snaps.clear()
+        for (s in snapshots) {
+            val cur = snaps[s.node]
+            if (cur == null || s.gen > cur.gen) snaps[s.node] = s
+        }
+    }
+
     /** Zgodność z testami Ingest: kolejność bez okna „Cofnij”. */
     fun ordered(): List<BagEntry> = all()
     fun forNode(): List<BagEntry> = all().filter { !it.trusted }
