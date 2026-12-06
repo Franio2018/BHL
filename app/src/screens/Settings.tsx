@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Nav } from '../App.tsx';
 import { mesh } from '../api/index.ts';
 import type { Role } from '../api/mesh.ts';
+import { setVigilEnabled, vigilEnabled } from '../components/Vigil.tsx';
 import { useMesh } from '../hooks.ts';
 import { prefs } from '../prefs.ts';
 
@@ -18,6 +19,7 @@ export function currentRole(): Role {
 export function Settings({ nav }: { nav: Nav }) {
   const [role, setRole] = useState<Role>(currentRole);
   const { self } = useMesh();
+  const [vigil, setVigil] = useState(vigilEnabled);
 
   return (
     <main className="screen">
@@ -42,6 +44,19 @@ export function Settings({ nav }: { nav: Nav }) {
           </button>
         ))}
       </div>
+      <h2>Czuwanie po SOS</h2>
+      <button
+        role="switch"
+        aria-checked={vigil}
+        className={`card card-btn ${vigil ? 'chosen' : ''}`}
+        onClick={() => {
+          setVigil(!vigil);
+          setVigilEnabled(!vigil);
+        }}
+      >
+        <strong>{vigil ? '✓ Włączone' : 'Wyłączone'}</strong>
+        <span className="muted">Po twoim SOS telefon co 3 min pyta, czy jesteś przytomny. Bez odpowiedzi piszczy i świeci latarką.</span>
+      </button>
       <p className="muted">Twój klucz: {self ? `${self.slice(0, 8)}…${self.slice(-4)}` : '…'}</p>
       <div className="spacer" />
       <button className="btn wide" onClick={() => nav({ name: 'home' })}>

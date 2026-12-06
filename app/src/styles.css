@@ -718,3 +718,52 @@ button.net-text {
   color: #f0b429;
   font-weight: 700;
 }
+
+/* ── czuwanie po SOS (N-24) ── */
+.vigil-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  padding: 24px 16px;
+  background: var(--bg);
+  border: 6px solid var(--warn);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.vigil-big {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.vigil-btn {
+  min-height: 96px;
+  font-size: 24px;
+}
+
+/* Biały ekran bez migania: latarka miga, ekran świeci stale (bez efektów stroboskopowych). */
+.vigil-alarm {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  width: 100%;
+  padding: 24px 16px;
+  border: 12px solid var(--sos);
+  background: #ffffff;
+  color: #000000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  font: inherit;
+}
+
+.vigil-panel .btn {
+  margin-top: 8px;
+}
