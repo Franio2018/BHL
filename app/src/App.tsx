@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { HazardCategory } from '@iskra/core';
 import { mesh } from './api/index.ts';
 import { AssignAlert } from './components/AssignAlert.tsx';
-import { NetworkBar } from './components/NetworkBar.tsx';
 import { prefs } from './prefs.ts';
 import { Consent } from './screens/Consent.tsx';
 import { Diagnostics } from './screens/Diagnostics.tsx';
@@ -78,9 +77,9 @@ export function App() {
       break;
   }
 
+  // Pasek sieci (W-25.1) i górny pasek rysuje każdy ekran w `Page` (components/Page.tsx).
   return (
     <>
-      {!onboarding && <NetworkBar show112={screen.name !== 'home'} onOpen={() => setScreen({ name: 'diagnostics' })} />}
       {content}
       {!onboarding && <AssignAlert nav={setScreen} />}
     </>

@@ -7,6 +7,7 @@ import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { hhmm } from '../labels.ts';
 import { prefs } from '../prefs.ts';
 import type { MyReport } from '../situation.ts';
+import { Icon } from './icons.tsx';
 
 export function AssignAlert({ nav }: { nav: Nav }) {
   const { bag, snapshots } = useMesh();
@@ -27,10 +28,18 @@ export function AssignAlert({ nav }: { nav: Nav }) {
   if (!shown) return null;
   return (
     <div className="alert assigned-alert" role="alert">
-      <strong>🚑 Ekipa w drodze: {shown.assigned!.teamName} ({hhmm(shown.assigned!.at)})</strong>
-      <div className="row">
+      <div className="banner ok">
+        <Icon name="ambulance" size={56} />
+        <span className="banner-text">
+          <strong>EKIPA W DRODZE</strong>
+          <span>
+            {shown.assigned!.teamName} · {hhmm(shown.assigned!.at)}
+          </span>
+        </span>
+      </div>
+      <div className="choice-row two">
         <button
-          className="btn ok"
+          className="btn ok tall"
           onClick={() => {
             setShown(undefined);
             nav(shown.kind === 'SOS' ? { name: 'sos', id: shown.item.event.id } : { name: 'mine' });
@@ -38,7 +47,7 @@ export function AssignAlert({ nav }: { nav: Nav }) {
         >
           Pokaż
         </button>
-        <button className="btn" onClick={() => setShown(undefined)}>
+        <button className="btn outline tall" onClick={() => setShown(undefined)}>
           OK
         </button>
       </div>

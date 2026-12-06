@@ -1,7 +1,8 @@
 // Punkt z nazwą, typem, stanem zapasów, prognozą i wiekiem danych (W-12.1, W-12.4, W-51.1).
 import type { PointState } from '@iskra/core';
-import { POINT_KIND, RESOURCE } from '../labels.ts';
+import { RESOURCE } from '../labels.ts';
 import { forecastText, pointAge } from '../mapview.ts';
+import { Icon, POINT_ICON } from './icons.tsx';
 
 export const POINT_STATUS_LABEL = { open: 'otwarty', full: 'pełny', closed: 'zamknięty' } as const;
 
@@ -11,26 +12,28 @@ export function stockLine(p: PointState): string {
   return parts.join(' · ') || 'brak zapasów';
 }
 
-export function PointCard({ p, now }: { p: PointState; now: number }) {
+/** Wiersz punktu (makieta 08): ikona typu, nazwa ze stanem, zapasy, prognoza, osoby i wiek danych. */
+export function PointCard({ p, now, asRow = false }: { p: PointState; now: number; asRow?: boolean }) {
   const fc = forecastText(p);
   const age = pointAge(p, now);
   return (
-    <div className={`card point-card ${p.forecast ? `fc-border-${p.forecast.color}` : ''}`}>
-      <div className="row">
-        <strong>
-          {POINT_KIND[p.kind].icon} {p.name}
-        </strong>
-        <span className={`tag status-${p.status}`}>{POINT_STATUS_LABEL[p.status]}</span>
-      </div>
-      <div>{stockLine(p)}</div>
-      {fc && <div className={`forecast fc-${p.forecast!.color}`}>{fc}</div>}
-      {(p.capacity > 0 || p.people > 0) && (
-        <div className="muted">
-          osoby: {p.people}
-          {p.capacity > 0 ? ` / ${p.capacity}` : ''}
+    <div className={`${asRow ? 'row-item tall-row' : 'card'} point-card ${p.forecast ? `fc-border-${p.forecast.color}` : ''}`}>
+      <Icon name={POINT_ICON[p.kind].name} tone={POINT_ICON[p.kind].tone} size={36} />
+      <div className="row-main">
+        <div className="row-title">
+          <strong>{p.name}</strong>
+          <span className={`tag status-${p.status}`}>{POINT_STATUS_LABEL[p.status]}</span>
         </div>
-      )}
-      <div className={age.stale ? 'stale' : 'muted'}>{age.stale ? `⚠️ ${age.text}` : age.text}</div>
+        <div className="sub">{stockLine(p)}</div>
+        {fc && <div className={`forecast fc-${p.forecast!.color}`}>{fc}</div>}
+        {(p.capacity > 0 || p.people > 0) && (
+          <div className="sub">
+            osoby: {p.people}
+            {p.capacity > 0 ? ` / ${p.capacity}` : ''}
+          </div>
+        )}
+        <div className={age.stale ? 'stale' : 'sub'}>{age.stale ? `⚠️ ${age.text}` : age.text}</div>
+      </div>
     </div>
   );
 }

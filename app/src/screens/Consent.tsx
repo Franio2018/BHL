@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { mesh } from '../api/index.ts';
 import type { PermissionsState } from '../api/mesh.ts';
 import { Call112 } from '../components/Call112.tsx';
+import { Icon } from '../components/icons.tsx';
 import { isSamsung, pendingSteps, SAMSUNG_STEPS, type ConsentStep } from '../consent.ts';
 import { plural } from '../labels.ts';
 
@@ -44,7 +45,10 @@ export function Consent({ onDone }: { onDone: () => void }) {
     return (
       <main className="screen consent">
         <Call112 />
-        <h1>ISKRA</h1>
+        <h1 className="logo">
+          <Icon name="bolt" size={34} tone="sos" />
+          ISKRA 2.0
+        </h1>
         <p className="lead">ISKRA przekazuje zgłoszenia między telefonami bez internetu. Twój telefon pomaga innym, nawet gdy leży w kieszeni.</p>
         {queue && queue.length > 0 && (
           <p>
@@ -90,7 +94,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
         {denied ? 'Spróbuj jeszcze raz' : 'Zezwól'}
       </button>
       {(step.optional || denied) && (
-        <button className="btn wide" disabled={busy} onClick={next}>
+        <button className="btn outline wide" disabled={busy} onClick={next}>
           {step.optional ? 'Pomiń' : 'Dalej bez tej zgody'}
         </button>
       )}

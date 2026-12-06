@@ -1,51 +1,88 @@
-// Ekran główny: trzy duże przyciski (W-J3.1, INTERFEJS.md, pkt 2). Zasada trzech pytań:
+// Ekran główny: trzy duże przyciski (W-J3.1, INTERFEJS.md, pkt 2, makieta 01). Zasada trzech pytań:
 // ja jestem w niebezpieczeństwie → SOS; widzę zagrożenie → Zgłaszam; szukam pomocy → mapa.
+import { useEffect, useState } from 'react';
 import type { Nav } from '../App.tsx';
+import { mesh } from '../api/index.ts';
+import type { Fix } from '../api/mesh.ts';
 import { HoldButton } from '../components/HoldButton.tsx';
+import { Icon } from '../components/icons.tsx';
+import { Page } from '../components/Page.tsx';
 import { publishSos, vibrate } from '../create.ts';
 import { currentRole } from './Settings.tsx';
 
 export function Home({ nav, notice }: { nav: Nav; notice?: string }) {
   return (
-    <main className="home">
+    <Page
+      nav={nav}
+      tab="home"
+      netBar="card"
+      className="home"
+      right={
+        <button className="icon-btn" onClick={() => nav({ name: 'settings' })} aria-label="Ustawienia">
+          <Icon name="gear" size={28} />
+        </button>
+      }
+    >
       {notice && (
         <p className="notice" role="status">
           {notice}
         </p>
       )}
       <HoldButton
-        className="big sos"
+        className="sos-hold"
         onHold={async () => {
           vibrate([80, 60, 200]);
           const id = await publishSos(); // zapis w torbie przed ekranem sukcesu (W-05.3)
           nav({ name: 'sos', id });
         }}
+        sub="dla ciebie lub osoby obok"
       >
-        <span className="big-label">🆘 POTRZEBUJĘ POMOCY</span>
-        <span className="big-sub">dla ciebie lub osoby obok</span>
+        <Icon name="warning" size={72} className="sos-warn" />
+        <span className="sos-word">SOS</span>
+        <span className="sos-label">POTRZEBUJĘ POMOCY</span>
       </HoldButton>
-      <button className="big report" onClick={() => nav({ name: 'report' })}>
-        <span className="big-label">⚠️ ZGŁASZAM</span>
+      <button className="btn big report" onClick={() => nav({ name: 'report' })}>
+        <Icon name="megaphone" size={36} />
+        ZGŁASZAM
       </button>
-      <button className="big map" onClick={() => nav({ name: 'nearby' })}>
-        <span className="big-label">🗺️ WODA / PRĄD / SCHRONIENIE</span>
+      <button className="btn big map" onClick={() => nav({ name: 'nearby' })}>
+        <Icon name="pin" size={34} />
+        WODA / PRĄD / SCHRONIENIE
       </button>
       {currentRole() === 'operator' && (
-        <button className="btn wide" onClick={() => nav({ name: 'operator' })}>
-          📦 Mój punkt: zapasy i osoby
+        <button className="btn outline wide" onClick={() => nav({ name: 'operator' })}>
+          <Icon name="box" size={26} tone="report" />
+          Mój punkt: zapasy i osoby
         </button>
       )}
-      <nav className="bottom">
-        <button className="btn" onClick={() => nav({ name: 'mine' })}>
-          📋 Moje
-        </button>
-        <a className="btn call" href="tel:112">
-          📞 112
+      <div className="home-row">
+        <FixTile />
+        <a className="btn tile-btn" href="tel:112" aria-label="Zadzwoń pod numer alarmowy 112">
+          <Icon name="phone" size={30} />
+          <strong className="call-num">112</strong>
         </a>
-        <button className="btn gear" onClick={() => nav({ name: 'settings' })} aria-label="Ustawienia">
-          ⚙
-        </button>
-      </nav>
-    </main>
+      </div>
+    </Page>
+  );
+}
+
+/** „Pozycja ±20 m” (makieta 01): dokładność ostatniego fixu GPS; SOS na niego nie czeka (W-05.4). */
+function FixTile() {
+  const [fix, setFix] = useState<Fix>();
+  useEffect(() => {
+    let alive = true;
+    const read = () => void mesh.lastFix().then((f) => alive && setFix(f ?? undefined));
+    read();
+    const t = setInterval(read, 5_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  return (
+    <div className="btn tile-btn static" role="status">
+      <Icon name="pin" size={28} tone="sos" />
+      {fix ? `Pozycja ±${Math.round(fix.accuracy)} m` : 'Brak pozycji'}
+    </div>
   );
 }
