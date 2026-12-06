@@ -10,7 +10,7 @@
 |---|---|---|
 | **MUSI** | bez tego nie ma demo (kroki 0–4 ze SCENARIUSZE.md, pkt 3) | UC-1 … UC-7 |
 | **POWINNO** | robimy po zielonym przejściu całego demo i nagraniu wideo zapasowego | UC-8 … UC-10 |
-| **REZERWA** | tylko gdy zostanie czas; inaczej slajd | UC-11, UC-12 |
+| **REZERWA** | tylko gdy zostanie czas; inaczej slajd | UC-11, UC-12, UC-13 |
 | **SLAJD** | nie kodujemy na hackathon | latarnia BLE, LoRa, SMS, praca przy zgaszonym ekranie, tryby pracy, szyfrowanie pozycji SOS |
 
 Aktorzy: **świadek** (telefon A), **drugi świadek / kurier** (telefon B), **koordynator** (dashboard na laptopie), **węzeł** (laptop, Node).
@@ -125,6 +125,30 @@ Aktorzy: **świadek** (telefon A), **drugi świadek / kurier** (telefon B), **ko
 
 ### UC-12 · Migawka przez mesh
 **Historyjka:** N-14. Telefon, który był przy węźle, przynosi podpisaną migawkę do A; mapa na A się aktualizuje.
+
+### UC-13 · Czuwanie po własnym SOS: telefon sam przyciąga uwagę
+**Aktor:** poszkodowany (A), który wysłał SOS dla siebie i może stracić przytomność. **Historyjka:** N-24. **Kto:** Os. 3 (ekran), Os. 2 (dźwięk, latarka, praca przy zgaszonym ekranie).
+
+Ratownik jest już blisko (dostał SOS przez mesh albo `ASSIGN`), ale nie widzi poszkodowanego: gruz, dym, noc, krzaki. Jeśli poszkodowany osłabł i nie potwierdza co jakiś czas, że jest przytomny, telefon sam zaczyna piszczeć i świecić, żeby dało się go znaleźć. Wszystko dzieje się na telefonie, bez sieci.
+
+1. Po wysłaniu własnego SOS (po oknie „Cofnij”) ekran czekania pokazuje duży przycisk „Jestem przytomny” i rusza licznik czuwania.
+2. Co 3 min telefon wibruje i prosi: „Dotknij, jeśli jesteś przytomny”. Każde dotknięcie ekranu albo przycisk głośności zeruje licznik.
+3. Brak reakcji przez 60 s → **tryb alarmu**:
+   - głośny, przerywany sygnał na strumieniu alarmu (`AudioManager.STREAM_ALARM`, maksymalna głośność), także gdy telefon jest wyciszony;
+   - latarka miga wzorem SOS (··· – – – ···) przez `CameraManager.setTorchMode`;
+   - ekran na pełnej jasności, białe tło z napisem „🆘 TU JEST OSOBA POTRZEBUJĄCA POMOCY” (ekran nie miga szybciej niż 1 Hz, bez efektów stroboskopowych).
+4. Dotknięcie „Jestem przytomny” (albo przez ratownika: „Znaleziono, wyłącz alarm”) wyłącza alarm i wraca do czuwania.
+5. Czuwanie kończy się, gdy użytkownik zamknie SOS (`CLOSE`) albo je wyłączy w ustawieniach SOS.
+
+**Kryteria akceptacji**
+- Czuwanie włącza się tylko dla własnego SOS, nie dla zgłoszeń zagrożeń i nie dla SOS sąsiadów.
+- Bez reakcji: od prośby do sygnału dźwiękowego i latarki ≤ 60 s (test z atrapą zegara w TS; na telefonie stoperem).
+- Jedno dotknięcie zatrzymuje dźwięk, latarkę i jasny ekran w ≤ 1 s.
+- Alarm działa w trybie samolotowym i przy wyciszonym telefonie (Galaxy S24 i A3).
+- Bateria: przy poziomie < 15% latarka miga rzadziej (raz na 10 s), a sygnał dźwiękowy zostaje; czuwanie nie wyłącza meshu.
+- Funkcja wyłącznie lokalna: stan czuwania nie opuszcza telefonu, nie powstaje żadne zdarzenie, format i protokół bez zmian.
+
+**Ograniczenie na hackathon:** aplikacja na ekranie (`keepAwake`), jak w UC-3. Docelowo alarm uruchamia `MeshService` w Kotlinie, bo musi działać przy zgaszonym ekranie i zabitym WebView (zasada z CLAUDE.md).
 
 ## 4. Kolejność pracy (5.12, 19:00 → 6.12, 09:00)
 

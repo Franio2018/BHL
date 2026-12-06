@@ -3,6 +3,10 @@
     {
       "name": "Węzeł demo (laptop)",
       "publicKey": "617de842117f8d0f00cfbabf36641873747c1de1436d17191e8474e719439132"
+    },
+    {
+      "name": "Węzeł demo (laptop Franka)",
+      "publicKey": "3033888e67523d64d2e26afda441f2ad8125c35c200739b77e47138274f92d44"
     }
   ]
 }

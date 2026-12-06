@@ -11,6 +11,7 @@ import { Icon, LINK_ICON } from '../components/icons.tsx';
 import { Page } from '../components/Page.tsx';
 import { SosSurvey } from '../components/SosSurvey.tsx';
 import { Countdown, UndoButton } from '../components/UndoButton.tsx';
+import { VigilPanel } from '../components/Vigil.tsx';
 import { useMesh, useMyReports, useNow } from '../hooks.ts';
 import { hhmm } from '../labels.ts';
 import { prefs } from '../prefs.ts';
@@ -66,6 +67,7 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
       <Page nav={nav} title="EKIPA W DRODZE" className="sos-screen">
         <TeamBanner teamName={mine.assigned!.teamName} at={mine.assigned!.at} sent />
         <p className="lead center-text">Zostań na miejscu, jeśli możesz.</p>
+        <VigilPanel />
         <DictatePosition now={now} label="Twoja pozycja dla ekipy i 112:" />
         <Footer>
           <CloseButtons id={id} reasons={['safe']} />
@@ -131,6 +133,7 @@ export function Sos({ id, nav }: { id: string; nav: Nav }) {
           </ul>
         </section>
       )}
+      <VigilPanel />
       <DictatePosition now={now} />
       <Footer>
         <CloseButtons id={id} reasons={['safe', 'mistake']} />

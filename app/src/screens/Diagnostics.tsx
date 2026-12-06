@@ -7,7 +7,9 @@ import { mesh } from '../api/index.ts';
 import type { Fix, LinkName, LinkState, MeshStatus, PermissionsState } from '../api/mesh.ts';
 import { Icon, LINK_ICON } from '../components/icons.tsx';
 import { Page } from '../components/Page.tsx';
+import { alarm } from '../alarm.ts';
 import { diagnostics } from '../diagnostics.ts';
+import { BEEP_PATTERN, torchPattern } from '../vigil.ts';
 import { useMesh, useNow } from '../hooks.ts';
 import { ago, hhmm, plural } from '../labels.ts';
 
@@ -87,6 +89,16 @@ export function Diagnostics({ nav }: { nav: Nav }) {
               </dl>
             </section>
           ))}
+          <button
+            className="btn wide"
+            onClick={() => {
+              // Test czuwania po SOS (N-24): cicho i tylko 5 s, żeby nie budzić nikogo w nocy.
+              void alarm.start({ torch: torchPattern(undefined), beep: BEEP_PATTERN, volume: 0.15 });
+              setTimeout(() => void alarm.stop(), 5_000);
+            }}
+          >
+            🔔 Test alarmu (cicho, 5 s)
+          </button>
         </>
       )}
     </Page>

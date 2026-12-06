@@ -1704,3 +1704,66 @@ button.net-text {
   padding: 6px 4px;
   font-size: 20px;
 }
+
+/* ── czuwanie po SOS (N-24) ── */
+.vigil-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  padding: 24px 16px;
+  background: var(--bg);
+  border: 6px solid var(--amber);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.vigil-big {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.vigil-btn {
+  min-height: 96px;
+  font-size: 24px;
+}
+
+/* Biały ekran bez migania: latarka miga, ekran świeci stale (bez efektów stroboskopowych). */
+.vigil-alarm {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  width: 100%;
+  padding: 24px 16px;
+  border: 12px solid var(--sos);
+  background: #ffffff;
+  color: #000000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  font: inherit;
+}
+
+/* panel czuwania na ekranie SOS: karta jak reszta ekranu */
+.vigil-panel {
+  background: var(--card);
+  border: var(--border) solid var(--amber);
+  border-radius: var(--r-card);
+  padding: 14px;
+}
+
+.vigil-panel .btn {
+  margin-top: 8px;
+}
+
+/* przełącznik czuwania w Ustawieniach: wygląd jak kafel roli, na całą szerokość */
+.role.vigil-switch {
+  width: 100%;
+  min-height: 0;
+}

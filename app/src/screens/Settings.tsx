@@ -6,6 +6,7 @@ import { mesh } from '../api/index.ts';
 import type { PermissionKind, PermissionsState, Role } from '../api/mesh.ts';
 import { Icon, type IconName, type Tone } from '../components/icons.tsx';
 import { Page } from '../components/Page.tsx';
+import { setVigilEnabled, vigilEnabled } from '../components/Vigil.tsx';
 import { useMesh } from '../hooks.ts';
 import { prefs } from '../prefs.ts';
 
@@ -32,6 +33,8 @@ export function Settings({ nav }: { nav: Nav }) {
   const [role, setRole] = useState<Role>(currentRole);
   const [perms, setPerms] = useState<PermissionsState>();
   const { self } = useMesh();
+  const [vigil, setVigil] = useState(vigilEnabled);
+
   useEffect(() => {
     let alive = true;
     void mesh.permissions().then((p) => alive && setPerms(p));
@@ -68,6 +71,24 @@ export function Settings({ nav }: { nav: Nav }) {
             </button>
           ))}
         </div>
+      </section>
+      <section className="card" aria-labelledby="vigil-h">
+        <h2 className="card-head" id="vigil-h">
+          <Icon name="clock" size={30} tone="report" />
+          Czuwanie po SOS
+        </h2>
+        <button
+          role="switch"
+          aria-checked={vigil}
+          className={`role vigil-switch ${vigil ? 'chosen' : ''}`}
+          onClick={() => {
+            setVigil(!vigil);
+            setVigilEnabled(!vigil);
+          }}
+        >
+          <strong>{vigil ? '✓ Włączone' : 'Wyłączone'}</strong>
+          <span className="sub">Po twoim SOS telefon co 3 min pyta, czy jesteś przytomny. Bez odpowiedzi piszczy i świeci latarką.</span>
+        </button>
       </section>
       {perms && (
         <section className="card rows" aria-labelledby="perm-h">
